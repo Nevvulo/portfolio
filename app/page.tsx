@@ -12,11 +12,53 @@ export const revalidate = 60; // ISR: revalidate every 60 seconds
 
 export const metadata: Metadata = {
   title: "Nevulo",
-  description: "Blake's personal portfolio — articles, projects, software, and more.",
+  description:
+    "Nevulo is Blake — a Melbourne-based software engineer, producer and artist building exceptional digital experiences. Software, games, articles, music and a community to match.",
   openGraph: {
     title: "Nevulo",
     url: "https://nev.so",
   },
+};
+
+/**
+ * Structured data so search engines attribute the site to "Nevulo" (not
+ * "nev.so") and connect it to the right profiles.
+ */
+const JSON_LD = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebSite",
+      "@id": "https://nev.so/#website",
+      url: "https://nev.so",
+      name: "Nevulo",
+      alternateName: "nev.so",
+      description:
+        "Nevulo is Blake — a Melbourne-based software engineer, producer and artist building exceptional digital experiences.",
+      publisher: { "@id": "https://nev.so/#person" },
+    },
+    {
+      "@type": "Person",
+      "@id": "https://nev.so/#person",
+      name: "Blake Ward",
+      alternateName: "Nevulo",
+      url: "https://nev.so",
+      image: "https://nev.so/api/og",
+      jobTitle: "Software Engineer",
+      description:
+        "Melbourne-based software engineer, producer/DJ and artist. Ships software, creates games, writes articles, produces music and manages communities.",
+      sameAs: [
+        "https://github.com/Nevvulo",
+        "https://twitch.tv/Nevvulo",
+        "https://youtube.com/@Nevvulo",
+        "https://lounge.nev.so/@nevulo",
+        "https://www.linkedin.com/in/blake-ward-171230205/",
+        "https://www.tiktok.com/@nevulo",
+        "https://reddit.com/r/Nevulo",
+        "https://dev.to/nevulo",
+      ],
+    },
+  ],
 };
 
 export default async function Page() {
@@ -42,6 +84,12 @@ export default async function Page() {
   ]);
 
   return (
+    <>
+    <script
+      type="application/ld+json"
+      // biome-ignore lint/security/noDangerouslySetInnerHtml: static JSON-LD, no user input
+      dangerouslySetInnerHTML={{ __html: JSON.stringify(JSON_LD) }}
+    />
     <HomePage
       discordWidget={discordWidget}
       staticLearnPosts={staticLearnPosts}
@@ -50,5 +98,6 @@ export default async function Page() {
       staticFeaturedGames={staticFeaturedGames}
       staticFeaturedContent={staticFeaturedContent}
     />
+    </>
   );
 }

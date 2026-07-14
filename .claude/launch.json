@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "portfolio",
+      "runtimeExecutable": "bash",
+      "runtimeArgs": ["-c", "export PATH=\"$HOME/.nvm/versions/node/v20.19.6/bin:$PATH\" && cd /Users/blake/Downloads/portfolio && bun run dev"],
+      "port": 3000
+    }
+  ]
+}

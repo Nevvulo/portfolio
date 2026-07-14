@@ -57,7 +57,7 @@ export default function About() {
                 </MetaItem>
                 <MetaItem>
                   <Briefcase size={14} />
-                  Engineer @ Unloan (CBA)
+                  Software Engineer
                 </MetaItem>
               </MetaRow>
             </FadeUp>
@@ -127,7 +127,7 @@ export default function About() {
           <SectionTitle>About Me</SectionTitle>
           <BioText>
             I'm a passionate software engineer who believes users deserve the best experiences in
-            every application they use. Currently, I'm building the future of home loans at{" "}
+            every application they use. I previously helped build the future of home loans at{" "}
             <HighlightLink href="https://unloan.com.au" target="_blank">
               Unloan
             </HighlightLink>
@@ -243,7 +243,7 @@ export default function About() {
         />
         <meta
           name="description"
-          content="Learn about Blake (Nevulo), a software engineer based in Melbourne, Australia. Building exceptional digital experiences at Unloan."
+          content="Learn about Blake (Nevulo), a software engineer based in Melbourne, Australia. Building exceptional digital experiences."
         />
         <meta property="og:title" content="nevulo - About" />
         <meta

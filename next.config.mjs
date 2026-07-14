@@ -42,6 +42,13 @@ const nextConfig = {
   experimental: {
     swcTraceProfiling: false,
     scrollRestoration: true,
+    // Tree-shake icon packages to per-icon imports so they aren't duplicated
+    // across chunks (FontAwesome showed 208 kB duplicated in DevTools)
+    optimizePackageImports: [
+      "@fortawesome/free-brands-svg-icons",
+      "@fortawesome/free-solid-svg-icons",
+      "@fortawesome/react-fontawesome",
+    ],
   },
 
   // Strict mode for better React 19 compatibility

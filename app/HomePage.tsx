@@ -1,11 +1,12 @@
 "use client";
 
 import { SignedIn, SignedOut, SignInButton, UserButton } from "@clerk/nextjs";
+import { m } from "framer-motion";
 import { Menu, Package, X } from "lucide-react";
-import Head from "next/head";
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import styled from "styled-components";
 import NevuloLogoSrc from "@/assets/svg/nevulo-huge-bold-svg.svg";
 import { GrainOverlay } from "@/components/backgrounds/GrainOverlay";
@@ -13,16 +14,13 @@ import { SupporterBadge } from "@/components/badges/supporter-badge";
 import { SupporterBadges } from "@/components/badges/supporter-badges";
 import { BadgeType } from "@/constants/badges";
 import { SocialLinks } from "@/components/generics";
-import { AnnouncementBanner } from "@/components/generics/announcement-banner";
-import { Skeleton } from "@/components/generics/skeleton";
-import { FadeIn, FadeUp } from "@/components/home/animation";
+import { LoadingBox } from "@/components/generics/loading-box";
 import { AuthenticatedHome } from "@/components/home/AuthenticatedHome";
-import { CanvasIntro } from "@/components/home/canvas-intro";
+import { RotatingRole } from "@/components/home/rotating-role";
 import { type BentoCardProps, BentoGrid } from "@/components/learn";
 import { FeaturedProjectCard } from "@/components/project/featured-project";
 import { ROUTES } from "@/constants/routes";
 import type { DiscordWidget } from "@/types/discord";
-import { fetchDiscordWidget } from "@/utils/discord-widget";
 
 interface HomeProps {
   discordWidget: DiscordWidget | null;
@@ -34,14 +32,407 @@ interface HomeProps {
   staticFeaturedContent: any[] | null;
 }
 
+const NAV_ITEMS = [
+  { label: "About", href: ROUTES.ABOUT },
+  { label: "Contact", href: ROUTES.CONTACT },
+  { label: "Explore", href: ROUTES.BLOG.ROOT },
+  { label: "Work", href: ROUTES.PROJECTS.ROOT },
+  { label: "Software", href: "/software" },
+  { label: "Support", href: "/support" },
+];
+
+const NAV_GLASS_TRANSITION = { duration: 0.3, ease: [0.16, 1, 0.3, 1] as const };
+// Aggressive deceleration — fast launch, long settle
+const INTRO_EASE = "cubic-bezier(0.12, 0.9, 0.15, 1)";
+
+// Intro timings — the wordmark bars grow while the camera pulls back and must
+// be fully grown by BARS_COMPLETE_AT of the zoom's duration.
+const INTRO_ZOOM_DURATION_MS = 1300;
+const INTRO_ZOOM_DELAY_MS = 500;
+const BARS_COMPLETE_AT = 0.8;
+/** Each bar row's grow time, as a fraction of the total bar window */
+const BAR_GROW_PORTION = 0.55;
+
+interface TitleBand {
+  /** clip-path inset from the title's top, px */
+  top: number;
+  /** clip-path inset from the title's bottom, px */
+  bottom: number;
+  /** pill cap radius for the reveal front, px */
+  radius: number;
+}
+
+/**
+ * Measures the horizontal bar rows of the rendered Sixtyfour wordmark by
+ * drawing it on an offscreen canvas and scanning for ink rows. The returned
+ * bands are used to slice the real text into per-row reveals, so the geometry
+ * matches the final render 1:1 (band boundaries land in the empty gaps
+ * between bars, so ±1px of measurement noise is invisible).
+ */
+function measureTitleBarBands(title: HTMLElement, text: string): TitleBand[] | null {
+  try {
+    const cs = getComputedStyle(title);
+    const fontSize = Number.parseFloat(cs.fontSize);
+    if (!fontSize) return null;
+    const SAMPLE = 160; // sample resolution in px, independent of on-screen size
+    const canvas = document.createElement("canvas");
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
+    if (!ctx) return null;
+    const font = `${cs.fontWeight} ${SAMPLE}px ${cs.fontFamily}`;
+    ctx.font = font;
+    canvas.width = Math.min(Math.ceil(ctx.measureText(text).width) + 8, 4000);
+    canvas.height = Math.ceil(SAMPLE * 1.5);
+    ctx.font = font; // canvas resize resets state
+    ctx.textBaseline = "top";
+    ctx.fillStyle = "#fff";
+    ctx.fillText(text, 0, 0);
+
+    const { data } = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    const inkRows: boolean[] = [];
+    for (let y = 0; y < canvas.height; y++) {
+      let ink = false;
+      for (let x = 0; x < canvas.width; x += 2) {
+        if ((data[(y * canvas.width + x) * 4 + 3] ?? 0) > 40) {
+          ink = true;
+          break;
+        }
+      }
+      inkRows.push(ink);
+    }
+
+    const bands: Array<{ start: number; end: number }> = [];
+    let start = -1;
+    for (let y = 0; y <= canvas.height; y++) {
+      const ink = y < canvas.height && inkRows[y];
+      if (ink && start === -1) start = y;
+      if (!ink && start !== -1) {
+        bands.push({ start, end: y });
+        start = -1;
+      }
+    }
+    if (bands.length === 0) return null;
+
+    const toPx = (v: number) => (v / SAMPLE) * fontSize;
+    const titleHeight = title.clientHeight;
+    return bands.map((band, i) => {
+      // Extend each slice to the midpoint of the neighbouring gaps
+      const previous = bands[i - 1];
+      const next = bands[i + 1];
+      const sliceTop = previous ? toPx((previous.end + band.start) / 2) : -titleHeight * 0.25;
+      const sliceBottom = next ? toPx((band.end + next.start) / 2) : titleHeight * 1.25;
+      return {
+        top: sliceTop,
+        bottom: titleHeight - sliceBottom,
+        radius: toPx(band.end - band.start) / 2,
+      };
+    });
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Measures the left side bearing of the rendered wordmark's first glyph (px
+ * from the layout box's left edge to the first ink) so content beneath can
+ * align exactly with the first bar of "nevulo".
+ */
+function measureTitleInkLeft(title: HTMLElement, text: string): number | null {
+  try {
+    const cs = getComputedStyle(title);
+    const fontSize = Number.parseFloat(cs.fontSize);
+    if (!fontSize) return null;
+    const SAMPLE = 160;
+    const canvas = document.createElement("canvas");
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
+    if (!ctx) return null;
+    const font = `${cs.fontWeight} ${SAMPLE}px ${cs.fontFamily}`;
+    ctx.font = font;
+    canvas.width = Math.ceil(SAMPLE * 1.2); // first glyph is enough
+    canvas.height = Math.ceil(SAMPLE * 1.5);
+    ctx.font = font;
+    ctx.textBaseline = "top";
+    ctx.fillStyle = "#fff";
+    ctx.fillText(text, 0, 0);
+    const { data } = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    for (let x = 0; x < canvas.width; x++) {
+      for (let y = 0; y < canvas.height; y += 2) {
+        if ((data[(y * canvas.width + x) * 4 + 3] ?? 0) > 40) {
+          return (x / SAMPLE) * fontSize;
+        }
+      }
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Cursor-following background glow. A pre-painted radial gradient moved with
+ * translate3d only (no repaints), lerped through rAF for a slight trailing
+ * parallax feel.
+ */
+function MouseGlow() {
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    if (window.matchMedia("(hover: none)").matches) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    let targetX = window.innerWidth / 2;
+    let targetY = window.innerHeight * 0.4;
+    let x = targetX;
+    let y = targetY;
+    let raf = 0;
+
+    const tick = () => {
+      x += (targetX - x) * 0.16;
+      y += (targetY - y) * 0.16;
+      el.style.transform = `translate3d(${x - 380}px, ${y - 380}px, 0)`;
+      if (Math.abs(targetX - x) > 0.5 || Math.abs(targetY - y) > 0.5) {
+        raf = requestAnimationFrame(tick);
+      } else {
+        raf = 0;
+      }
+    };
+
+    const onMove = (e: PointerEvent) => {
+      targetX = e.clientX;
+      targetY = e.clientY;
+      el.style.opacity = "1";
+      if (!raf) raf = requestAnimationFrame(tick);
+    };
+
+    window.addEventListener("pointermove", onMove, { passive: true });
+    return () => {
+      window.removeEventListener("pointermove", onMove);
+      if (raf) cancelAnimationFrame(raf);
+    };
+  }, []);
+
+  return <GlowOrb ref={ref} aria-hidden="true" />;
+}
+
 export default function Home({ discordWidget, staticLearnPosts, staticProjects, staticFeaturedSoftware, staticFeaturedGames, staticFeaturedContent }: HomeProps) {
-  const [showCanvasIntro, setShowCanvasIntro] = useState(false);
-  const [showContent, setShowContent] = useState(true);
-  const [bannerOpacity, setBannerOpacity] = useState(1);
-  const [isSocialHovered, setIsSocialHovered] = useState(false);
+  // Intro: skull front and center, then the whole page zooms outward into place
+  const [introPhase, setIntroPhase] = useState<"idle" | "zoom" | "done">("idle");
+  const zoomStageRef = useRef<HTMLDivElement>(null);
+  const introVeilRef = useRef<HTMLDivElement>(null);
+  const heroLogoRef = useRef<HTMLDivElement>(null);
+  const heroTitleRef = useRef<HTMLHeadingElement>(null);
+  // Per-bar-row reveal slices of the wordmark, measured from the real font
+  const [titleSlices, setTitleSlices] = useState<TitleBand[] | null>(null);
+  const sliceRefs = useRef<(HTMLSpanElement | null)[]>([]);
+  // Left inset of the wordmark's first bar — aligns the sub-row with it
+  const [subIndent, setSubIndent] = useState<number | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      const title = heroTitleRef.current;
+      if (!title) return;
+      const fontSize = getComputedStyle(title).fontSize;
+      try {
+        await Promise.race([
+          document.fonts.load(`400 ${fontSize} "Sixtyfour"`),
+          new Promise((resolve) => setTimeout(resolve, 2000)),
+        ]);
+      } catch {
+        /* use whatever is rendered */
+      }
+      if (cancelled) return;
+      const indent = measureTitleInkLeft(title, "nevulo");
+      if (indent !== null) setSubIndent(indent);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const [hoveredNav, setHoveredNav] = useState<string | null>(null);
+  // When the hero skull scrolls out of view, a small skull docks into the navbar
+  const [heroSkullVisible, setHeroSkullVisible] = useState(true);
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const mobileMenuRef = useRef<HTMLDivElement>(null);
+
+  // Decide before first paint whether the intro runs (once per session)
+  useLayoutEffect(() => {
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    // TEMP: intro replays on every refresh for design review — restore the
+    // sessionStorage gate below before shipping.
+    const seen = false;
+    // try {
+    //   seen = sessionStorage.getItem("nevulo-intro") === "1";
+    // } catch {
+    //   /* private browsing */
+    // }
+    if (reducedMotion || seen) {
+      setIntroPhase("done");
+      return;
+    }
+    try {
+      sessionStorage.setItem("nevulo-intro", "1");
+    } catch {
+      /* private browsing */
+    }
+    setIntroPhase("zoom");
+  }, []);
+
+  // Drive the intro with WAAPI — transform/opacity only, fully compositor-bound.
+  // The whole page is one "camera": we zoom in on the hero skull's FINAL
+  // position (so it starts big and centered) and pull back to identity. The
+  // wordmark is genuinely next to the skull the entire time, so it emerges
+  // from the skull's right side as the camera retreats.
+  useEffect(() => {
+    if (introPhase !== "zoom") return;
+    const stage = zoomStageRef.current;
+    const veil = introVeilRef.current;
+    const target = heroLogoRef.current;
+    const title = heroTitleRef.current;
+    if (!stage || !veil || !target || !title) {
+      setIntroPhase("done");
+      return;
+    }
+
+    // Block scrolling for the intro WITHOUT overflow:hidden — hiding the
+    // scrollbar mid-intro shifts the layout (CLS); the scrollbar stays put
+    const preventScroll = (e: Event) => e.preventDefault();
+    const preventScrollKeys = (e: KeyboardEvent) => {
+      if ([" ", "PageDown", "PageUp", "ArrowDown", "ArrowUp", "Home", "End"].includes(e.key)) {
+        e.preventDefault();
+      }
+    };
+    window.addEventListener("wheel", preventScroll, { passive: false });
+    window.addEventListener("touchmove", preventScroll, { passive: false });
+    window.addEventListener("keydown", preventScrollKeys);
+    const unlockScroll = () => {
+      window.removeEventListener("wheel", preventScroll);
+      window.removeEventListener("touchmove", preventScroll);
+      window.removeEventListener("keydown", preventScrollKeys);
+    };
+
+    let cancelled = false;
+    const animations: Animation[] = [];
+
+    const run = async () => {
+      // The bar geometry comes from the real font — wait for it (veil + skull
+      // cover this), but never block the intro on a slow font
+      const fontSize = getComputedStyle(title).fontSize;
+      try {
+        await Promise.race([
+          document.fonts.load(`400 ${fontSize} "Sixtyfour"`),
+          new Promise((resolve) => setTimeout(resolve, 1500)),
+        ]);
+      } catch {
+        /* fall back to whatever is rendered */
+      }
+      if (cancelled) return;
+
+      // Measure everything before any transform is applied
+      const rect = target.getBoundingClientRect();
+      if (rect.width === 0) {
+        setIntroPhase("done");
+        unlockScroll();
+        return;
+      }
+      const bands = measureTitleBarBands(title, "nevulo") ?? [
+        // Fallback: a single full-height wipe
+        { top: -8, bottom: -8, radius: 8 },
+      ];
+
+      // Mount the slice elements synchronously so we can animate them now
+      flushSync(() => setTitleSlices(bands));
+      if (cancelled) return;
+
+      // Zoom such that the skull starts centered at ~32vmin
+      const vmin = Math.min(window.innerWidth, window.innerHeight);
+      const startSize = Math.max(180, Math.min(vmin * 0.32, 300));
+      const scale = Math.max(1.6, startSize / rect.width);
+      const logoCx = rect.left + rect.width / 2;
+      const logoCy = rect.top + rect.height / 2;
+      const tx = window.innerWidth / 2 - scale * logoCx;
+      const ty = window.innerHeight / 2 - scale * logoCy;
+
+      // The veil (with its own centered skull, visible from first paint) fades
+      // to hand off to the page skull in the identical spot, holds a beat,
+      // then the camera pulls back
+      const stageAnimation = stage.animate(
+        [
+          { transform: `translate3d(${tx}px, ${ty}px, 0) scale(${scale})` },
+          { transform: "translate3d(0px, 0px, 0) scale(1)" },
+        ],
+        {
+          duration: INTRO_ZOOM_DURATION_MS,
+          delay: INTRO_ZOOM_DELAY_MS,
+          easing: INTRO_EASE,
+          fill: "both",
+        },
+      );
+      animations.push(stageAnimation);
+
+      animations.push(
+        veil.animate([{ opacity: 1 }, { opacity: 0 }], {
+          duration: 300,
+          delay: 350,
+          easing: "ease-out",
+          fill: "both",
+        }),
+      );
+
+      // Each bar row of the wordmark grows rightward while the camera pulls
+      // back, all rows fully grown by BARS_COMPLETE_AT of the zoom
+      const sliceEls = sliceRefs.current.filter((el): el is HTMLSpanElement => Boolean(el));
+      const barWindow = INTRO_ZOOM_DURATION_MS * BARS_COMPLETE_AT;
+      const growDuration = Math.max(180, barWindow * BAR_GROW_PORTION);
+      const stagger =
+        sliceEls.length > 1 ? (barWindow - growDuration) / (sliceEls.length - 1) : 0;
+      sliceEls.forEach((el, i) => {
+        const band = bands[i];
+        if (!band) return;
+        animations.push(
+          el.animate(
+            [
+              {
+                clipPath: `inset(${band.top}px 100% ${band.bottom}px 0px round ${band.radius}px)`,
+              },
+              {
+                clipPath: `inset(${band.top}px 0% ${band.bottom}px 0px round ${band.radius}px)`,
+              },
+            ],
+            {
+              duration: growDuration,
+              delay: INTRO_ZOOM_DELAY_MS + i * stagger,
+              easing: INTRO_EASE,
+              fill: "both",
+            },
+          ),
+        );
+      });
+
+      await Promise.allSettled(animations.map((a) => a.finished));
+      if (cancelled) return;
+      setIntroPhase("done");
+      setTitleSlices(null);
+      unlockScroll();
+      // Release the stage's compositor layer — it ends at identity so the
+      // cancel is invisible. The veil/slice animations are deliberately NOT
+      // cancelled: they hold their end states until React unmounts them;
+      // cancelling now would flash their natural states for one frame.
+      stageAnimation.cancel();
+    };
+    run();
+
+    return () => {
+      cancelled = true;
+      unlockScroll();
+      for (const animation of animations) {
+        animation.cancel();
+      }
+    };
+  }, [introPhase]);
 
   // Close mobile menu when clicking outside
   useEffect(() => {
@@ -56,35 +447,24 @@ export default function Home({ discordWidget, staticLearnPosts, staticProjects, 
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, [mobileMenuOpen]);
 
-  // Handle scroll to fade out banner
+  // Dock a small skull into the navbar once the hero skull scrolls off screen
   useEffect(() => {
-    const handleScroll = () => {
-      const scrollPosition = window.scrollY;
-      const fadeStart = 100;
-      const fadeEnd = 400;
-
-      if (scrollPosition <= fadeStart) {
-        setBannerOpacity(1);
-      } else if (scrollPosition >= fadeEnd) {
-        setBannerOpacity(0);
-      } else {
-        const opacity = 1 - (scrollPosition - fadeStart) / (fadeEnd - fadeStart);
-        setBannerOpacity(opacity);
-      }
-    };
-
-    window.addEventListener("scroll", handleScroll);
-    return () => window.removeEventListener("scroll", handleScroll);
+    const el = heroLogoRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[entries.length - 1];
+        setHeroSkullVisible(entry?.isIntersecting ?? true);
+      },
+      { rootMargin: "-64px 0px 0px 0px", threshold: 0 },
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
   }, []);
 
   // Use static data from ISR (no Convex subscription for anonymous visitors)
   const allLearnPosts = staticLearnPosts;
   const learnPosts = allLearnPosts?.filter((p: any) => p.contentType !== "news");
-
-  const handleIntroComplete = () => {
-    setShowCanvasIntro(false);
-    setShowContent(true);
-  };
 
   // Get first 5 posts for homepage learn section (excluding shorts)
   const latestLearnPosts = learnPosts?.filter((p) => !p.labels?.includes("short"))?.slice(0, 5) ?? [];
@@ -112,11 +492,8 @@ export default function Home({ discordWidget, staticLearnPosts, staticProjects, 
 
       {/* Non-authenticated users see the marketing homepage */}
       <SignedOut>
-        {showCanvasIntro && <CanvasIntro onComplete={handleIntroComplete} />}
-
-        {showContent && (
           <>
-            <TopNavBar>
+            <TopNavBar $hidden={introPhase === "zoom"} $scrolled={!heroSkullVisible}>
             {/* Mobile hamburger menu */}
             <MobileMenuWrapper ref={mobileMenuRef}>
               <HamburgerButton
@@ -158,15 +535,33 @@ export default function Home({ discordWidget, staticLearnPosts, staticProjects, 
               )}
             </MobileMenuWrapper>
 
-            {/* Desktop nav links */}
-            <DesktopNavLinks>
-              <NavLink href={ROUTES.ABOUT}>About</NavLink>
-              <NavLink href={ROUTES.CONTACT}>Contact</NavLink>
-              <NavLink href={ROUTES.BLOG.ROOT}>Explore</NavLink>
-              <NavLink href={ROUTES.PROJECTS.ROOT}>Work</NavLink>
-              <NavLink href="/software">Software</NavLink>
-              <NavLink href="/support">Support</NavLink>
-            </DesktopNavLinks>
+            {/* Desktop nav — left-aligned to the hero column; skull docks in on scroll */}
+            <NavInner>
+              <NavSkullSlot $visible={!heroSkullVisible} aria-hidden={heroSkullVisible}>
+                <Image src={NevuloLogoSrc} alt="" width={26} height={26} />
+              </NavSkullSlot>
+              <DesktopNavLinks onMouseLeave={() => setHoveredNav(null)}>
+                {hoveredNav === null && (
+                  <NavGlass
+                    layoutId="nav-glass"
+                    transition={NAV_GLASS_TRANSITION}
+                    style={{ borderRadius: 999 }}
+                  />
+                )}
+                {NAV_ITEMS.map((item) => (
+                  <NavItem key={item.label} onMouseEnter={() => setHoveredNav(item.label)}>
+                    {hoveredNav === item.label && (
+                      <NavGlass
+                        layoutId="nav-glass"
+                        transition={NAV_GLASS_TRANSITION}
+                        style={{ borderRadius: 999 }}
+                      />
+                    )}
+                    <NavLink href={item.href}>{item.label}</NavLink>
+                  </NavItem>
+                ))}
+              </DesktopNavLinks>
+            </NavInner>
 
             {/* Auth container - always visible */}
             <AuthContainer>
@@ -204,85 +599,83 @@ export default function Home({ discordWidget, staticLearnPosts, staticProjects, 
 
           <BackgroundImage aria-hidden="true" />
           <GrainOverlay />
+          <MouseGlow />
 
+          <ZoomStage ref={zoomStageRef}>
           {/* Hero Section */}
           <Section>
             <SectionContent>
               <HeroContainer>
-                <SocialContainer>
-                  <FadeIn $delay={500}>
-                    <BannerWrapper
-                      style={{
-                        opacity: bannerOpacity,
-                        pointerEvents: bannerOpacity === 0 ? "none" : "auto",
-                      }}
-                    >
-                      <AnnouncementBanner discordWidget={discordWidget} />
-                    </BannerWrapper>
-                  </FadeIn>
-
-                  <FadeIn $delay={545}>
-                    <SocialLinks
-                      direction="row"
-                      onHoverChange={setIsSocialHovered}
-                    />
-                  </FadeIn>
-                  {/* IndieWeb h-card microformat for identity verification */}
-                  <div className="h-card" style={{ position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0,0,0,0)", whiteSpace: "nowrap" }}>
-                    <a className="u-url" rel="me" href="https://nev.so">Blake</a>
-                    <a rel="me" href="https://lounge.nev.so/@nevulo">Mastodon</a>
-                    <a rel="me" href="https://github.com/Nevvulo">GitHub</a>
-                  </div>
-                </SocialContainer>
+                {/* IndieWeb h-card microformat for identity verification */}
+                <div className="h-card" style={{ position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0,0,0,0)", whiteSpace: "nowrap" }}>
+                  <a className="u-url" rel="me" href="https://nev.so">Blake</a>
+                  <a rel="me" href="https://lounge.nev.so/@nevulo">Mastodon</a>
+                  <a rel="me" href="https://github.com/Nevvulo">GitHub</a>
+                </div>
 
                 <HeaderContainer>
                   <TitleRow>
-                    <FadeUp
-                      $delay={100}
-                      style={{ display: "flex", alignItems: "center", gap: "12px" }}
+                    {/* No entrance animation here — the intro camera zoom IS the
+                        entrance, and the skull must be visible under the veil */}
+                    <div
+                      style={{ display: "flex", alignItems: "flex-start", gap: "12px", width: "100%" }}
                     >
-                      <LogoWrapper>
+                      <LogoWrapper
+                        ref={heroLogoRef}
+                        style={{ opacity: heroSkullVisible ? 1 : 0 }}
+                      >
                         <Image
                           src={NevuloLogoSrc}
                           alt="Nevulo Logo"
-                          width={48}
-                          height={48}
+                          width={104}
+                          height={104}
                           priority
                         />
                       </LogoWrapper>
-                      <NevuloTitle>
-                        nev<ExtraV $show={isSocialHovered}>v</ExtraV>ulo
-                      </NevuloTitle>
-                    </FadeUp>
+                      <TitleColumn>
+                        <NevuloTitle ref={heroTitleRef}>
+                          {/* Real text — hidden only while the bar slices animate */}
+                          <TitleBase style={{ opacity: introPhase === "zoom" ? 0 : 1 }}>
+                            nevulo
+                          </TitleBase>
+                          {introPhase === "zoom" &&
+                            titleSlices?.map((band, i) => (
+                              <TitleSlice
+                                // biome-ignore lint/suspicious/noArrayIndexKey: slices are positional bar rows
+                                key={i}
+                                ref={(el) => {
+                                  sliceRefs.current[i] = el;
+                                }}
+                                aria-hidden="true"
+                                style={{
+                                  clipPath: `inset(${band.top}px 100% ${band.bottom}px 0px round ${band.radius}px)`,
+                                }}
+                              >
+                                nevulo
+                              </TitleSlice>
+                            ))}
+                        </NevuloTitle>
+                        <HeroSubRow
+                          style={subIndent !== null ? { paddingLeft: subIndent } : undefined}
+                        >
+                          {/* Socials fade in after the intro, then the tagline
+                              blurs in from nothing and starts rotating */}
+                          <RotatingRole start={introPhase === "done"} />
+                          <HeroReveal
+                            data-hero-reveal
+                            $visible={introPhase === "done"}
+                            $delay={150}
+                          >
+                            <HeroSocials>
+                              <SocialLinks direction="row" />
+                            </HeroSocials>
+                          </HeroReveal>
+                        </HeroSubRow>
+                      </TitleColumn>
+                    </div>
                   </TitleRow>
-                  <TopRow>
-                    <FadeUp $delay={50}>
-                      <Badge>engineer</Badge>
-                    </FadeUp>
-                    <FadeUp $delay={150}>
-                      <Badge>producer / dj</Badge>
-                    </FadeUp>
-                    <FadeUp $delay={250}>
-                      <Badge>artist</Badge>
-                    </FadeUp>
-                  </TopRow>
-                  <TopRow>
-                    <FadeUp $delay={350}>
-                      <NavButton href={ROUTES.ABOUT}>about me</NavButton>
-                    </FadeUp>
-                    <FadeUp $delay={400}>
-                      <NavButton href={ROUTES.CONTACT}>contact</NavButton>
-                    </FadeUp>
-                  </TopRow>
                 </HeaderContainer>
               </HeroContainer>
-
-              <FadeUp $delay={650}>
-                <ScrollHint>
-                  <ScrollText>scroll to explore</ScrollText>
-                  <ScrollArrow>↓</ScrollArrow>
-                </ScrollHint>
-              </FadeUp>
             </SectionContent>
           </Section>
 
@@ -458,33 +851,46 @@ export default function Home({ discordWidget, staticLearnPosts, staticProjects, 
               </SectionHeader>
 
               <WorkGrid>
-                {/* Featured Current Work - Unloan */}
-                {featuredProjects[0] && (
-                  <FeaturedProjectCard
-                    project={featuredProjects[0]}
-                    href={`/projects?expand=${featuredProjects[0].slug}`}
-                  />
-                )}
+                {featuredProjects.length === 0 ? (
+                  // Loading placeholders in the same formation as the loaded state
+                  <>
+                    <WorkCardSkeleton $featured />
+                    <WorkSideCards>
+                      <WorkCardSkeleton />
+                      <WorkCardSkeleton $small />
+                    </WorkSideCards>
+                  </>
+                ) : (
+                  <>
+                    {/* Featured Current Work - Unloan */}
+                    {featuredProjects[0] && (
+                      <FeaturedProjectCard
+                        project={featuredProjects[0]}
+                        href={`/projects?expand=${featuredProjects[0].slug}`}
+                      />
+                    )}
 
-                {/* Side Cards - Flux then Compass */}
-                <WorkSideCards>
-                  {/* Flux */}
-                  {featuredProjects.find(p => p.slug === "flux") && (
-                    <FeaturedProjectCard
-                      project={featuredProjects.find(p => p.slug === "flux")!}
-                      href="/projects?expand=flux"
-                      isSmaller
-                    />
-                  )}
-                  {/* Compass - smallest */}
-                  {featuredProjects.find(p => p.slug === "compass") && (
-                    <FeaturedProjectCard
-                      project={featuredProjects.find(p => p.slug === "compass")!}
-                      href="/projects?expand=compass"
-                      isSmallest
-                    />
-                  )}
-                </WorkSideCards>
+                    {/* Side Cards - Flux then Compass */}
+                    <WorkSideCards>
+                      {/* Flux */}
+                      {featuredProjects.find(p => p.slug === "flux") && (
+                        <FeaturedProjectCard
+                          project={featuredProjects.find(p => p.slug === "flux")!}
+                          href="/projects?expand=flux"
+                          isSmaller
+                        />
+                      )}
+                      {/* Compass - smallest */}
+                      {featuredProjects.find(p => p.slug === "compass") && (
+                        <FeaturedProjectCard
+                          project={featuredProjects.find(p => p.slug === "compass")!}
+                          href="/projects?expand=compass"
+                          isSmallest
+                        />
+                      )}
+                    </WorkSideCards>
+                  </>
+                )}
               </WorkGrid>
             </WorkSectionContent>
           </Section>
@@ -522,43 +928,23 @@ export default function Home({ discordWidget, staticLearnPosts, staticProjects, 
               </SupportTiers>
             </SupportSectionContent>
           </Section>
+          </ZoomStage>
 
-          <Head>
-            <title>nevulo</title>
-            <meta
-              name="description"
-              content="Creating digital experiences, focused on community"
-            />
-
-            <meta property="og:title" content="nevulo" />
-            <meta
-              property="og:description"
-              content="Creating digital experiences, focused on community"
-            />
-            <meta property="og:type" content="website" />
-            <meta property="og:url" content="https://nev.so" />
-            <meta property="og:site_name" content="nevulo" />
-            <meta
-              property="og:image"
-              content="https://nev.so/api/og"
-            />
-            <meta property="og:image:width" content="1200" />
-            <meta property="og:image:height" content="630" />
-            <meta property="og:image:alt" content="Nevulo skull" />
-
-            <meta name="twitter:card" content="summary_large_image" />
-            <meta name="twitter:title" content="nevulo" />
-            <meta
-              name="twitter:description"
-              content="Engineer, producer, artist. Building exceptional digital experiences."
-            />
-            <meta
-              name="twitter:image"
-              content="https://nev.so/api/og"
-            />
-          </Head>
+          {/* Intro veil: shows the skull from the very first paint, then fades
+              to hand off to the identically-positioned page skull beneath */}
+          {introPhase !== "done" && (
+            <IntroOverlay data-intro-overlay aria-hidden="true">
+              <IntroVeil ref={introVeilRef}>
+                <IntroSkull>
+                  <Image src={NevuloLogoSrc} alt="" width={280} height={280} priority />
+                </IntroSkull>
+              </IntroVeil>
+            </IntroOverlay>
+          )}
+          <noscript>
+            <style>{`[data-intro-overlay]{display:none!important}[data-hero-reveal]{opacity:1!important;transform:none!important}`}</style>
+          </noscript>
         </>
-      )}
       </SignedOut>
     </>
   );
@@ -581,7 +967,7 @@ const AccountIcon = () => (
   </svg>
 );
 
-const TopNavBar = styled.nav`
+const TopNavBar = styled.nav<{ $hidden?: boolean; $scrolled?: boolean }>`
   position: fixed;
   top: 0;
   left: 0;
@@ -590,22 +976,59 @@ const TopNavBar = styled.nav`
   align-items: center;
   justify-content: center;
   min-height: 48px;
-  padding: 10px 1rem;
-  padding-top: calc(10px + env(safe-area-inset-top, 0px));
-  background: ${(props) => props.theme.navbarBackground};
-  backdrop-filter: blur(10px);
-  border-bottom: 1px solid ${(props) => props.theme.navbarBorder};
+  padding: 12px 1rem;
+  padding-top: calc(12px + env(safe-area-inset-top, 0px));
+  background: transparent;
   z-index: 999;
+  opacity: ${(props) => (props.$hidden ? 0 : 1)};
+  /* Hide instantly (must never linger over the intro), fade in on reveal */
+  transition: ${(props) => (props.$hidden ? "none" : "opacity 0.6s ease 0.2s")};
+
+  /* Soft scrim so scrolled content doesn't collide with the links — only
+     visible once the page is scrolled (opacity toggle keeps it compositor-only) */
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    height: 140%;
+    background: ${(props) =>
+      props.theme.background === "#fff"
+        ? "linear-gradient(to bottom, rgba(255, 255, 255, 0.92) 0%, rgba(255, 255, 255, 0.55) 60%, transparent 100%)"
+        : "linear-gradient(to bottom, rgba(16, 13, 27, 0.92) 0%, rgba(16, 13, 27, 0.55) 60%, transparent 100%)"};
+    opacity: ${(props) => (props.$scrolled ? 1 : 0)};
+    transition: opacity 0.4s ease;
+    pointer-events: none;
+    z-index: -1;
+  }
 `;
 
-const DesktopNavLinks = styled.div`
+/** Aligns the navbar contents with the hero's 900px column, links flush left */
+const NavInner = styled.div`
+  width: 100%;
+  max-width: 900px;
+  margin: 0 auto;
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 2rem;
+  justify-content: flex-start;
+`;
 
-  @media (max-width: 768px) {
-    gap: 1rem;
+/** Docked navbar skull — appears when the hero skull scrolls out of view */
+const NavSkullSlot = styled.div<{ $visible: boolean }>`
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  max-width: ${(props) => (props.$visible ? "38px" : "0px")};
+  opacity: ${(props) => (props.$visible ? 1 : 0)};
+  transform: ${(props) => (props.$visible ? "translateY(0) scale(1)" : "translateY(8px) scale(0.6)")};
+  transition:
+    max-width 0.3s cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 0.3s cubic-bezier(0.16, 1, 0.3, 1),
+    transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  filter: ${(props) => (props.theme.background === "#fff" ? "invert(1)" : "none")};
+
+  img {
+    margin-right: 12px;
+    flex-shrink: 0;
   }
 
   @media (max-width: 650px) {
@@ -613,7 +1036,48 @@ const DesktopNavLinks = styled.div`
   }
 `;
 
+const DesktopNavLinks = styled.div`
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px;
+
+  @media (max-width: 650px) {
+    display: none;
+  }
+`;
+
+const NavItem = styled.div`
+  position: relative;
+  display: flex;
+`;
+
+/**
+ * The shared liquid-glass pill. Lives behind every link when idle, morphs to
+ * the hovered link via framer-motion layout projection (transform-only FLIP).
+ */
+const NavGlass = styled(m.span)`
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: ${(props) =>
+    props.theme.background === "#fff" ? "rgba(20, 18, 31, 0.05)" : "rgba(255, 255, 255, 0.06)"};
+  border: 1px solid
+    ${(props) =>
+      props.theme.background === "#fff" ? "rgba(20, 18, 31, 0.1)" : "rgba(255, 255, 255, 0.08)"};
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(16px) saturate(1.4);
+  -webkit-backdrop-filter: blur(16px) saturate(1.4);
+  pointer-events: none;
+`;
+
 const NavLink = styled(Link)`
+  position: relative;
+  z-index: 1;
+  display: block;
+  padding: 8px 15px;
+  border-radius: 999px;
   font-family: var(--font-mono);
   font-size: 12px;
   font-weight: 600;
@@ -622,7 +1086,7 @@ const NavLink = styled(Link)`
   color: ${(props) => props.theme.contrast};
   text-decoration: none;
   opacity: 0.7;
-  transition: opacity 0.2s ease;
+  transition: opacity 0.3s cubic-bezier(0.16, 1, 0.3, 1);
 
   &:hover {
     opacity: 1;
@@ -743,47 +1207,137 @@ const LoginButton = styled.button`
   }
 `;
 
-const BannerWrapper = styled.div`
-  transition: opacity 0.3s ease-in-out;
-  width: 100%;
-  position: relative;
-  min-height: 34px;
-  height: 34px;
-  margin-bottom: 0.5rem;
-
-  > div {
-    position: relative;
-    width: 100%;
-    max-width: none;
-    left: 0;
-    top: 0;
-    transform: none;
-  }
+/** Column holding the wordmark and the row beneath it (keeps them left-aligned) */
+const TitleColumn = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  min-width: 0;
+  flex: 1;
 `;
 
-const SocialContainer = styled.div`
+/** Fades hero secondary content in once the intro completes */
+const HeroReveal = styled.div<{ $visible: boolean; $delay?: number }>`
+  opacity: ${(props) => (props.$visible ? 1 : 0)};
+  transform: ${(props) => (props.$visible ? "translateY(0)" : "translateY(10px)")};
+  transition:
+    opacity 0.7s cubic-bezier(0.16, 1, 0.3, 1) ${(props) => props.$delay ?? 0}ms,
+    transform 0.7s cubic-bezier(0.16, 1, 0.3, 1) ${(props) => props.$delay ?? 0}ms;
+`;
+
+/** Tagline with the social icons stacked beneath it, flush with the wordmark's
+    first bar. The static padding approximates Sixtyfour's left side bearing;
+    the runtime-measured value (inline style) replaces it once fonts load. */
+const HeroSubRow = styled.div`
   display: flex;
   flex-direction: column;
   align-items: flex-start;
+  gap: 0.25rem;
+  padding-left: calc(clamp(44px, 8.5vw, 124px) * 0.055);
 `;
 
+/** Scales the shared SocialLinks down (~40%) and keeps them compact-left */
+const HeroSocials = styled.div`
+  a {
+    flex: 0 0 auto;
+  }
+
+  svg {
+    width: min(4.5vw, 23px) !important;
+    height: min(4.5vw, 23px) !important;
+    margin: 0.3em 0.75em 0 0;
+  }
+
+  > div {
+    margin-top: 0.25rem;
+    justify-content: flex-start;
+  }
+`;
+
+/**
+ * Baked noise-gradient background. Pure CSS radial layers (painted once,
+ * cached by the compositor) — scattered impact points over near-black, like
+ * particles settling after hitting the ground. GrainOverlay adds the texture.
+ */
 const BackgroundImage = styled.div`
   position: fixed;
   inset: 0;
   z-index: 0;
   background-color: ${(props) => props.theme.background};
+  background-image: ${(props) =>
+    props.theme.background === "#fff"
+      ? `radial-gradient(60vmax 46vmax at 16% -12%, rgba(79, 77, 193, 0.07), transparent 60%),
+         radial-gradient(50vmax 40vmax at 92% 108%, rgba(144, 116, 242, 0.05), transparent 60%)`
+      : `url('/speckle.png'),
+         radial-gradient(64vmax 48vmax at 14% -14%, rgba(79, 77, 193, 0.13), transparent 58%),
+         radial-gradient(56vmax 44vmax at 90% 112%, rgba(70, 48, 140, 0.17), transparent 58%),
+         radial-gradient(80vmax 55vmax at 50% 120%, rgba(20, 14, 42, 0.5), transparent 70%)`};
+  background-repeat: ${(props) =>
+    props.theme.background === "#fff" ? "no-repeat, no-repeat" : "repeat, no-repeat, no-repeat, no-repeat"};
+  background-size: ${(props) =>
+    props.theme.background === "#fff" ? "auto, auto" : "320px 320px, auto, auto, auto"};
   transform: translateZ(0);
-  will-change: transform;
+`;
 
-  &::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background-image: url('/background.jpg');
-    background-size: cover;
-    background-position: center;
-    opacity: 0.1;
-    transform: translateZ(0);
+/** Cursor-following glow layer (moved with transforms only — never repaints) */
+const GlowOrb = styled.div`
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 760px;
+  height: 760px;
+  z-index: 0;
+  border-radius: 50%;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 1s ease;
+  will-change: transform;
+  background: radial-gradient(
+    circle,
+    rgba(144, 116, 242, 0.075) 0%,
+    rgba(79, 77, 193, 0.04) 35%,
+    transparent 68%
+  );
+  transform: translate3d(-50%, -50%, 0);
+
+  @media (hover: none) {
+    display: none;
+  }
+`;
+
+/** Wraps the page content so the intro can zoom the whole page outward */
+const ZoomStage = styled.div`
+  position: relative;
+  transform-origin: 0 0;
+`;
+
+const IntroOverlay = styled.div`
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+`;
+
+const IntroVeil = styled.div`
+  position: absolute;
+  inset: 0;
+  background: ${(props) => props.theme.background};
+  display: flex;
+  align-items: center;
+  justify-content: center;
+`;
+
+/* Sized/positioned to exactly match the page skull at the zoom's start frame */
+const IntroSkull = styled.div`
+  width: clamp(180px, 32vmin, 300px);
+  filter: ${(props) => (props.theme.background === "#fff" ? "invert(1)" : "none")};
+
+  img {
+    width: 100%;
+    height: auto;
   }
 `;
 
@@ -834,161 +1388,66 @@ const TitleRow = styled.div`
 `;
 
 const LogoWrapper = styled.div`
-  width: 48px;
-  height: 48px;
+  width: clamp(56px, 7.5vw, 104px);
+  height: clamp(56px, 7.5vw, 104px);
   flex-shrink: 0;
-  margin-right: clamp(2px, 2vw, 24px);
+  /* optically center against the wordmark now that the row is top-aligned */
+  margin-top: clamp(0px, 1vw, 12px);
+  margin-right: clamp(4px, 2vw, 28px);
+  /* crossfade with the navbar-docked skull while scrolling past */
+  transition: opacity 0.3s cubic-bezier(0.16, 1, 0.3, 1);
   filter: ${(props) => (props.theme.background === "#fff" ? "invert(1)" : "none")};
 
+  img {
+    width: 100%;
+    height: 100%;
+  }
+
   @media (max-width: 400px) {
-    margin-right: 0px;
-    width: 32px;
-    height: 32px;
+    margin-right: 2px;
+    width: 44px;
+    height: 44px;
   }
 `;
 
+/* Note: no BLED/SCAN glitch animation here — the intro's bar-reveal slices are
+   measured from the rendered glyphs, so the metrics must stay constant. */
 const NevuloTitle = styled.h1`
   display: block;
+  position: relative;
   color: ${(props) => props.theme.contrast};
   font-family: var(--font-display);
   font-weight: 400;
-  line-height: clamp(64px, 7vmax, 72px);
-  font-size: clamp(4vw, 4.5vmax, 72px);
+  line-height: 1;
+  font-size: clamp(44px, 8.5vw, 124px);
   text-wrap: nowrap;
   margin-bottom: 0px;
   margin-top: 0px;
-  letter-spacing: -1.5px;
-  font-variation-settings: "BLED" var(--bled), "SCAN" var(--scan);
-  animation: subtleGlitch 8s ease-in-out infinite;
-
-  @keyframes subtleGlitch {
-    0%, 100% {
-      --bled: 0;
-      --scan: 0;
-    }
-    25% {
-      --bled: 50;
-      --scan: 30;
-    }
-    50% {
-      --bled: 25;
-      --scan: 55;
-    }
-    75% {
-      --bled: 40;
-      --scan: 20;
-    }
-  }
+  letter-spacing: -0.03em;
 `;
 
-const ExtraV = styled.span<{ $show: boolean }>`
-  display: inline-block;
-  max-width: ${(props) => (props.$show ? "1em" : "0")};
-  opacity: ${(props) => (props.$show ? 1 : 0)};
-  transform: scale(${(props) => (props.$show ? 1 : 0)}) translateY(3px);
-  transform-origin: center;
-  position: relative;
-  top: -3px;
-  transition: opacity 0.3s ease, transform 0.3s ease, max-width 0.3s ease;
-  overflow: hidden;
-  vertical-align: top;
+const titleGradient = (props: { theme: { background: string } }) =>
+  props.theme.background === "#fff"
+    ? "linear-gradient(180deg, #14121f 45%, #4a4470 100%)"
+    : "linear-gradient(180deg, #ffffff 50%, #b9b0e0 100%)";
+
+const TitleBase = styled.span`
+  background: ${titleGradient};
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
 `;
 
-const TopRow = styled.div`
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-
-  @media (max-width: 768px) {
-    gap: 8px;
-  }
-`;
-
-const Badge = styled.div`
-  background: rgba(79, 77, 193, 0.2);
-  border: 1.5px solid rgba(79, 77, 193, 0.5);
-  color: ${(props) => props.theme.contrast};
-  padding: 6px 14px;
-  border-radius: 20px;
-  font-family: var(--font-mono);
-  font-size: 11px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 1.2px;
-  white-space: nowrap;
-  box-shadow: 0 2px 8px rgba(79, 77, 193, 0.15);
-`;
-
-const NavButton = styled(Link)`
-  background: rgba(79, 77, 193, 0.25);
-  border: 1.5px solid rgba(79, 77, 193, 0.6);
-  color: ${(props) => props.theme.contrast};
-  padding: 6px 14px;
-  border-radius: 20px;
-  font-family: var(--font-mono);
-  font-size: 11.5px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 1.2px;
-  text-decoration: none;
-  white-space: nowrap;
-  box-shadow: 0 2px 8px rgba(79, 77, 193, 0.2);
-  transition: all 0.2s ease;
-  cursor: pointer;
-  top: -2px;
-  position: relative;
-
-  &:hover {
-    background: rgba(79, 77, 193, 0.35);
-    border-color: rgba(79, 77, 193, 0.8);
-    transform: translateY(-2px);
-    box-shadow: 0 4px 16px rgba(79, 77, 193, 0.35);
-  }
-
-  &:active {
-    transform: translateY(0);
-  }
-`;
-
-const ScrollHint = styled.div`
-  display: flex;
-  align-items: center;
-  flex-direction: row;
-  opacity: 0.6;
-
-  @media (max-width: 768px) {
-    margin-top: 2rem;
-  }
-`;
-
-const ScrollText = styled.p`
-  font-family: var(--font-mono);
-  font-size: 11px;
-  text-transform: uppercase;
-  letter-spacing: 1.5px;
-  color: ${(props) => props.theme.contrast};
-  margin: 0;
-  margin-right: 0.5rem;
-`;
-
-const ScrollArrow = styled.div`
-  font-size: 24px;
-  color: ${(props) => props.theme.contrast};
-  animation: bounce 2s infinite;
-
-  @keyframes bounce {
-    0%, 20%, 50%, 80%, 100% {
-      transform: translateY(0);
-    }
-    40% {
-      transform: translateY(8px);
-    }
-    60% {
-      transform: translateY(4px);
-    }
-  }
+/** One horizontal bar-row of the wordmark, revealed by animating its clip */
+const TitleSlice = styled.span`
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  will-change: clip-path;
+  background: ${titleGradient};
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
 `;
 
 // Section header styles
@@ -1106,8 +1565,7 @@ const SkeletonBentoGrid = styled.div`
   }
 `;
 
-const SkeletonBentoCard = styled(Skeleton)<{ $cols: number; $rows: number }>`
-  border-radius: 16px;
+const SkeletonBentoCard = styled(LoadingBox)<{ $cols: number; $rows: number }>`
   grid-column: span ${(p) => p.$cols};
   grid-row: span ${(p) => p.$rows};
 
@@ -1526,12 +1984,7 @@ const SoftwareStat = styled.div`
   }
 `;
 
-const SoftwareCardSkeleton = styled.div<{ $size: "featured" | "medium" | "small" }>`
-  border-radius: 16px;
-  background: linear-gradient(135deg, rgba(20, 15, 35, 0.9) 0%, rgba(30, 25, 50, 0.8) 100%);
-  border: 1px solid rgba(255, 255, 255, 0.06);
-  animation: skeletonPulse 1.5s ease-in-out infinite;
-
+const SoftwareCardSkeleton = styled(LoadingBox)<{ $size: "featured" | "medium" | "small" }>`
   ${(props) => {
     if (props.$size === "featured") {
       return `
@@ -1549,11 +2002,6 @@ const SoftwareCardSkeleton = styled.div<{ $size: "featured" | "medium" | "small"
       min-height: 160px;
     `;
   }}
-
-  @keyframes skeletonPulse {
-    0%, 100% { opacity: 0.5; }
-    50% { opacity: 0.3; }
-  }
 
   @media (max-width: 900px) {
     ${(props) => props.$size === "featured" && `
@@ -1597,6 +2045,15 @@ const WorkSideCards = styled.div`
   display: flex;
   flex-direction: column;
   gap: 1rem;
+`;
+
+const WorkCardSkeleton = styled(LoadingBox)<{ $featured?: boolean; $small?: boolean }>`
+  min-height: ${(props) => (props.$featured ? "320px" : props.$small ? "120px" : "184px")};
+  ${(props) => props.$small && "flex: 0 0 auto;"}
+
+  @media (max-width: 900px) {
+    min-height: ${(props) => (props.$featured ? "240px" : props.$small ? "100px" : "150px")};
+  }
 `;
 
 const WorkCTACard = styled(Link)`

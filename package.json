@@ -5,6 +5,12 @@
   "engines": {
     "node": "22.x"
   },
+  "browserslist": [
+    "chrome >= 111",
+    "edge >= 111",
+    "firefox >= 121",
+    "safari >= 16.4"
+  ],
   "scripts": {
     "dev": "next dev --turbopack",
     "build": "next build --turbopack",
@@ -35,7 +41,6 @@
     "@dnd-kit/utilities": "^3.2.2",
     "@emoji-mart/data": "^1.2.1",
     "@emoji-mart/react": "^1.1.1",
-    "@flags-sdk/hypertune": "^0.3.2",
     "@fortawesome/fontawesome-svg-core": "^6.5.1",
     "@fortawesome/free-brands-svg-icons": "^6.5.1",
     "@fortawesome/free-solid-svg-icons": "^6.5.1",
@@ -72,10 +77,8 @@
     "emoji-mart": "^5.6.0",
     "esbuild": "^0.27.2",
     "feed": "^4.2.2",
-    "flags": "^4.0.2",
     "framer-motion": "^11.0.3",
     "gray-matter": "^4.0.3",
-    "hypertune": "^2.10.1",
     "jsdom": "^24.0.0",
     "lowlight": "^3.3.0",
     "lucide-react": "^0.556.0",
