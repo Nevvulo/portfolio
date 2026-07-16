@@ -52,23 +52,18 @@ function HtmlProjectCard({
   // Update target when position prop changes
   targetPos.current = { x: position[0], y: position[1], z: position[2] };
 
-  useFrame((state, delta) => {
+  useFrame((state) => {
     if (groupRef.current) {
       // Very subtle floating (reduced amplitude)
       const floatY = Math.sin(state.clock.elapsedTime * 0.4 + index * 1.2) * 0.015;
 
-      // Smooth position lerp
-      const posSpeed = 12;
-      groupRef.current.position.x +=
-        (targetPos.current.x - groupRef.current.position.x) * Math.min(1, delta * posSpeed);
-      groupRef.current.position.y +=
-        (targetPos.current.y + floatY - groupRef.current.position.y) *
-        Math.min(1, delta * posSpeed);
-      groupRef.current.position.z +=
-        (targetPos.current.z - groupRef.current.position.z) * Math.min(1, delta * posSpeed);
-
-      // Keep scale constant - only use opacity for transitions
-      groupRef.current.scale.set(1, 1, 1);
+      // Track the scroll-driven position directly — the page already smooths
+      // scrollProgress with its own lerp, so a second lerp here just adds lag
+      groupRef.current.position.set(
+        targetPos.current.x,
+        targetPos.current.y + floatY,
+        targetPos.current.z,
+      );
     }
   });
 
@@ -83,6 +78,9 @@ function HtmlProjectCard({
         transform
         distanceFactor={distanceFactor}
         position={[0, 0, 0]}
+        // Keep cards below the overlay UI (z 10+) and ProjectExpanded (z 100);
+        // drei's default range is ~16.7M which floats cards above everything
+        zIndexRange={[5, 0]}
         style={{
           width: cardWidth,
           pointerEvents: animationProgress > 0.5 ? "auto" : "none",
@@ -331,29 +329,6 @@ const TimelineBadge = styled.div`
   }
 `;
 
-const MaintainedBadge = styled.div`
-  position: absolute;
-  top: 1rem;
-  right: 1rem;
-  background: rgba(255, 255, 255, 0.2);
-  backdrop-filter: blur(8px);
-  padding: 0.2rem 0.6rem;
-  border-radius: 4px;
-  font-size: 0.65rem;
-  font-weight: 600;
-  color: rgba(0, 0, 0, 0.8);
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
-
-  @media (max-width: 767px) {
-    top: 0.75rem;
-    right: 0.75rem;
-    padding: 0.15rem 0.4rem;
-    font-size: 0.5rem;
-    border-radius: 3px;
-  }
-`;
-
 // Persona-style Year Menu - vertical fan with subtle 3D rotation
 function YearWheel3D({
   years,
@@ -426,15 +401,17 @@ function YearWheel3D({
   const handlePointerDown = (e: THREE.Event) => {
     if (!onScrollChange) return;
     isDragging.current = true;
-    lastY.current = (e as any).clientY || (e as any).point?.y || 0;
+    lastY.current = (e as any).clientY ?? 0;
     velocity.current = 0;
     (e as any).stopPropagation?.();
+    // Capture the pointer so the drag keeps tracking when it leaves the hit area
+    (e as any).target?.setPointerCapture?.((e as any).pointerId);
   };
 
   const handlePointerMove = (e: THREE.Event) => {
     if (!isDragging.current || !onScrollChange) return;
 
-    const clientY = (e as any).clientY || (e as any).point?.y || 0;
+    const clientY = (e as any).clientY ?? 0;
     const deltaY = lastY.current - clientY;
     lastY.current = clientY;
 
@@ -465,16 +442,18 @@ function YearWheel3D({
 
   useFrame((_, delta) => {
     if (groupRef.current) {
-      // Very subtle breathing animation
+      // Very subtle breathing animation. Clamp the lerp factor — an unclamped
+      // delta spike (tab switch, dropped frame) overshoots and flips the wheel
+      const step = Math.min(1, delta * 2);
       groupRef.current.rotation.y = THREE.MathUtils.lerp(
         groupRef.current.rotation.y,
         0.3 + tiltY,
-        delta * 2,
+        step,
       );
       groupRef.current.rotation.x = THREE.MathUtils.lerp(
         groupRef.current.rotation.x,
         tiltX,
-        delta * 2,
+        step,
       );
     }
   });
@@ -576,11 +555,6 @@ function YearWheel3D({
   );
 }
 
-// Linear interpolation helper
-function lerp(a: number, b: number, t: number): number {
-  return a + (b - a) * t;
-}
-
 // Smooth step for nicer fade transitions
 function smoothstep(t: number): number {
   return t * t * (3 - 2 * t);
@@ -596,68 +570,72 @@ function TimelineContent({
   isLandscape = false,
 }: TimelineSceneProps) {
   const currentRealYear = new Date().getFullYear();
-  // Responsive card spacing - tighter on mobile
+  // Gap between concurrently-active cards in the stack
   const cardSpacing = isMobile ? (isLandscape ? 1.4 : 1.2) : 2.0;
+  // How fast cards slide in/out per year outside their active span
+  const slideSpacing = isMobile ? 2.0 : 2.8;
+  // How many year-units past its span a card stays (fading) before culling
+  const fadeRange = 1.0;
 
-  // Get floor/ceil years from scroll position for interpolation
-  const yearFloat = scrollProgress * (timelineYears.length - 1);
-  const floorIdx = Math.floor(yearFloat);
-  const ceilIdx = Math.min(Math.ceil(yearFloat), timelineYears.length - 1);
-  const t = yearFloat - floorIdx; // 0-1 interpolation factor
+  const lastIdx = Math.max(0, timelineYears.length - 1);
+  const yearFloat = scrollProgress * Math.max(1, lastIdx);
+  const floorIdx = Math.min(Math.floor(yearFloat), lastIdx);
+  const ceilIdx = Math.min(floorIdx + 1, lastIdx);
+  const t = yearFloat - floorIdx;
 
-  const floorYear = timelineYears[floorIdx] ?? currentRealYear;
-  const ceilYear = timelineYears[ceilIdx] ?? floorYear;
+  const activeCache = new Map<number, Project[]>();
+  const getActiveForYear = (year: number) => {
+    let list = activeCache.get(year);
+    if (!list) {
+      list = projects.filter((p) => {
+        const tl = p.timeline as ProjectTimeline;
+        return tl.startYear <= year && (tl.endYear ?? currentRealYear) >= year;
+      });
+      activeCache.set(year, list);
+    }
+    return list;
+  };
 
-  // Helper: get projects active in a specific year
-  const getActiveForYear = (year: number) =>
-    projects.filter((p) => {
-      const tl = p.timeline as ProjectTimeline;
-      const endYear = tl.endYear ?? currentRealYear;
-      return tl.startYear <= year && endYear >= year;
-    });
-
-  const floorActive = getActiveForYear(floorYear);
-  const ceilActive = getActiveForYear(ceilYear);
-
-  // Helper: get Y position for a project in a stack
-  const getYInStack = (slug: string, stack: typeof projects): number | null => {
+  const getYInStack = (slug: string, stack: Project[]) => {
     const idx = stack.findIndex((p) => p.slug === slug);
-    if (idx === -1) return null;
+    if (idx === -1) return 0;
     return (idx - (stack.length - 1) / 2) * cardSpacing;
   };
 
-  // Union of projects visible in either year
-  const visibleSlugs = new Set([
-    ...floorActive.map((p) => p.slug),
-    ...ceilActive.map((p) => p.slug),
-  ]);
+  // A card is pinned in view for its ENTIRE active span (start → end year).
+  // Outside the span it slides in from below / out above while fading, so
+  // trackpad scrolling moves everything continuously — no fade-in-place pops.
+  const visibleProjects = projects.flatMap((project, order) => {
+    const tl = project.timeline as ProjectTimeline;
+    const startIdx = timelineYears.indexOf(tl.startYear);
+    if (startIdx === -1) return [];
+    const endIdxRaw = timelineYears.indexOf(Math.min(tl.endYear ?? currentRealYear, timelineYears[lastIdx]!));
+    const endIdx = endIdxRaw === -1 ? lastIdx : endIdxRaw;
 
-  // Calculate interpolated position and opacity for each visible project
-  const visibleProjects = projects
-    .filter((p) => visibleSlugs.has(p.slug))
-    .map((project) => {
-      const yFloor = getYInStack(project.slug, floorActive);
-      const yCeil = getYInStack(project.slug, ceilActive);
+    // How far the scroll position sits outside the project's active span
+    // (0 while active; >0 upcoming; <0 already passed)
+    const slide = Math.max(startIdx, Math.min(endIdx, yearFloat)) - yearFloat;
+    const dist = Math.abs(slide);
+    if (dist >= fadeRange) return [];
 
-      let y: number;
-      let opacity: number;
+    // Stack position among concurrently-active projects, interpolated between
+    // the adjacent years (clamped to this project's span) for continuous motion
+    const floorYear = timelineYears[Math.max(startIdx, Math.min(endIdx, floorIdx))]!;
+    const ceilYear = timelineYears[Math.max(startIdx, Math.min(endIdx, ceilIdx))]!;
+    const yFloor = getYInStack(project.slug, getActiveForYear(floorYear));
+    const yCeil = getYInStack(project.slug, getActiveForYear(ceilYear));
+    const stackY = yFloor + (yCeil - yFloor) * t;
 
-      if (yFloor !== null && yCeil !== null) {
-        // In both years: interpolate position, full opacity
-        y = lerp(yFloor, yCeil, t);
-        opacity = 1;
-      } else if (yFloor !== null) {
-        // Only in floor year: fade out as t increases
-        y = yFloor;
-        opacity = 1 - smoothstep(t);
-      } else {
-        // Only in ceil year: fade in as t increases
-        y = yCeil!;
-        opacity = smoothstep(t);
-      }
-
-      return { project, y, opacity };
-    });
+    return [
+      {
+        project,
+        y: stackY - slide * slideSpacing,
+        opacity: 1 - smoothstep(dist / fadeRange),
+        isActive: dist < 0.15,
+        order,
+      },
+    ];
+  });
 
   return (
     <>
@@ -680,15 +658,15 @@ function TimelineContent({
       <group
         position={[isMobile ? (isLandscape ? 0.5 : 0) : 1, isMobile && !isLandscape ? 0.3 : 0, 0]}
       >
-        {visibleProjects.map(({ project, y, opacity }, index) => (
+        {visibleProjects.map(({ project, y, opacity, isActive, order }) => (
           <HtmlProjectCard
             key={project.slug}
             isMobile={isMobile}
             isLandscape={isLandscape}
             project={project}
             position={[0, y, 0]}
-            isActive={opacity > 0.5}
-            index={index}
+            isActive={isActive}
+            index={order}
             onClick={() => onProjectClick(project)}
             animationProgress={opacity}
           />
@@ -730,7 +708,8 @@ export function TimelineScene({
 
   return (
     <Canvas
-      gl={{ antialias: true, alpha: true }}
+      gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}
+      dpr={[1, 2]}
       style={{
         position: "fixed",
         top: 0,

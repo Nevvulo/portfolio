@@ -74,7 +74,7 @@ const REPORT_OPTIONS: ReportOption[] = [
     label: "I need to get in touch directly",
     description: "Want to discuss this content privately",
     requiresText: false,
-    redirectTo: "/contact",
+    redirectTo: "/info",
   },
   {
     id: "mention_removal",

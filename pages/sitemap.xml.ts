@@ -17,16 +17,16 @@ function generateSiteMap(
        <loc>${URL}/learn</loc>
      </url>
      <url>
+       <loc>${URL}/work</loc>
+     </url>
+     <url>
        <loc>${URL}/projects</loc>
      </url>
      <url>
-       <loc>${URL}/software</loc>
+       <loc>${URL}/info</loc>
      </url>
      <url>
-       <loc>${URL}/about</loc>
-     </url>
-     <url>
-       <loc>${URL}/contact</loc>
+       <loc>${URL}/consultancy</loc>
      </url>
      <url>
        <loc>${URL}/credits</loc>

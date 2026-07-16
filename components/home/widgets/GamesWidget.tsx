@@ -42,7 +42,7 @@ export function SoftwareWidget({ software: externalSoftware }: SoftwareWidgetPro
       if (software.links?.website) return software.links.website;
       if (software.links?.github) return software.links.github;
     }
-    return `/software/${software.slug}`;
+    return `/projects/${software.slug}`;
   };
 
   // Separate hero and regular cards, limit to 3 total
@@ -53,7 +53,7 @@ export function SoftwareWidget({ software: externalSoftware }: SoftwareWidgetPro
     .slice(0, maxRegularCards);
 
   return (
-    <WidgetContainer title="Software" icon={<Code2 size={16} />} headerAction={<Link href="/software">View all</Link>}>
+    <WidgetContainer title="Software" icon={<Code2 size={16} />} headerAction={<Link href="/projects">View all</Link>}>
       <SoftwareWidgetContent>
         {/* Hero card - full width */}
         {heroCard && (() => {
@@ -256,7 +256,7 @@ export function GamesWidget({ games: externalGames }: GamesWidgetProps = {}) {
               if (game.links?.roblox) return game.links.roblox;
               if (game.links?.website) return game.links.website;
             }
-            return `/software/${game.slug}`;
+            return `/projects/${game.slug}`;
           };
           const href = getGameHref();
           const isExternal = href.startsWith("http");

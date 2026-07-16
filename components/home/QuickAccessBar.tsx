@@ -38,11 +38,11 @@ export function QuickAccessBar() {
           </ShortcutCard>
         </ShortcutLink>
 
-        <ShortcutLink href="/software">
+        <ShortcutLink href="/projects">
           <ShortcutCard>
             <Boxes size={18} />
             <ShortcutInfo>
-              <ShortcutLabel>Software</ShortcutLabel>
+              <ShortcutLabel>Projects</ShortcutLabel>
               <ShortcutDesc>Apps & games</ShortcutDesc>
             </ShortcutInfo>
           </ShortcutCard>

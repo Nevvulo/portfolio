@@ -221,6 +221,35 @@ const nextConfig = {
         destination: "/learn/:slug",
         permanent: true,
       },
+      // About + Contact merged into /info
+      {
+        source: "/about",
+        destination: "/info",
+        permanent: true,
+      },
+      {
+        source: "/contact",
+        destination: "/info",
+        permanent: true,
+      },
+      // /software renamed to /projects; old /projects (work timeline) now /work
+      {
+        source: "/software",
+        destination: "/projects",
+        permanent: true,
+      },
+      {
+        source: "/software/:slug",
+        destination: "/projects/:slug",
+        permanent: true,
+      },
+      // Old timeline deep-links used /projects?expand=<slug> — send those to /work
+      {
+        source: "/projects",
+        has: [{ type: "query", key: "expand" }],
+        destination: "/work",
+        permanent: false,
+      },
     ];
   },
 

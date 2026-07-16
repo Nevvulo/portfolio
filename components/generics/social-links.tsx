@@ -13,6 +13,7 @@ import { m } from "framer-motion";
 import type React from "react";
 import styled from "styled-components";
 import Socials from "../../constants/socials";
+import { Magnetize } from "../effects/Magnetize";
 import { AnimatedContainer, type ContainerProps } from "../container";
 
 const IconContainer = styled(m.a).attrs(() => ({
@@ -41,8 +42,9 @@ const SocialLinksContainer = styled(AnimatedContainer)`
   padding: 0;
   margin-top: 1rem;
 
-  /* Remove left margin on first icon */
-  & > a:first-child svg {
+  /* Remove left margin on first icon (Magnetize wrappers are display: contents) */
+  & > a:first-child svg,
+  & > .mag-wrap:first-child svg {
     margin-left: 0;
   }
 
@@ -67,9 +69,18 @@ export const SocialLinks: React.FC<
   ContainerProps & { include?: ExtraSocialLinks } & {
     color?: string;
     hideTwitch?: boolean;
+    /** Magnetise each icon: cursor glow snaps onto it and the icon fills purple */
+    magnetize?: boolean;
     onHoverChange?: (isHovered: boolean) => void;
   }
-> = ({ direction = "column", include = {}, color, hideTwitch = false, onHoverChange }) => {
+> = ({
+  direction = "column",
+  include = {},
+  color,
+  hideTwitch = false,
+  magnetize = false,
+  onHoverChange,
+}) => {
   const handleHover = (isHovered: boolean, platform: string) => {
     // Don't trigger the extra "v" animation for Reddit
     if (platform === "reddit") {
@@ -78,87 +89,116 @@ export const SocialLinks: React.FC<
     onHoverChange?.(isHovered);
   };
 
+  // Icons stay put on hover — the page glow shrinks and snaps onto them instead
+  const wrap = (node: React.ReactElement, key: string) =>
+    magnetize ? (
+      <Magnetize key={key} move={false} fill glow="snap">
+        {node}
+      </Magnetize>
+    ) : (
+      node
+    );
+
   return (
     <SocialLinksContainer direction={direction}>
-      {!hideTwitch && (
+      {!hideTwitch &&
+        wrap(
+          <IconContainer
+            aria-label="Twitch"
+            target="_blank"
+            href={Socials.Twitch}
+            onMouseEnter={() => handleHover(true, "twitch")}
+            onMouseLeave={() => handleHover(false, "twitch")}
+          >
+            <Icon color={color} icon={faTwitch} />
+          </IconContainer>,
+          "twitch",
+        )}
+      {wrap(
         <IconContainer
-          aria-label="Twitch"
+          aria-label="YouTube"
           target="_blank"
-          href={Socials.Twitch}
-          onMouseEnter={() => handleHover(true, "twitch")}
-          onMouseLeave={() => handleHover(false, "twitch")}
+          href={Socials.YouTube}
+          onMouseEnter={() => handleHover(true, "youtube")}
+          onMouseLeave={() => handleHover(false, "youtube")}
         >
-          <Icon color={color} icon={faTwitch} />
-        </IconContainer>
+          <Icon color={color} icon={faYoutube} />
+        </IconContainer>,
+        "youtube",
       )}
-      <IconContainer
-        aria-label="YouTube"
-        target="_blank"
-        href={Socials.YouTube}
-        onMouseEnter={() => handleHover(true, "youtube")}
-        onMouseLeave={() => handleHover(false, "youtube")}
-      >
-        <Icon color={color} icon={faYoutube} />
-      </IconContainer>
-      {include.tiktok && (
+      {include.tiktok &&
+        wrap(
+          <IconContainer
+            aria-label="TikTok"
+            target="_blank"
+            href={Socials.TikTok}
+            onMouseEnter={() => handleHover(true, "tiktok")}
+            onMouseLeave={() => handleHover(false, "tiktok")}
+          >
+            <Icon color={color} icon={faTiktok} />
+          </IconContainer>,
+          "tiktok",
+        )}
+      {wrap(
         <IconContainer
-          aria-label="TikTok"
+          aria-label="Reddit"
           target="_blank"
-          href={Socials.TikTok}
-          onMouseEnter={() => handleHover(true, "tiktok")}
-          onMouseLeave={() => handleHover(false, "tiktok")}
+          href={Socials.Reddit}
+          onMouseEnter={() => handleHover(true, "reddit")}
+          onMouseLeave={() => handleHover(false, "reddit")}
         >
-          <Icon color={color} icon={faTiktok} />
-        </IconContainer>
+          <Icon color={color} icon={faReddit} />
+        </IconContainer>,
+        "reddit",
       )}
-      <IconContainer
-        aria-label="Reddit"
-        target="_blank"
-        href={Socials.Reddit}
-        onMouseEnter={() => handleHover(true, "reddit")}
-        onMouseLeave={() => handleHover(false, "reddit")}
-      >
-        <Icon color={color} icon={faReddit} />
-      </IconContainer>
-      <IconContainer
-        aria-label="GitHub"
-        target="_blank"
-        href={Socials.GitHub}
-        onMouseEnter={() => handleHover(true, "github")}
-        onMouseLeave={() => handleHover(false, "github")}
-      >
-        <Icon color={color} icon={faGithub} />
-      </IconContainer>
-      {include.email && (
+      {wrap(
         <IconContainer
-          aria-label="E-mail"
-          href={`mailto:${Socials.Email}`}
-          onMouseEnter={() => handleHover(true, "email")}
-          onMouseLeave={() => handleHover(false, "email")}
+          aria-label="GitHub"
+          target="_blank"
+          href={Socials.GitHub}
+          onMouseEnter={() => handleHover(true, "github")}
+          onMouseLeave={() => handleHover(false, "github")}
         >
-          <Icon color={color} icon={faEnvelope} />
-        </IconContainer>
+          <Icon color={color} icon={faGithub} />
+        </IconContainer>,
+        "github",
       )}
-      {include.linkedIn && (
-        <IconContainer
-          aria-label="LinkedIn"
-          href={Socials.LinkedIn}
-          onMouseEnter={() => handleHover(true, "linkedin")}
-          onMouseLeave={() => handleHover(false, "linkedin")}
-        >
-          <Icon color={color} icon={faLinkedin} />
-        </IconContainer>
-      )}
-      {include.mastodon && (
-        <IconContainer
-          aria-label="Mastodon"
-          href={Socials.Mastodon}
-          onMouseEnter={() => handleHover(true, "mastodon")}
-          onMouseLeave={() => handleHover(false, "mastodon")}
-        >
-          <Icon color={color} icon={faMastodon} />
-        </IconContainer>
-      )}
+      {include.email &&
+        wrap(
+          <IconContainer
+            aria-label="E-mail"
+            href={`mailto:${Socials.Email}`}
+            onMouseEnter={() => handleHover(true, "email")}
+            onMouseLeave={() => handleHover(false, "email")}
+          >
+            <Icon color={color} icon={faEnvelope} />
+          </IconContainer>,
+          "email",
+        )}
+      {include.linkedIn &&
+        wrap(
+          <IconContainer
+            aria-label="LinkedIn"
+            href={Socials.LinkedIn}
+            onMouseEnter={() => handleHover(true, "linkedin")}
+            onMouseLeave={() => handleHover(false, "linkedin")}
+          >
+            <Icon color={color} icon={faLinkedin} />
+          </IconContainer>,
+          "linkedin",
+        )}
+      {include.mastodon &&
+        wrap(
+          <IconContainer
+            aria-label="Mastodon"
+            href={Socials.Mastodon}
+            onMouseEnter={() => handleHover(true, "mastodon")}
+            onMouseLeave={() => handleHover(false, "mastodon")}
+          >
+            <Icon color={color} icon={faMastodon} />
+          </IconContainer>,
+          "mastodon",
+        )}
     </SocialLinksContainer>
   );
 };

@@ -27,7 +27,12 @@ const PostHeroImgContainer = styled(m.div)<{ $img?: string; $intensity: number }
   background: #131313;
 
   object-fit: contain;
-  background-image: linear-gradient(
+  background-image: radial-gradient(
+      ellipse at 30% 30%,
+      rgba(0, 0, 0, 0.6) 0%,
+      rgba(0, 0, 0, 0) 70%
+    ),
+    linear-gradient(
       249deg,
       rgba(144, 116, 242, ${(props) => GRADIENT_BASE.start * props.$intensity}) 0%,
       rgb(38 23 90 / ${(props) => GRADIENT_BASE.middle * props.$intensity * 100}%) 50%,

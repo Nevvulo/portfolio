@@ -2,7 +2,7 @@
 
 import { SignedIn, SignedOut, SignInButton, UserButton } from "@clerk/nextjs";
 import { m } from "framer-motion";
-import { Menu, Package, X } from "lucide-react";
+import { Menu, X } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -10,17 +10,22 @@ import { flushSync } from "react-dom";
 import styled from "styled-components";
 import NevuloLogoSrc from "@/assets/svg/nevulo-huge-bold-svg.svg";
 import { GrainOverlay } from "@/components/backgrounds/GrainOverlay";
+import { Magnetize, magnetGlow } from "@/components/effects/Magnetize";
 import { SupporterBadge } from "@/components/badges/supporter-badge";
 import { SupporterBadges } from "@/components/badges/supporter-badges";
 import { BadgeType } from "@/constants/badges";
+import { LightTheme } from "@/constants/theme";
 import { SocialLinks } from "@/components/generics";
 import { LoadingBox } from "@/components/generics/loading-box";
 import { AuthenticatedHome } from "@/components/home/AuthenticatedHome";
+import { ConsultancyForm } from "@/components/home/consultancy-form";
 import { RotatingRole } from "@/components/home/rotating-role";
 import { type BentoCardProps, BentoGrid } from "@/components/learn";
 import { FeaturedProjectCard } from "@/components/project/featured-project";
 import { ROUTES } from "@/constants/routes";
 import type { DiscordWidget } from "@/types/discord";
+
+const isLight = (theme: unknown) => theme === LightTheme;
 
 interface HomeProps {
   discordWidget: DiscordWidget | null;
@@ -33,12 +38,11 @@ interface HomeProps {
 }
 
 const NAV_ITEMS = [
-  { label: "About", href: ROUTES.ABOUT },
-  { label: "Contact", href: ROUTES.CONTACT },
+  { label: "Info", href: ROUTES.INFO },
   { label: "Explore", href: ROUTES.BLOG.ROOT },
-  { label: "Work", href: ROUTES.PROJECTS.ROOT },
-  { label: "Software", href: "/software" },
-  { label: "Support", href: "/support" },
+  { label: "Work", href: ROUTES.WORK.ROOT },
+  { label: "Projects", href: ROUTES.PROJECTS },
+  { label: "Donate", href: "/support" },
 ];
 
 const NAV_GLASS_TRANSITION = { duration: 0.3, ease: [0.16, 1, 0.3, 1] as const };
@@ -170,7 +174,8 @@ function measureTitleInkLeft(title: HTMLElement, text: string): number | null {
 /**
  * Cursor-following background glow. A pre-painted radial gradient moved with
  * translate3d only (no repaints), lerped through rAF for a slight trailing
- * parallax feel.
+ * parallax feel. While a Magnetize element is latched, the glow shrinks and
+ * snaps onto that element's center instead of trailing the raw cursor.
  */
 function MouseGlow() {
   const ref = useRef<HTMLDivElement>(null);
@@ -185,13 +190,29 @@ function MouseGlow() {
     let targetY = window.innerHeight * 0.4;
     let x = targetX;
     let y = targetY;
+    let scale = 1;
     let raf = 0;
 
     const tick = () => {
-      x += (targetX - x) * 0.16;
-      y += (targetY - y) * 0.16;
-      el.style.transform = `translate3d(${x - 380}px, ${y - 380}px, 0)`;
-      if (Math.abs(targetX - x) > 0.5 || Math.abs(targetY - y) > 0.5) {
+      let tx = targetX;
+      let ty = targetY;
+      let targetScale = 1;
+      const latched = magnetGlow.active;
+      if (latched?.el.isConnected) {
+        const rect = latched.el.getBoundingClientRect();
+        tx = rect.left + rect.width / 2;
+        ty = rect.top + rect.height / 2;
+        targetScale = latched.scale;
+      }
+      x += (tx - x) * (latched ? 0.22 : 0.16);
+      y += (ty - y) * (latched ? 0.22 : 0.16);
+      scale += (targetScale - scale) * 0.15;
+      el.style.transform = `translate3d(${x - 380}px, ${y - 380}px, 0) scale(${scale.toFixed(4)})`;
+      if (
+        Math.abs(tx - x) > 0.5 ||
+        Math.abs(ty - y) > 0.5 ||
+        Math.abs(targetScale - scale) > 0.002
+      ) {
         raf = requestAnimationFrame(tick);
       } else {
         raf = 0;
@@ -504,26 +525,23 @@ export default function Home({ discordWidget, staticLearnPosts, staticProjects, 
               </HamburgerButton>
               {mobileMenuOpen && (
                 <MobileMenu>
-                  <MobileNavLink href={ROUTES.ABOUT} onClick={() => setMobileMenuOpen(false)}>
-                    About
-                  </MobileNavLink>
-                  <MobileNavLink href={ROUTES.CONTACT} onClick={() => setMobileMenuOpen(false)}>
-                    Contact
+                  <MobileNavLink href={ROUTES.INFO} onClick={() => setMobileMenuOpen(false)}>
+                    Info
                   </MobileNavLink>
                   <MobileNavLink href={ROUTES.BLOG.ROOT} onClick={() => setMobileMenuOpen(false)}>
                     Explore
                   </MobileNavLink>
                   <MobileNavLink
-                    href={ROUTES.PROJECTS.ROOT}
+                    href={ROUTES.WORK.ROOT}
                     onClick={() => setMobileMenuOpen(false)}
                   >
                     Work
                   </MobileNavLink>
-                  <MobileNavLink href="/software" onClick={() => setMobileMenuOpen(false)}>
-                    Software
+                  <MobileNavLink href={ROUTES.PROJECTS} onClick={() => setMobileMenuOpen(false)}>
+                    Projects
                   </MobileNavLink>
                   <MobileNavLink href="/support" onClick={() => setMobileMenuOpen(false)}>
-                    Support
+                    Donate
                   </MobileNavLink>
                   <SignedIn>
                     <MobileMenuSeparator />
@@ -549,16 +567,18 @@ export default function Home({ discordWidget, staticLearnPosts, staticProjects, 
                   />
                 )}
                 {NAV_ITEMS.map((item) => (
-                  <NavItem key={item.label} onMouseEnter={() => setHoveredNav(item.label)}>
-                    {hoveredNav === item.label && (
-                      <NavGlass
-                        layoutId="nav-glass"
-                        transition={NAV_GLASS_TRANSITION}
-                        style={{ borderRadius: 999 }}
-                      />
-                    )}
-                    <NavLink href={item.href}>{item.label}</NavLink>
-                  </NavItem>
+                  <Magnetize key={item.label} move={false}>
+                    <NavItem onMouseEnter={() => setHoveredNav(item.label)}>
+                      {hoveredNav === item.label && (
+                        <NavGlass
+                          layoutId="nav-glass"
+                          transition={NAV_GLASS_TRANSITION}
+                          style={{ borderRadius: 999 }}
+                        />
+                      )}
+                      <NavLink href={item.href}>{item.label}</NavLink>
+                    </NavItem>
+                  </Magnetize>
                 ))}
               </DesktopNavLinks>
             </NavInner>
@@ -598,6 +618,7 @@ export default function Home({ discordWidget, staticLearnPosts, staticProjects, 
           </TopNavBar>
 
           <BackgroundImage aria-hidden="true" />
+          <HeroImageFrame aria-hidden="true" $visible={heroSkullVisible} />
           <GrainOverlay />
           <MouseGlow />
 
@@ -667,7 +688,7 @@ export default function Home({ discordWidget, staticLearnPosts, staticProjects, 
                             $delay={150}
                           >
                             <HeroSocials>
-                              <SocialLinks direction="row" />
+                              <SocialLinks direction="row" magnetize />
                             </HeroSocials>
                           </HeroReveal>
                         </HeroSubRow>
@@ -706,7 +727,7 @@ export default function Home({ discordWidget, staticLearnPosts, staticProjects, 
             <SoftwareSectionContent>
               <SectionHeader>
                 <SectionTitle>
-                  <SectionTitleSecondary>software & games</SectionTitleSecondary>
+                  <SectionTitleSecondary>projects</SectionTitleSecondary>
                 </SectionTitle>
               </SectionHeader>
 
@@ -737,7 +758,7 @@ export default function Home({ discordWidget, staticLearnPosts, staticProjects, 
                         if (sw.links?.website) return sw.links.website;
                         if (sw.links?.github) return sw.links.github;
                       }
-                      return isComingSoon ? undefined : `/software/${sw.slug}`;
+                      return isComingSoon ? undefined : `/projects/${sw.slug}`;
                     };
                     const href = getHref();
                     const isExternal = href?.startsWith("http");
@@ -756,8 +777,8 @@ export default function Home({ discordWidget, staticLearnPosts, staticProjects, 
                     const ContentWrapper = isHero ? SoftwareHeroContent : (hasBanner ? SoftwareCardContentWithBanner : SoftwareCardContent);
 
                     return (
+                      <Magnetize key={sw.id} shimmer disabled={isComingSoon}>
                       <SoftwareCard
-                        key={sw.id}
                         $size={size}
                         $accent={accent}
                         $comingSoon={isComingSoon}
@@ -770,26 +791,24 @@ export default function Home({ discordWidget, staticLearnPosts, staticProjects, 
                         <SoftwareCardGlow $color={accent} />
                         {hasBanner && !isHero && <SoftwareCardBanner $src={sw.bannerUrl!} />}
                         <ContentWrapper>
-                          {!hasBanner && !isHero && (
-                            <SoftwareIcon $color={accent} $hasLogo={!!sw.logoUrl}>
-                              {sw.logoUrl ? (
-                                <img src={sw.logoUrl} alt={sw.name} style={{ width: "100%", height: "100%", objectFit: "cover", borderRadius: 10 }} />
-                              ) : (
-                                <Package size={28} />
-                              )}
+                          {!hasBanner && !isHero && sw.logoUrl && (
+                            <SoftwareIcon $color={accent}>
+                              <img src={sw.logoUrl} alt={sw.name} style={{ width: "100%", height: "100%", objectFit: "cover", borderRadius: 10 }} />
                             </SoftwareIcon>
                           )}
-                          <SoftwareBadgeRow>
-                            <SoftwareBadge $color={accent}>{sw.type.toUpperCase()}</SoftwareBadge>
-                            {sw.status !== "archived" && (
-                              <SoftwareStatus $status={statusMap[sw.status] ?? "active"}>
-                                {statusLabel[sw.status] ?? sw.status}
-                              </SoftwareStatus>
-                            )}
-                            {sw.platforms?.map((platform) => (
-                              <SoftwarePlatformBadge key={platform}>{platform}</SoftwarePlatformBadge>
-                            ))}
-                          </SoftwareBadgeRow>
+                          {((sw.status !== "archived" && statusMap[sw.status] !== "active") ||
+                            (sw.platforms && sw.platforms.length > 0)) && (
+                            <SoftwareBadgeRow>
+                              {sw.status !== "archived" && statusMap[sw.status] !== "active" && (
+                                <SoftwareStatus $status={statusMap[sw.status] ?? "active"}>
+                                  {statusLabel[sw.status] ?? sw.status}
+                                </SoftwareStatus>
+                              )}
+                              {sw.platforms?.map((platform) => (
+                                <SoftwarePlatformBadge key={platform}>{platform}</SoftwarePlatformBadge>
+                              ))}
+                            </SoftwareBadgeRow>
+                          )}
                           {isHero ? (
                             <>
                               <SoftwareHeroTitleRow>
@@ -799,12 +818,16 @@ export default function Home({ discordWidget, staticLearnPosts, staticProjects, 
                                   </SoftwareHeroIcon>
                                 )}
                                 <SoftwareHeroTitle>{sw.name}</SoftwareHeroTitle>
+                                <SoftwareBadge $color={accent}>{sw.type.toUpperCase()}</SoftwareBadge>
                               </SoftwareHeroTitleRow>
                               <SoftwareHeroDesc>{sw.shortDescription}</SoftwareHeroDesc>
                             </>
                           ) : (
                             <>
-                              <SoftwareTitle>{sw.name}</SoftwareTitle>
+                              <SoftwareTitleRow>
+                                <SoftwareTitle>{sw.name}</SoftwareTitle>
+                                <SoftwareBadge $color={accent}>{sw.type.toUpperCase()}</SoftwareBadge>
+                              </SoftwareTitleRow>
                               <SoftwareDesc>{sw.shortDescription}</SoftwareDesc>
                             </>
                           )}
@@ -833,6 +856,7 @@ export default function Home({ discordWidget, staticLearnPosts, staticProjects, 
                         </ContentWrapper>
                         <SoftwareCardScanlines />
                       </SoftwareCard>
+                      </Magnetize>
                     );
                   })
                 )}
@@ -847,7 +871,7 @@ export default function Home({ discordWidget, staticLearnPosts, staticProjects, 
                 <SectionTitle>
                   <SectionTitleSecondary>work</SectionTitleSecondary>
                 </SectionTitle>
-                <ViewAllLink href={ROUTES.PROJECTS.ROOT}>View full timeline →</ViewAllLink>
+                <ViewAllLink href={ROUTES.WORK.ROOT}>View full timeline →</ViewAllLink>
               </SectionHeader>
 
               <WorkGrid>
@@ -864,35 +888,71 @@ export default function Home({ discordWidget, staticLearnPosts, staticProjects, 
                   <>
                     {/* Featured Current Work - Unloan */}
                     {featuredProjects[0] && (
-                      <FeaturedProjectCard
-                        project={featuredProjects[0]}
-                        href={`/projects?expand=${featuredProjects[0].slug}`}
-                      />
+                      <Magnetize shimmer>
+                        <FeaturedProjectCard
+                          project={featuredProjects[0]}
+                          href={`/work?expand=${featuredProjects[0].slug}`}
+                        />
+                      </Magnetize>
                     )}
 
                     {/* Side Cards - Flux then Compass */}
                     <WorkSideCards>
                       {/* Flux */}
                       {featuredProjects.find(p => p.slug === "flux") && (
-                        <FeaturedProjectCard
-                          project={featuredProjects.find(p => p.slug === "flux")!}
-                          href="/projects?expand=flux"
-                          isSmaller
-                        />
+                        <Magnetize shimmer>
+                          <FeaturedProjectCard
+                            project={featuredProjects.find(p => p.slug === "flux")!}
+                            href="/work?expand=flux"
+                            isSmaller
+                          />
+                        </Magnetize>
                       )}
                       {/* Compass - smallest */}
                       {featuredProjects.find(p => p.slug === "compass") && (
-                        <FeaturedProjectCard
-                          project={featuredProjects.find(p => p.slug === "compass")!}
-                          href="/projects?expand=compass"
-                          isSmallest
-                        />
+                        <Magnetize shimmer>
+                          <FeaturedProjectCard
+                            project={featuredProjects.find(p => p.slug === "compass")!}
+                            href="/work?expand=compass"
+                            isSmallest
+                          />
+                        </Magnetize>
                       )}
                     </WorkSideCards>
                   </>
                 )}
               </WorkGrid>
             </WorkSectionContent>
+          </Section>
+
+          {/* Consultancy Section */}
+          <Section>
+            <ConsultancySectionContent>
+              <ConsultancyGrid>
+                <ConsultancyPitch>
+                  <ConsultancyHook>
+                    Are you interested in working together? Got an idea you'd like to see flourish
+                    in the real world?
+                  </ConsultancyHook>
+                  <ConsultancyText>
+                    I'm a freelancer/contractor with open availability, and we can work to bring
+                    your idea to life!
+                  </ConsultancyText>
+                  <ConsultancyText>
+                    Send through your idea or wireframes. I can give you a quote within a few
+                    days, and I can turn it into a functional website or app.
+                  </ConsultancyText>
+                  <ConsultancyTerms href="/consultancy">
+                    Terms and conditions apply.
+                  </ConsultancyTerms>
+                </ConsultancyPitch>
+
+                {/* Functional surface — shimmer + latch highlight only, no movement */}
+                <Magnetize shimmer move={false}>
+                  <ConsultancyForm />
+                </Magnetize>
+              </ConsultancyGrid>
+            </ConsultancySectionContent>
           </Section>
 
           {/* Support Section */}
@@ -912,6 +972,7 @@ export default function Home({ discordWidget, staticLearnPosts, staticProjects, 
               </SupportHeader>
 
               <SupportTiers>
+                <Magnetize shimmer>
                 <SupportTierCard href="/support" $featured>
                   <SupporterBadge type={BadgeType.SUPER_LEGEND} size="medium" showLabel />
                   <TierPrice>
@@ -925,6 +986,7 @@ export default function Home({ discordWidget, staticLearnPosts, staticProjects, 
                   </TierPerks>
                   <TierCTA>Learn More →</TierCTA>
                 </SupportTierCard>
+                </Magnetize>
               </SupportTiers>
             </SupportSectionContent>
           </Section>
@@ -995,6 +1057,10 @@ const TopNavBar = styled.nav<{ $hidden?: boolean; $scrolled?: boolean }>`
       props.theme.background === "#fff"
         ? "linear-gradient(to bottom, rgba(255, 255, 255, 0.92) 0%, rgba(255, 255, 255, 0.55) 60%, transparent 100%)"
         : "linear-gradient(to bottom, rgba(16, 13, 27, 0.92) 0%, rgba(16, 13, 27, 0.55) 60%, transparent 100%)"};
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    mask-image: linear-gradient(to bottom, black 0%, black 60%, transparent 100%);
+    -webkit-mask-image: linear-gradient(to bottom, black 0%, black 60%, transparent 100%);
     opacity: ${(props) => (props.$scrolled ? 1 : 0)};
     transition: opacity 0.4s ease;
     pointer-events: none;
@@ -1279,6 +1345,41 @@ const BackgroundImage = styled.div`
   transform: translateZ(0);
 `;
 
+/**
+ * Experimental hero banner treatment (see gist.so-style reference) — an inset,
+ * rounded background image that frames the nav + hero without spanning full
+ * bleed. Currently at 5% opacity for a look-and-feel test with bubble.jpg;
+ * swap the url or opacity once we land on a direction.
+ */
+const HeroImageFrame = styled.div<{ $visible: boolean }>`
+  /* Absolute (not fixed) so it scrolls away with the hero it frames, instead
+     of staying pinned to the viewport after the hero content scrolls past */
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  right: 12px;
+  height: min(86vh, 760px);
+  z-index: 1;
+  border-radius: 28px;
+  overflow: hidden;
+  background-image: url('/images/train.jpg');
+  background-size: cover;
+  background-position: center;
+  /* Ties to the same signal that docks the skull into the navbar, so the
+     frame doesn't sit there pinned once the hero it's framing has scrolled away */
+  opacity: ${(props) => (props.$visible ? 0.05 : 0)};
+  transition: opacity 0.5s ease;
+  pointer-events: none;
+
+  @media (max-width: 650px) {
+    top: 8px;
+    left: 8px;
+    right: 8px;
+    height: min(70vh, 560px);
+    border-radius: 20px;
+  }
+`;
+
 /** Cursor-following glow layer (moved with transforms only — never repaints) */
 const GlowOrb = styled.div`
   position: fixed;
@@ -1321,6 +1422,8 @@ const IntroOverlay = styled.div`
   pointer-events: none;
 `;
 
+/* The veil paints BEFORE hydration (useTheme still holds its dark default),
+   so light mode must come from the media query, not the theme prop */
 const IntroVeil = styled.div`
   position: absolute;
   inset: 0;
@@ -1328,12 +1431,20 @@ const IntroVeil = styled.div`
   display: flex;
   align-items: center;
   justify-content: center;
+
+  @media (prefers-color-scheme: light) {
+    background: #fff;
+  }
 `;
 
 /* Sized/positioned to exactly match the page skull at the zoom's start frame */
 const IntroSkull = styled.div`
   width: clamp(180px, 32vmin, 300px);
   filter: ${(props) => (props.theme.background === "#fff" ? "invert(1)" : "none")};
+
+  @media (prefers-color-scheme: light) {
+    filter: invert(1);
+  }
 
   img {
     width: 100%;
@@ -1604,7 +1715,7 @@ const SoftwareGrid = styled.div`
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   grid-template-rows: auto auto;
-  gap: 1rem;
+  gap: 1.25rem;
 
   @media (max-width: 900px) {
     grid-template-columns: repeat(2, 1fr);
@@ -1634,11 +1745,13 @@ const SoftwareCard = styled.a<{ $size: "featured" | "medium" | "small" | "hero";
   position: relative;
   display: flex;
   flex-direction: column;
-  padding: ${(props) => props.$isHero ? "0" : props.$hasBanner ? "0" : "1.25rem"};
+  padding: ${(props) => props.$isHero ? "0" : props.$hasBanner ? "0" : "1.5rem"};
   border-radius: 16px;
   background: ${(props) => props.$isHero && props.$heroBanner
     ? `linear-gradient(135deg, rgba(20, 15, 35, 0.85) 0%, rgba(30, 25, 50, 0.7) 100%)`
-    : `linear-gradient(135deg, rgba(20, 15, 35, 0.9) 0%, rgba(30, 25, 50, 0.8) 100%)`};
+    : isLight(props.theme)
+      ? `linear-gradient(135deg, #fbfaff 0%, #f2f0fa 100%)`
+      : `linear-gradient(135deg, rgba(20, 15, 35, 0.9) 0%, rgba(30, 25, 50, 0.8) 100%)`};
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   border: 1px solid ${(props) => props.$accent}30;
@@ -1698,7 +1811,6 @@ const SoftwareCard = styled.a<{ $size: "featured" | "medium" | "small" | "hero";
   `}
 
   &:hover {
-    transform: ${(props) => (props.$comingSoon ? "none" : "translateY(-4px)")};
     border-color: ${(props) => props.$accent}60;
     box-shadow: ${(props) =>
       props.$comingSoon
@@ -1745,7 +1857,9 @@ const SoftwareCardBanner = styled.div<{ $src: string }>`
     content: '';
     position: absolute;
     inset: 0;
-    background: linear-gradient(to bottom, transparent 30%, rgba(20, 15, 35, 0.95) 100%);
+    background: ${(props) => isLight(props.theme)
+      ? "linear-gradient(to bottom, transparent 30%, #f2f0fa 100%)"
+      : "linear-gradient(to bottom, transparent 30%, rgba(20, 15, 35, 0.95) 100%)"};
   }
 `;
 
@@ -1829,9 +1943,9 @@ const SoftwarePlatformBadge = styled.span`
   text-transform: uppercase;
   letter-spacing: 0.3px;
   border-radius: 3px;
-  background: rgba(255, 255, 255, 0.08);
-  color: rgba(255, 255, 255, 0.6);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: ${(props) => isLight(props.theme) ? "rgba(0, 0, 0, 0.05)" : "rgba(255, 255, 255, 0.08)"};
+  color: ${(props) => isLight(props.theme) ? "rgba(0, 0, 0, 0.55)" : "rgba(255, 255, 255, 0.6)"};
+  border: 1px solid ${(props) => isLight(props.theme) ? "rgba(0, 0, 0, 0.08)" : "rgba(255, 255, 255, 0.1)"};
 `;
 
 const SoftwareCardGlow = styled.div<{ $color: string }>`
@@ -1853,22 +1967,27 @@ const SoftwareCardContent = styled.div`
   height: 100%;
 `;
 
-const SoftwareIcon = styled.div<{ $color: string; $hasLogo?: boolean }>`
+const SoftwareIcon = styled.div<{ $color: string }>`
   display: flex;
   align-items: center;
   justify-content: center;
   width: 56px;
   height: 56px;
-  background: ${(props) => props.$hasLogo ? "transparent" : `${props.$color}15`};
-  border: ${(props) => props.$hasLogo ? "none" : `1px solid ${props.$color}30`};
   border-radius: 14px;
   color: ${(props) => props.$color};
-  margin-bottom: 1rem;
-  box-shadow: ${(props) => props.$hasLogo ? "none" : `0 0 20px ${props.$color}10`};
+  margin-bottom: 1.25rem;
   overflow: hidden;
 `;
 
 const SoftwareBadgeRow = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.625rem;
+  flex-wrap: wrap;
+`;
+
+const SoftwareTitleRow = styled.div`
   display: flex;
   align-items: center;
   gap: 0.5rem;
@@ -1878,16 +1997,18 @@ const SoftwareBadgeRow = styled.div`
 
 const SoftwareBadge = styled.span<{ $color: string }>`
   display: inline-flex;
-  padding: 3px 10px;
+  align-items: center;
+  padding: 2px 7px;
   font-family: var(--font-mono);
   font-size: 10px;
-  font-weight: 600;
+  font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.5px;
-  border-radius: 4px;
+  letter-spacing: 0.4px;
+  border-radius: 7px;
   background: ${(props) => props.$color}15;
   color: ${(props) => props.$color};
   border: 1px solid ${(props) => props.$color}30;
+  flex-shrink: 0;
 `;
 
 const SoftwareStatus = styled.span<{ $status: "active" | "soon" | "beta" }>`
@@ -1906,19 +2027,19 @@ const SoftwareStatus = styled.span<{ $status: "active" | "soon" | "beta" }>`
       ? "rgba(34, 197, 94, 0.15)"
       : props.$status === "beta"
         ? "rgba(234, 179, 8, 0.15)"
-        : "rgba(255, 255, 255, 0.05)"};
+        : isLight(props.theme) ? "rgba(0, 0, 0, 0.04)" : "rgba(255, 255, 255, 0.05)"};
   color: ${(props) =>
     props.$status === "active"
       ? "#22c55e"
       : props.$status === "beta"
         ? "#eab308"
-        : "rgba(255, 255, 255, 0.5)"};
+        : isLight(props.theme) ? "rgba(0, 0, 0, 0.5)" : "rgba(255, 255, 255, 0.5)"};
   border: 1px solid ${(props) =>
     props.$status === "active"
       ? "rgba(34, 197, 94, 0.3)"
       : props.$status === "beta"
         ? "rgba(234, 179, 8, 0.3)"
-        : "rgba(255, 255, 255, 0.1)"};
+        : isLight(props.theme) ? "rgba(0, 0, 0, 0.08)" : "rgba(255, 255, 255, 0.1)"};
 
   &::before {
     content: '';
@@ -1942,7 +2063,7 @@ const SoftwareTitle = styled.h3`
   font-size: 1.25rem;
   font-weight: 700;
   color: ${(props) => props.theme.contrast};
-  margin: 0 0 0.375rem 0;
+  margin: 0;
   letter-spacing: -0.5px;
 `;
 
@@ -1960,7 +2081,7 @@ const SoftwareStats = styled.div`
   gap: 1.5rem;
   margin-top: auto;
   padding-top: 1rem;
-  border-top: 1px solid rgba(255, 255, 255, 0.05);
+  border-top: 1px solid ${(props) => isLight(props.theme) ? "rgba(0, 0, 0, 0.06)" : "rgba(255, 255, 255, 0.05)"};
 `;
 
 const SoftwareStat = styled.div`
@@ -2106,6 +2227,68 @@ const WorkCTAArrow = styled.span`
   }
 `;
 
+// ============================================
+// CONSULTANCY SECTION STYLES
+// ============================================
+
+const ConsultancySectionContent = styled.div`
+  width: 100%;
+  max-width: 1100px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+`;
+
+const ConsultancyGrid = styled.div`
+  display: grid;
+  grid-template-columns: 1fr 1.2fr;
+  gap: 2.5rem;
+  align-items: start;
+
+  @media (max-width: 900px) {
+    grid-template-columns: 1fr;
+    gap: 1.5rem;
+  }
+`;
+
+const ConsultancyPitch = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+`;
+
+const ConsultancyHook = styled.p`
+  font-family: var(--font-serif-display);
+  font-style: italic;
+  font-size: clamp(1.35rem, 2.8vw, 1.75rem);
+  line-height: 1.35;
+  color: ${(props) => props.theme.contrast};
+  margin: 0;
+`;
+
+const ConsultancyText = styled.p`
+  font-family: var(--font-sans);
+  font-size: 0.9375rem;
+  line-height: 1.7;
+  color: ${(props) => props.theme.contrast}75;
+  margin: 0;
+`;
+
+const ConsultancyTerms = styled(Link)`
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: ${(props) => props.theme.contrast}45;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  width: fit-content;
+  transition: color 0.2s ease;
+
+  &:hover {
+    color: #9074f2;
+  }
+`;
+
 // Support section styles
 const SupportSectionContent = styled.div`
   width: 100%;
@@ -2145,6 +2328,7 @@ const SupportLogo = styled.img`
   width: 48px;
   height: 48px;
   flex-shrink: 0;
+  filter: ${(props) => (props.theme.background === "#fff" ? "invert(1)" : "none")};
 `;
 
 const SupportSubtitle = styled.p`
@@ -2174,10 +2358,9 @@ const SupportTierCard = styled(Link)<{ $featured?: boolean }>`
   text-decoration: none;
   width: 100%;
   max-width: 360px;
-  transition: transform 0.3s ease, box-shadow 0.3s ease;
+  transition: box-shadow 0.3s ease;
 
   &:hover {
-    transform: translateY(-4px);
     box-shadow: 0 20px 40px rgba(144, 116, 242, 0.2);
   }
 `;

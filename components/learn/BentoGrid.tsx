@@ -1,4 +1,5 @@
 import styled from "styled-components";
+import { Magnetize } from "../effects/Magnetize";
 import { Skeleton } from "../generics/skeleton";
 import { BentoCard, type BentoCardProps } from "./BentoCard";
 
@@ -30,7 +31,9 @@ export function BentoGrid({ posts, compact }: BentoGridProps) {
   return (
     <GridContainer>
       {posts.map((post) => (
-        <BentoCard key={post.id} {...post} />
+        <Magnetize key={post.id} shimmer>
+          <BentoCard {...post} />
+        </Magnetize>
       ))}
     </GridContainer>
   );
@@ -63,8 +66,10 @@ const GridContainer = styled.div`
   contain: layout style;
   overflow: hidden;
 
-  /* Ensure grid items stretch to fill their cells */
-  & > * {
+  /* Ensure grid items stretch to fill their cells. Magnetize wrappers are
+     display: contents, so their children are the real grid items */
+  & > *,
+  & > .mag-wrap > * {
     min-height: 100%;
     height: 100%;
     min-width: 0;

@@ -32,3 +32,6 @@ yarn-error.log*
 public/rss
 .vercel
 .env*.local
+
+# Convex data exports — contains user data, never commit
+exports/

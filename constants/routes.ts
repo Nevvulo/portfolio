@@ -1,18 +1,21 @@
-enum PROJECTS {
-  ROOT = "/projects",
-  MAINTAINED = "/projects/maintained",
-  PROJECT = "/projects/:id",
-  FLUX = "/projects/flux",
-  UNLOAN = "/projects/unloan",
-  POPLET = "/projects/poplet",
-  ZBOT = "/projects/zbot",
-  DANK_MEMER = "/projects/dankmemer",
-  POWERCORD = "/projects/powercord",
+// Work history timeline (formerly /projects)
+enum WORK {
+  ROOT = "/work",
+  MAINTAINED = "/work/maintained",
+  PROJECT = "/work/:id",
+  FLUX = "/work/flux",
+  UNLOAN = "/work/unloan",
+  POPLET = "/work/poplet",
+  ZBOT = "/work/zbot",
+  DANK_MEMER = "/work/dankmemer",
+  POWERCORD = "/work/powercord",
 }
 
 const ROOT = "/";
-const ABOUT = "/about";
-const CONTACT = "/contact";
+// Merged about + contact page
+const INFO = "/info";
+// Software/games gallery (formerly /software)
+const PROJECTS = "/projects";
 
 enum BLOG {
   ROOT = "/blog",
@@ -27,9 +30,9 @@ enum AUTH {
 
 export const ROUTES = {
   ROOT,
-  ABOUT,
-  CONTACT,
+  INFO,
   PROJECTS,
+  WORK,
   BLOG,
   AUTH,
 };

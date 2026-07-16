@@ -100,10 +100,9 @@ const Container = styled.div<{ $isSmaller?: boolean; $isSmallest?: boolean }>`
   height: ${(props) => (props.$isSmallest ? "140px" : props.$isSmaller ? "280px" : "350px")};
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1), 0 1px 3px rgba(0, 0, 0, 0.08);
   overflow: hidden;
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  transition: box-shadow 0.2s ease;
 
   &:hover {
-    transform: translateY(-4px);
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15), 0 2px 6px rgba(0, 0, 0, 0.1);
   }
 

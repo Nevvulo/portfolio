@@ -1289,7 +1289,7 @@ const HeroDescriptionWrapper = styled(m.div)`
   h3 {
     font-size: 16px;
     color: #b5b5b5;
-    font-family: "Roboto", sans-serif;
+    font-family: "Stack Sans Text", sans-serif;
     letter-spacing: 0px;
     font-weight: 400;
     margin-top: 0.2em;
@@ -1801,6 +1801,12 @@ const ReadingFocusOverlayStyled = styled.div<{ $showTopShadow: boolean }>`
 `;
 
 const BlogStyle = createGlobalStyle`
+  :root {
+    --font-sans:
+      "Stack Sans Text", -apple-system, BlinkMacSystemFont, "Segoe UI", "Oxygen", "Ubuntu",
+      "Cantarell", "Helvetica Neue", sans-serif;
+  }
+
   body {
     counter-reset: page-list-counter;
   }
@@ -1820,13 +1826,19 @@ const BlogStyle = createGlobalStyle`
 
   h1, h2, h3, h4, h5, h6, p, span, li, ul {
     code {
-      background: rgba(144, 116, 242, 0.12);
+      background: rgba(144, 116, 242, 0.1);
       padding: 0.15em 0.45em;
       border-radius: 5px;
       font-weight: 500;
-      color: #e0def4;
-      border: 1px solid rgba(144, 116, 242, 0.1);
+      color: #4a3d7a;
+      border: 1px solid rgba(144, 116, 242, 0.25);
       font-size: 0.9em;
+
+      @media (prefers-color-scheme: dark) {
+        background: rgba(144, 116, 242, 0.12);
+        color: #e0def4;
+        border-color: rgba(144, 116, 242, 0.1);
+      }
     }
   }
 
@@ -2124,8 +2136,8 @@ const BlogStyle = createGlobalStyle`
     }
 
     pre {
-      background: rgba(0, 0, 0, 0.3);
-      border: 1px solid rgba(255, 255, 255, 0.08);
+      background: #f3f1fa;
+      border: 1px solid rgba(0, 0, 0, 0.08);
       border-radius: 12px;
       padding: 1.25em;
       overflow-x: auto;
@@ -2135,7 +2147,16 @@ const BlogStyle = createGlobalStyle`
         border: none;
         padding: 0;
         font-size: 0.9em;
-        color: #e0def4;
+        color: #2a2a2a;
+      }
+
+      @media (prefers-color-scheme: dark) {
+        background: rgba(0, 0, 0, 0.3);
+        border-color: rgba(255, 255, 255, 0.08);
+
+        code {
+          color: #e0def4;
+        }
       }
     }
 

@@ -88,23 +88,20 @@ export function AuthenticatedNavbar({ hideBadges = false }: AuthenticatedNavbarP
             </HamburgerButton>
             {menuOpen && (
               <MobileMenu>
-                <MobileNavLink href={ROUTES.ABOUT} onClick={() => setMenuOpen(false)}>
-                  About
-                </MobileNavLink>
-                <MobileNavLink href={ROUTES.CONTACT} onClick={() => setMenuOpen(false)}>
-                  Contact
+                <MobileNavLink href={ROUTES.INFO} onClick={() => setMenuOpen(false)}>
+                  Info
                 </MobileNavLink>
                 <MobileNavLink href={ROUTES.BLOG.ROOT} onClick={() => setMenuOpen(false)}>
                   Explore
                 </MobileNavLink>
-                <MobileNavLink href={ROUTES.PROJECTS.ROOT} onClick={() => setMenuOpen(false)}>
+                <MobileNavLink href={ROUTES.WORK.ROOT} onClick={() => setMenuOpen(false)}>
                   Work
                 </MobileNavLink>
-                <MobileNavLink href="/software" onClick={() => setMenuOpen(false)}>
-                  Software
+                <MobileNavLink href={ROUTES.PROJECTS} onClick={() => setMenuOpen(false)}>
+                  Projects
                 </MobileNavLink>
                 <MobileNavLink href="/support" onClick={() => setMenuOpen(false)}>
-                  Support
+                  Donate
                 </MobileNavLink>
                 <MobileNavLink href="/account" onClick={() => setMenuOpen(false)}>
                   Account

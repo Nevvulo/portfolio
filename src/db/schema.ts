@@ -1063,6 +1063,29 @@ export const tierClaimRecords = pgTable(
 );
 
 // ============================================
+// CONSULTANCY
+// ============================================
+
+export const consultancyInquiries = pgTable(
+  "consultancy_inquiries",
+  {
+    id: serial("id").primaryKey(),
+    name: varchar("name", { length: 120 }).notNull(),
+    email: varchar("email", { length: 254 }).notNull(),
+    // e.g. "website" | "web-app" | "mobile-app" | "discord-bot" | "game" | "other"
+    projectType: varchar("project_type", { length: 40 }).notNull(),
+    description: text("description").notNull(),
+    // new | contacted | quoted | accepted | declined | archived
+    status: varchar("status", { length: 20 }).notNull().default("new"),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (table) => [
+    index("consultancy_inquiries_status_idx").on(table.status, table.createdAt),
+    index("consultancy_inquiries_email_idx").on(table.email),
+  ],
+);
+
+// ============================================
 // RELATIONS (for Drizzle relational queries)
 // ============================================
 

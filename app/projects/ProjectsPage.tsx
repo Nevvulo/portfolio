@@ -1,531 +1,448 @@
 "use client";
 
-import { AnimatePresence } from "framer-motion";
-import dynamic from "next/dynamic";
-import { useCallback, useEffect, useRef, useState } from "react";
-import { useSearchParams } from "next/navigation";
+import {
+  ArrowUpRight,
+  Boxes,
+  Code2,
+  Gamepad2,
+  Globe,
+  Layers,
+  Wrench,
+} from "lucide-react";
+import Link from "next/link";
+import { useState } from "react";
 import styled from "styled-components";
-import { BackButton } from "../../components/generics";
-import { ProjectExpanded } from "../../components/project/ProjectExpanded";
-import type { Project, Technology, Role } from "@/src/db/types";
+import { LightTheme, LOUNGE_COLORS } from "../../constants/theme";
 
-function useViewport() {
-  const [viewport, setViewport] = useState({
-    isMobile: false,
-    isLandscape: false,
-    width: 0,
-    height: 0,
-  });
+const isLight = (theme: unknown) => theme === LightTheme;
+import { SimpleNavbar } from "../../components/navbar/simple";
+import type { Software } from "@/src/db/types";
 
-  useEffect(() => {
-    const update = () => {
-      const width = window.innerWidth;
-      const height = window.innerHeight;
-      setViewport({
-        isMobile: width < 768,
-        isLandscape: width > height,
-        width,
-        height,
-      });
-    };
-    update();
-    window.addEventListener("resize", update);
-    window.addEventListener("orientationchange", update);
-    return () => {
-      window.removeEventListener("resize", update);
-      window.removeEventListener("orientationchange", update);
-    };
-  }, []);
+type TypeFilter = "all" | "app" | "tool" | "library" | "game" | "website" | "bot";
 
-  return viewport;
-}
+const TYPE_FILTERS: { key: TypeFilter; label: string; icon: React.ReactNode }[] = [
+  { key: "all", label: "All", icon: <Boxes size={14} /> },
+  { key: "game", label: "Games", icon: <Gamepad2 size={14} /> },
+  { key: "app", label: "Apps", icon: <Layers size={14} /> },
+  { key: "tool", label: "Tools", icon: <Wrench size={14} /> },
+  { key: "library", label: "Libraries", icon: <Code2 size={14} /> },
+  { key: "website", label: "Websites", icon: <Globe size={14} /> },
+];
 
-const TimelineScene = dynamic(
-  () => import("../../components/project/timeline/TimelineScene").then((mod) => mod.TimelineScene),
-  { ssr: false },
-);
+const STATUS_LABELS: Record<string, { label: string; color: string }> = {
+  active: { label: "Active", color: "#22c55e" },
+  beta: { label: "Beta", color: "#f59e0b" },
+  "coming-soon": { label: "Coming Soon", color: "#a855f7" },
+  archived: { label: "Archived", color: "#6b7280" },
+};
 
 interface ProjectsPageProps {
-  projects: Project[];
-  timelineYears: number[];
-  technologies: Technology[];
-  roles: Role[];
+  software: Software[];
 }
 
-export default function ProjectsPage({ projects, timelineYears, technologies, roles }: ProjectsPageProps) {
-  const searchParams = useSearchParams();
-  const viewport = useViewport();
-  const [scrollProgress, setScrollProgress] = useState(0);
-  const [targetProgress, setTargetProgress] = useState(0);
-  const [isLoaded, setIsLoaded] = useState(false);
-  const [expandedProject, setExpandedProject] = useState<Project | null>(null);
-  const [hasHandledExpand, setHasHandledExpand] = useState(false);
-  const animationRef = useRef<number>();
-  const touchStartRef = useRef<{ y: number; progress: number } | null>(null);
+export default function ProjectsPage({ software }: ProjectsPageProps) {
+  const [filter, setFilter] = useState<TypeFilter>("all");
 
-  const projectsList = projects;
-  const yearsList = timelineYears;
-
-  // Build lookup maps for technologies and roles
-  const techMap = new Map(technologies.map((t) => [t.key, t]));
-  const roleMap = new Map(roles.map((r) => [r.key, r]));
-
-  const currentYearIndex = Math.min(
-    Math.floor(scrollProgress * yearsList.length),
-    Math.max(0, yearsList.length - 1),
+  const filtered = software.filter(
+    (s) => filter === "all" || s.type === filter
   );
-  const currentYear = yearsList[currentYearIndex] || new Date().getFullYear();
-
-  // Smooth lerp animation for scroll
-  useEffect(() => {
-    const animate = () => {
-      setScrollProgress((prev) => {
-        const diff = targetProgress - prev;
-        if (Math.abs(diff) < 0.0001) return targetProgress;
-        return prev + diff * 0.12;
-      });
-      animationRef.current = requestAnimationFrame(animate);
-    };
-
-    animationRef.current = requestAnimationFrame(animate);
-    return () => {
-      if (animationRef.current) {
-        cancelAnimationFrame(animationRef.current);
-      }
-    };
-  }, [targetProgress]);
-
-  const handleWheel = useCallback(
-    (e: WheelEvent) => {
-      if (expandedProject) return;
-      e.preventDefault();
-      setTargetProgress((prev) => {
-        const delta = e.deltaY * 0.0008;
-        return Math.max(0, Math.min(1, prev + delta));
-      });
-    },
-    [expandedProject],
-  );
-
-  const handleTouchStart = useCallback(
-    (e: TouchEvent) => {
-      if (expandedProject) return;
-      const touch = e.touches[0];
-      if (!touch) return;
-      touchStartRef.current = {
-        y: touch.clientY,
-        progress: targetProgress,
-      };
-    },
-    [expandedProject, targetProgress],
-  );
-
-  const handleTouchMove = useCallback(
-    (e: TouchEvent) => {
-      if (expandedProject || !touchStartRef.current) return;
-      e.preventDefault();
-      const touch = e.touches[0];
-      if (!touch) return;
-      const deltaY = touchStartRef.current.y - touch.clientY;
-      const sensitivity = 0.002 * (800 / window.innerHeight);
-      const newProgress = touchStartRef.current.progress + deltaY * sensitivity;
-      setTargetProgress(Math.max(0, Math.min(1, newProgress)));
-    },
-    [expandedProject],
-  );
-
-  const handleTouchEnd = useCallback(() => {
-    touchStartRef.current = null;
-  }, []);
-
-  useEffect(() => {
-    setIsLoaded(true);
-
-    window.addEventListener("wheel", handleWheel, { passive: false });
-    window.addEventListener("touchstart", handleTouchStart, { passive: true });
-    window.addEventListener("touchmove", handleTouchMove, { passive: false });
-    window.addEventListener("touchend", handleTouchEnd, { passive: true });
-    return () => {
-      window.removeEventListener("wheel", handleWheel);
-      window.removeEventListener("touchstart", handleTouchStart);
-      window.removeEventListener("touchmove", handleTouchMove);
-      window.removeEventListener("touchend", handleTouchEnd);
-    };
-  }, [handleWheel, handleTouchStart, handleTouchMove, handleTouchEnd]);
-
-  const handleProjectClick = useCallback((project: Project) => {
-    setExpandedProject(project);
-    window.history.pushState({}, "", `/projects/${project.slug}`);
-  }, []);
-
-  const handleClose = useCallback(() => {
-    setExpandedProject(null);
-    window.history.pushState({}, "", "/projects");
-  }, []);
-
-  // Handle browser back button
-  useEffect(() => {
-    const handlePopState = () => {
-      const slug = window.location.pathname.split("/projects/")[1];
-      if (slug && projectsList.length > 0) {
-        const project = projectsList.find((p) => p.slug === slug);
-        if (project) {
-          setExpandedProject(project);
-        } else {
-          setExpandedProject(null);
-        }
-      } else {
-        setExpandedProject(null);
-      }
-    };
-
-    window.addEventListener("popstate", handlePopState);
-    return () => window.removeEventListener("popstate", handlePopState);
-  }, [projectsList]);
-
-  // Handle escape key to close
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && expandedProject) {
-        handleClose();
-      }
-    };
-
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [expandedProject, handleClose]);
-
-  // Handle ?expand=slug query parameter
-  useEffect(() => {
-    if (hasHandledExpand || projectsList.length === 0 || yearsList.length === 0) return;
-
-    const expandSlug = searchParams.get("expand");
-    if (expandSlug) {
-      const project = projectsList.find((p) => p.slug === expandSlug);
-      if (project) {
-        setExpandedProject(project);
-        window.history.replaceState({}, "", `/projects/${project.slug}`);
-
-        const timeline = project.timeline as { startYear: number };
-        const projectYear = timeline.startYear;
-        const yearIndex = yearsList.indexOf(projectYear);
-        if (yearIndex !== -1) {
-          const progress = yearIndex / Math.max(1, yearsList.length - 1);
-          setTargetProgress(progress);
-          setScrollProgress(progress);
-        }
-      }
-      setHasHandledExpand(true);
-    }
-  }, [searchParams, projectsList, yearsList, hasHandledExpand]);
 
   return (
-    <PageContainer>
-      {/* 3D Canvas Background */}
-      {isLoaded && projectsList.length > 0 && (
-        <TimelineScene
-          projects={projectsList}
-          timelineYears={yearsList}
-          scrollProgress={scrollProgress}
-          onProjectClick={handleProjectClick}
-          onScrollChange={setTargetProgress}
-          isMobile={viewport.isMobile}
-          isLandscape={viewport.isLandscape}
-        />
-      )}
+    <>
+      <SimpleNavbar />
 
-      {/* Loading state */}
-      {projectsList.length === 0 && (
-        <LoadingContainer>
-          <LoadingText>Loading projects...</LoadingText>
-        </LoadingContainer>
-      )}
+      <PageContainer>
+        <PageHeader>
+          <PageTitle>Software & Games</PageTitle>
+          <PageDescription>
+            Projects I&apos;m building — from Roblox games to open-source tools.
+          </PageDescription>
+        </PageHeader>
 
-      {/* Overlay UI */}
-      <OverlayUI>
-        <Header>
-          <BackButton href="/" />
-          <Title>projects</Title>
-        </Header>
+        <FilterRow>
+          {TYPE_FILTERS.map((f) => (
+            <FilterChip
+              key={f.key}
+              $active={filter === f.key}
+              onClick={() => setFilter(f.key)}
+            >
+              {f.icon}
+              {f.label}
+            </FilterChip>
+          ))}
+        </FilterRow>
 
-        {yearsList.length > 0 && (
-          <ProgressContainer>
-            <ProgressTrack>
-              <ProgressFill
-                style={
-                  {
-                    height: `${scrollProgress * 100}%`,
-                    "--progress": `${scrollProgress * 100}%`,
-                  } as React.CSSProperties
-                }
-              />
-            </ProgressTrack>
-            <ProgressYears>
-              {yearsList
-                .filter((_, i) => i % 2 === 0)
-                .map((year) => (
-                  <ProgressYear
-                    key={year}
-                    $active={year === currentYear}
-                    onClick={() => {
-                      const index = yearsList.indexOf(year);
-                      setTargetProgress(index / (yearsList.length - 1));
-                    }}
-                  >
-                    {year}
-                  </ProgressYear>
-                ))}
-            </ProgressYears>
-          </ProgressContainer>
+        <ProjectGrid>
+          {filtered.map((item) => {
+            const status = STATUS_LABELS[item.status] ?? STATUS_LABELS.active;
+            const isGame = item.type === "game";
+            const links = item.links as Record<string, string> | null;
+            const stats = item.stats as { players?: number; downloads?: number; stars?: number } | null;
+            const techs = (item.technologies ?? []) as string[];
+            const plats = (item.platforms ?? []) as string[];
+
+            const getExternalUrl = () => {
+              if (isGame && links?.roblox) return links.roblox;
+              if (links?.website) return links.website;
+              if (links?.github) return links.github;
+              return null;
+            };
+
+            const externalUrl = getExternalUrl();
+            const href = item.openExternally && externalUrl ? externalUrl : `/projects/${item.slug}`;
+            const isExternal = href.startsWith("http");
+
+            return (
+              <ProjectCard
+                key={item.id}
+                href={href}
+                target={isExternal ? "_blank" : undefined}
+                rel={isExternal ? "noopener noreferrer" : undefined}
+                $accent={item.accentColor}
+              >
+                <CardBannerWrapper>
+                  {item.bannerUrl ? (
+                    <CardBanner style={{ backgroundImage: `url(${item.bannerUrl})` }} />
+                  ) : (
+                    <CardBanner style={{ background: item.background || "linear-gradient(135deg, rgba(144,116,242,0.2), rgba(59,130,246,0.15))" }} />
+                  )}
+                  <CardBannerOverlay />
+                  {isExternal && (
+                    <ExternalBadge>
+                      <ArrowUpRight size={10} />
+                    </ExternalBadge>
+                  )}
+                </CardBannerWrapper>
+                <CardBody>
+                  <CardTop>
+                    <StatusBadge $color={status.color}>{status.label}</StatusBadge>
+                    <TypeBadge $type={item.type}>{item.type}</TypeBadge>
+                    {plats.map((p) => (
+                      <PlatformBadge key={p}>{p}</PlatformBadge>
+                    ))}
+                  </CardTop>
+                  <CardTitle>{item.name}</CardTitle>
+                  <CardDesc>{item.shortDescription}</CardDesc>
+                  {stats && (stats.players || stats.downloads || stats.stars) && (
+                    <StatsRow>
+                      {stats.players != null && (
+                        <StatItem>
+                          <span>{stats.players.toLocaleString()}</span>
+                          <label>Players</label>
+                        </StatItem>
+                      )}
+                      {stats.downloads != null && (
+                        <StatItem>
+                          <span>{stats.downloads.toLocaleString()}</span>
+                          <label>Downloads</label>
+                        </StatItem>
+                      )}
+                      {stats.stars != null && (
+                        <StatItem>
+                          <span>{stats.stars.toLocaleString()}</span>
+                          <label>Stars</label>
+                        </StatItem>
+                      )}
+                    </StatsRow>
+                  )}
+                  {techs.length > 0 && (
+                    <TechRow>
+                      {techs.slice(0, 4).map((t) => (
+                        <TechTag key={t}>{t}</TechTag>
+                      ))}
+                    </TechRow>
+                  )}
+                </CardBody>
+              </ProjectCard>
+            );
+          })}
+        </ProjectGrid>
+
+        {filtered.length === 0 && (
+          <EmptyState>
+            <EmptyIcon><Boxes size={32} /></EmptyIcon>
+            <EmptyText>No projects in this category yet.</EmptyText>
+          </EmptyState>
         )}
-
-        {scrollProgress < 0.1 && !expandedProject && (
-          <ScrollHint $isMobile={viewport.isMobile}>
-            <ScrollIcon>↓</ScrollIcon>
-            <span>{viewport.isMobile ? "Swipe to explore" : "Scroll to explore timeline"}</span>
-          </ScrollHint>
-        )}
-
-        {(!viewport.isMobile || viewport.isLandscape) && (
-          <Instructions $isMobile={viewport.isMobile}>
-            <InstructionItem>
-              {viewport.isMobile ? "Swipe to navigate" : "Scroll to travel through time"}
-            </InstructionItem>
-            <InstructionItem>Tap cards to view projects</InstructionItem>
-          </Instructions>
-        )}
-      </OverlayUI>
-
-      {/* Expanded Project Overlay */}
-      <AnimatePresence>
-        {expandedProject && (
-          <ProjectExpanded
-            project={expandedProject}
-            onClose={handleClose}
-            technologies={techMap}
-            roles={roleMap}
-          />
-        )}
-      </AnimatePresence>
-    </PageContainer>
+      </PageContainer>
+    </>
   );
 }
 
 const PageContainer = styled.div`
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100vw;
-  height: 100vh;
-  overflow: hidden;
-  background: #0d0d14;
+  min-height: 100vh;
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 0 1.5rem 4rem;
 `;
 
-const LoadingContainer = styled.div`
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
+const PageHeader = styled.div`
+  margin-bottom: 24px;
 `;
 
-const LoadingText = styled.p`
-  color: rgba(255, 255, 255, 0.5);
-  font-size: 1rem;
+const PageTitle = styled.h1`
+  font-family: var(--font-sans);
+  font-size: 32px;
+  font-weight: 700;
+  color: ${(props) => props.theme.contrast};
+  margin: 0 0 8px;
 `;
 
-const OverlayUI = styled.div`
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-  z-index: 10;
-
-  & > * {
-    pointer-events: auto;
-  }
-`;
-
-const Header = styled.header`
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 1.5rem 2rem;
-  background: linear-gradient(180deg, rgba(13, 13, 20, 0.95) 0%, transparent 100%);
-  z-index: 20;
-
-  @media (max-width: 767px) {
-    padding: 1rem 1rem;
-  }
-`;
-
-const Title = styled.h1`
-  font-size: 1rem;
-  font-weight: 400;
-  font-family: "Sixtyfour", monospace;
-  color: rgba(255, 255, 255, 0.7);
+const PageDescription = styled.p`
+  font-size: 15px;
+  color: ${(props) => props.theme.textColor};
+  opacity: 0.7;
   margin: 0;
-
-  @media (max-width: 767px) {
-    font-size: 0.8rem;
-  }
+  line-height: 1.5;
 `;
 
-const ProgressContainer = styled.div`
-  position: absolute;
-  right: 2rem;
-  top: 50%;
-  transform: translateY(-50%);
+const FilterRow = styled.div`
   display: flex;
+  gap: 8px;
+  margin-bottom: 24px;
+  flex-wrap: wrap;
+`;
+
+const FilterChip = styled.button<{ $active?: boolean }>`
+  display: inline-flex;
   align-items: center;
-  gap: 1rem;
-
-  @media (max-width: 767px) {
-    right: auto;
-    left: 1rem;
-    right: 1rem;
-    bottom: 1rem;
-    top: auto;
-    transform: none;
-    flex-direction: column;
-    gap: 0.5rem;
-  }
-
-  @media (max-width: 767px) and (orientation: landscape) {
-    position: absolute;
-    right: 0.75rem;
-    left: auto;
-    top: 50%;
-    bottom: auto;
-    transform: translateY(-50%);
-    flex-direction: row;
-    gap: 0.5rem;
-  }
-`;
-
-const ProgressTrack = styled.div`
-  width: 4px;
-  height: 200px;
-  background: rgba(255, 255, 255, 0.1);
-  border-radius: 2px;
-  overflow: hidden;
-
-  @media (max-width: 767px) {
-    width: 100%;
-    height: 4px;
-  }
-
-  @media (max-width: 767px) and (orientation: landscape) {
-    width: 3px;
-    height: 120px;
-  }
-`;
-
-const ProgressFill = styled.div`
-  width: 100%;
-  background: linear-gradient(180deg, #4f46e5 0%, #6366f1 100%);
-  border-radius: 2px;
-  transition: height 0.1s ease-out, width 0.1s ease-out;
-
-  @media (max-width: 767px) {
-    height: 100% !important;
-    width: var(--progress, 0%);
-    background: linear-gradient(90deg, #4f46e5 0%, #6366f1 100%);
-  }
-
-  @media (max-width: 767px) and (orientation: landscape) {
-    width: 100%;
-    height: var(--progress, 0%);
-    background: linear-gradient(180deg, #4f46e5 0%, #6366f1 100%);
-  }
-`;
-
-const ProgressYears = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-
-  @media (max-width: 767px) {
-    flex-direction: row;
-    justify-content: space-between;
-    width: 100%;
-  }
-
-  @media (max-width: 767px) and (orientation: landscape) {
-    flex-direction: column;
-    gap: 0.25rem;
-  }
-`;
-
-const ProgressYear = styled.button<{ $active?: boolean }>`
-  background: none;
-  border: none;
-  color: ${(p) => (p.$active ? "#6366f1" : "rgba(255, 255, 255, 0.3)")};
-  font-size: 0.75rem;
-  font-family: "Sixtyfour", monospace;
+  gap: 6px;
+  padding: 7px 14px;
+  border-radius: 8px;
+  border: 1px solid ${(p) => (p.$active ? "rgba(144,116,242,0.4)" : isLight(p.theme) ? "rgba(0,0,0,0.08)" : "rgba(255,255,255,0.08)")};
+  background: ${(p) => (p.$active ? "rgba(144,116,242,0.15)" : isLight(p.theme) ? "rgba(0,0,0,0.03)" : "rgba(255,255,255,0.03)")};
+  color: ${(p) => (p.$active ? LOUNGE_COLORS.tier1 : isLight(p.theme) ? "rgba(0,0,0,0.6)" : "rgba(255,255,255,0.6)")};
+  font-size: 13px;
+  font-weight: 500;
   cursor: pointer;
-  padding: 0.25rem 0.5rem;
-  transition: all 0.2s ease;
-  text-align: left;
+  transition: all 0.15s ease;
+  &:hover {
+    border-color: rgba(144, 116, 242, 0.3);
+  }
+`;
+
+const ProjectGrid = styled.div`
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 20px;
+
+  @media (max-width: 700px) {
+    grid-template-columns: 1fr;
+  }
+`;
+
+const ProjectCard = styled(Link)<{ $accent?: string | null }>`
+  display: block;
+  border-radius: 16px;
+  overflow: hidden;
+  background: ${(p) => isLight(p.theme)
+    ? "linear-gradient(135deg, #fbfaff 0%, #f2f0fa 100%)"
+    : "linear-gradient(135deg, rgba(20, 15, 35, 0.9) 0%, rgba(30, 25, 50, 0.8) 100%)"};
+  border: 1px solid ${(p) => p.$accent ? `${p.$accent}30` : isLight(p.theme) ? "rgba(0, 0, 0, 0.08)" : "rgba(255, 255, 255, 0.08)"};
+  text-decoration: none;
+  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
 
   &:hover {
-    color: ${(p) => (p.$active ? "#6366f1" : "rgba(255, 255, 255, 0.6)")};
+    transform: translateY(-4px);
+    border-color: ${(p) => p.$accent ? `${p.$accent}50` : isLight(p.theme) ? "rgba(0, 0, 0, 0.15)" : "rgba(255, 255, 255, 0.2)"};
+    box-shadow: 0 16px 40px rgba(0, 0, 0, ${(p) => isLight(p.theme) ? "0.1" : "0.3"}), ${(p) => p.$accent ? `0 0 40px ${p.$accent}15` : "none"};
   }
 
-  @media (max-width: 767px) {
-    font-size: 0.6rem;
-    padding: 0.15rem 0.25rem;
+  &::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, ${(p) => p.$accent || (isLight(p.theme) ? "rgba(0,0,0,0.15)" : "rgba(255,255,255,0.2)")}50, transparent);
   }
 `;
 
-const ScrollHint = styled.div<{ $isMobile?: boolean }>`
+const CardBannerWrapper = styled.div`
+  position: relative;
+  height: 140px;
+  overflow: hidden;
+`;
+
+const CardBanner = styled.div`
   position: absolute;
-  bottom: ${(p) => (p.$isMobile ? "5rem" : "2rem")};
-  left: 50%;
-  transform: translateX(-50%);
+  inset: 0;
+  background-size: cover;
+  background-position: center;
+`;
+
+const CardBannerOverlay = styled.div`
+  position: absolute;
+  inset: 0;
+  background: ${(p) => isLight(p.theme)
+    ? "linear-gradient(to bottom, transparent 40%, #f2f0fa 100%)"
+    : "linear-gradient(to bottom, transparent 40%, rgba(20, 15, 35, 0.9) 100%)"};
+`;
+
+const ExternalBadge = styled.div`
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.6);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: rgba(255, 255, 255, 0.8);
+`;
+
+const CardBody = styled.div`
+  padding: 16px 20px 20px;
+`;
+
+const CardTop = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 8px;
+  flex-wrap: wrap;
+`;
+
+const StatusBadge = styled.span<{ $color: string }>`
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  padding: 3px 8px;
+  border-radius: 4px;
+  background: ${(p) => p.$color}18;
+  color: ${(p) => p.$color};
+  border: 1px solid ${(p) => p.$color}30;
+
+  &::before {
+    content: '';
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: ${(p) => p.$color};
+  }
+`;
+
+const TYPE_COLORS: Record<string, string> = {
+  game: "#10b981",
+  app: "#6366f1",
+  tool: "#f59e0b",
+  library: "#3b82f6",
+  website: "#8b5cf6",
+  bot: "#ec4899",
+};
+
+const TypeBadge = styled.span<{ $type: string }>`
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  padding: 3px 8px;
+  border-radius: 4px;
+  background: ${(p) => TYPE_COLORS[p.$type] || "#6366f1"}18;
+  color: ${(p) => TYPE_COLORS[p.$type] || "#6366f1"};
+  border: 1px solid ${(p) => TYPE_COLORS[p.$type] || "#6366f1"}30;
+`;
+
+const PlatformBadge = styled.span`
+  font-size: 9px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+  padding: 2px 6px;
+  border-radius: 3px;
+  background: ${(p) => isLight(p.theme) ? "rgba(0, 0, 0, 0.05)" : "rgba(255, 255, 255, 0.06)"};
+  color: ${(p) => isLight(p.theme) ? "rgba(0, 0, 0, 0.5)" : "rgba(255, 255, 255, 0.5)"};
+  border: 1px solid ${(p) => isLight(p.theme) ? "rgba(0, 0, 0, 0.08)" : "rgba(255, 255, 255, 0.08)"};
+`;
+
+const CardTitle = styled.h3`
+  margin: 0 0 6px;
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: ${(props) => props.theme.contrast};
+  font-family: var(--font-sans);
+  letter-spacing: -0.3px;
+`;
+
+const CardDesc = styled.p`
+  margin: 0 0 14px;
+  font-size: 0.8125rem;
+  color: ${(props) => props.theme.textColor};
+  opacity: 0.7;
+  line-height: 1.5;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+`;
+
+const StatsRow = styled.div`
+  display: flex;
+  gap: 1.25rem;
+  margin-bottom: 14px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid ${(p) => isLight(p.theme) ? "rgba(0, 0, 0, 0.06)" : "rgba(255, 255, 255, 0.06)"};
+`;
+
+const StatItem = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+
+  span {
+    font-family: var(--font-mono);
+    font-size: 1rem;
+    font-weight: 700;
+    color: ${(props) => props.theme.contrast};
+  }
+
+  label {
+    font-family: var(--font-mono);
+    font-size: 0.625rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: ${(p) => isLight(p.theme) ? "rgba(0, 0, 0, 0.4)" : "rgba(255, 255, 255, 0.4)"};
+  }
+`;
+
+const TechRow = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+`;
+
+const TechTag = styled.span`
+  font-size: 10px;
+  font-weight: 500;
+  padding: 3px 8px;
+  border-radius: 4px;
+  background: rgba(59, 130, 246, 0.1);
+  color: #60a5fa;
+  border: 1px solid rgba(59, 130, 246, 0.2);
+`;
+
+const EmptyState = styled.div`
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.5rem;
-  color: rgba(255, 255, 255, 0.4);
-  font-size: ${(p) => (p.$isMobile ? "0.75rem" : "0.85rem")};
-  animation: bounce 2s ease-in-out infinite;
-
-  @keyframes bounce {
-    0%,
-    100% {
-      transform: translateX(-50%) translateY(0);
-    }
-    50% {
-      transform: translateX(-50%) translateY(-10px);
-    }
-  }
+  gap: 12px;
+  padding: 80px 0;
 `;
 
-const ScrollIcon = styled.span`
-  font-size: 1.5rem;
+const EmptyIcon = styled.div`
+  color: ${(p) => isLight(p.theme) ? "rgba(0, 0, 0, 0.2)" : "rgba(255, 255, 255, 0.2)"};
 `;
 
-const Instructions = styled.div<{ $isMobile?: boolean }>`
-  position: absolute;
-  bottom: ${(p) => (p.$isMobile ? "0.5rem" : "2rem")};
-  right: ${(p) => (p.$isMobile ? "0.5rem" : "2rem")};
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-  align-items: flex-end;
-`;
-
-const InstructionItem = styled.span`
-  font-size: 0.75rem;
-  color: rgba(255, 255, 255, 0.3);
-
-  @media (max-width: 767px) {
-    font-size: 0.65rem;
-  }
+const EmptyText = styled.p`
+  font-size: 14px;
+  color: ${(p) => isLight(p.theme) ? "rgba(0, 0, 0, 0.4)" : "rgba(255, 255, 255, 0.4)"};
+  margin: 0;
 `;

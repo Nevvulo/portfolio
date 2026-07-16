@@ -31,7 +31,7 @@ export function DetailedNavbar({ style }: NavbarProps) {
               Blog
             </ButtonLink>
           </CustomLink>
-          <CustomLink href={ROUTES.PROJECTS.ROOT}>
+          <CustomLink href={ROUTES.WORK.ROOT}>
             <ButtonLink as="span" style={btnStyle}>
               Work
             </ButtonLink>
@@ -43,31 +43,19 @@ export function DetailedNavbar({ style }: NavbarProps) {
               onCollapse={() => setContextMenuOpen(false)}
             />
           ) : (
-            <>
-              <CustomLink href={ROUTES.ABOUT}>
-                <ButtonLink as="span" style={btnStyle}>
-                  About Me
-                </ButtonLink>
-              </CustomLink>
-              <CustomLink href={ROUTES.CONTACT}>
-                <ButtonLink as="span" style={btnStyle}>
-                  Contact
-                </ButtonLink>
-              </CustomLink>
-            </>
+            <CustomLink href={ROUTES.INFO}>
+              <ButtonLink as="span" style={btnStyle}>
+                Info
+              </ButtonLink>
+            </CustomLink>
           )}
         </NavbarBackground>
       </NavbarContainer>
       {contextMenuOpen && smallDisplay && (
         <ContextMenu>
-          <CustomLink href={ROUTES.ABOUT}>
+          <CustomLink href={ROUTES.INFO}>
             <ButtonLink as="span" style={btnStyle}>
-              About Me
-            </ButtonLink>
-          </CustomLink>
-          <CustomLink href={ROUTES.CONTACT}>
-            <ButtonLink as="span" style={btnStyle}>
-              Contact
+              Info
             </ButtonLink>
           </CustomLink>
         </ContextMenu>
