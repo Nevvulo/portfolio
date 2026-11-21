@@ -564,9 +564,9 @@ const PostContainer = styled.div<{ $depth: number }>`
 `;
 
 const PostContent = styled.div<{ $isRepost?: boolean }>`
-  background: ${(p) => (p.$isRepost ? "rgba(144, 116, 242, 0.03)" : "rgba(255, 255, 255, 0.03)")};
-  border: 1px solid ${(p) => (p.$isRepost ? "rgba(144, 116, 242, 0.15)" : "rgba(255, 255, 255, 0.08)")};
-  border-radius: 12px;
+  background: ${(p) => (p.$isRepost ? "color-mix(in srgb, var(--lilac) 3%, transparent)" : "rgba(255, 255, 255, 0.03)")};
+  border: 1px solid ${(p) => (p.$isRepost ? "color-mix(in srgb, var(--lilac) 15%, transparent)" : "rgba(255, 255, 255, 0.08)")};
+  border-radius: var(--r-sm);
   padding: 16px;
 `;
 
@@ -600,7 +600,7 @@ const AvatarPlaceholder = styled.div`
   width: 40px;
   height: 40px;
   border-radius: 50%;
-  background: rgba(144, 116, 242, 0.2);
+  background: color-mix(in srgb, var(--lilac) 20%, transparent);
 `;
 
 const AuthorInfo = styled.div`
@@ -628,7 +628,7 @@ const CreatorBadge = styled.span`
   font-weight: 600;
   padding: 2px 6px;
   background: ${LOUNGE_COLORS.tier1};
-  border-radius: 4px;
+  border-radius: var(--r-xs);
   color: white;
 `;
 
@@ -645,7 +645,7 @@ const ActionsButton = styled.button`
   height: 28px;
   border: none;
   background: transparent;
-  border-radius: 6px;
+  border-radius: var(--r-xs);
   color: rgba(255, 255, 255, 0.4);
   cursor: pointer;
   transition: all 0.15s ease;
@@ -662,7 +662,7 @@ const ActionsMenu = styled(m.div)`
   right: 0;
   background: rgba(20, 17, 32, 0.98);
   border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 8px;
+  border-radius: var(--r-xs);
   padding: 4px;
   min-width: 120px;
   z-index: 10;
@@ -676,14 +676,14 @@ const ActionItem = styled.button<{ $danger?: boolean }>`
   padding: 8px 12px;
   border: none;
   background: transparent;
-  border-radius: 6px;
+  border-radius: var(--r-xs);
   font-size: 13px;
   color: ${(p) => (p.$danger ? "#ff6b6b" : "rgba(255, 255, 255, 0.8)")};
   cursor: pointer;
   transition: all 0.15s ease;
 
   &:hover {
-    background: ${(p) => (p.$danger ? "rgba(255, 107, 107, 0.1)" : "rgba(255, 255, 255, 0.1)")};
+    background: ${(p) => (p.$danger ? "color-mix(in srgb, var(--danger) 10%, transparent)" : "rgba(255, 255, 255, 0.1)")};
   }
 `;
 
@@ -707,13 +707,13 @@ const MediaGrid = styled.div<{ $count: number }>`
   grid-template-columns: ${(p) => (p.$count === 1 ? "1fr" : "repeat(2, 1fr)")};
   gap: 8px;
   margin-bottom: 12px;
-  border-radius: 8px;
+  border-radius: var(--r-xs);
   overflow: hidden;
 `;
 
 const MediaItem = styled.div`
   position: relative;
-  border-radius: 8px;
+  border-radius: var(--r-xs);
   overflow: hidden;
 `;
 
@@ -747,15 +747,15 @@ const ReactionButton = styled.button<{ $active?: boolean }>`
   gap: 4px;
   padding: 6px 10px;
   border: none;
-  background: ${(p) => (p.$active ? "rgba(144, 116, 242, 0.15)" : "transparent")};
-  border-radius: 6px;
+  background: ${(p) => (p.$active ? "color-mix(in srgb, var(--lilac) 15%, transparent)" : "transparent")};
+  border-radius: var(--r-xs);
   font-size: 12px;
   color: ${(p) => (p.$active ? LOUNGE_COLORS.tier1 : "rgba(255, 255, 255, 0.5)")};
   cursor: pointer;
   transition: all 0.15s ease;
 
   &:hover {
-    background: rgba(144, 116, 242, 0.1);
+    background: color-mix(in srgb, var(--lilac) 10%, transparent);
     color: ${LOUNGE_COLORS.tier1};
   }
 `;
@@ -771,8 +771,8 @@ const ActionButton = styled.button<{ $active?: boolean }>`
   gap: 4px;
   padding: 6px 10px;
   border: none;
-  background: ${(p) => (p.$active ? "rgba(144, 116, 242, 0.15)" : "transparent")};
-  border-radius: 6px;
+  background: ${(p) => (p.$active ? "color-mix(in srgb, var(--lilac) 15%, transparent)" : "transparent")};
+  border-radius: var(--r-xs);
   font-size: 12px;
   color: ${(p) => (p.$active ? LOUNGE_COLORS.tier1 : "rgba(255, 255, 255, 0.5)")};
   cursor: pointer;
@@ -837,14 +837,14 @@ const ThreadPreview = styled.button`
   margin-bottom: 8px;
   border: 1px solid rgba(255, 255, 255, 0.08);
   background: rgba(255, 255, 255, 0.02);
-  border-radius: 10px;
+  border-radius: var(--r-sm);
   text-align: left;
   cursor: pointer;
   transition: all 0.15s ease;
 
   &:hover {
-    background: rgba(144, 116, 242, 0.08);
-    border-color: rgba(144, 116, 242, 0.25);
+    background: color-mix(in srgb, var(--lilac) 8%, transparent);
+    border-color: color-mix(in srgb, var(--lilac) 25%, transparent);
   }
 
   &:last-child {
@@ -904,7 +904,7 @@ const RepostIndicator = styled.div`
   gap: 6px;
   margin-bottom: 12px;
   padding-bottom: 8px;
-  border-bottom: 1px solid rgba(144, 116, 242, 0.15);
+  border-bottom: 1px solid color-mix(in srgb, var(--lilac) 15%, transparent);
   font-size: 12px;
   color: ${LOUNGE_COLORS.tier1};
 
@@ -918,7 +918,7 @@ const RepostedContent = styled.div`
   padding: 14px;
   background: rgba(255, 255, 255, 0.03);
   border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 10px;
+  border-radius: var(--r-sm);
 `;
 
 const RepostedHeader = styled.div`
@@ -944,7 +944,7 @@ const RepostedAvatarPlaceholder = styled.div`
   width: 32px;
   height: 32px;
   border-radius: 50%;
-  background: rgba(144, 116, 242, 0.2);
+  background: color-mix(in srgb, var(--lilac) 20%, transparent);
 `;
 
 const RepostedAuthorInfo = styled.div`
@@ -990,7 +990,7 @@ const RepostButton = styled.button<{ $active?: boolean }>`
   padding: 6px 10px;
   border: none;
   background: ${(p) => (p.$active ? "rgba(46, 204, 113, 0.15)" : "transparent")};
-  border-radius: 6px;
+  border-radius: var(--r-xs);
   font-size: 12px;
   color: ${(p) => (p.$active ? "#2ecc71" : "rgba(255, 255, 255, 0.5)")};
   cursor: ${(p) => (p.$active ? "default" : "pointer")};
@@ -1021,14 +1021,14 @@ const BlogPostCard = styled.a`
   margin-top: 12px;
   background: rgba(255, 255, 255, 0.03);
   border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 12px;
+  border-radius: var(--r-sm);
   overflow: hidden;
   text-decoration: none;
   transition: all 0.2s ease;
 
   &:hover {
-    background: rgba(144, 116, 242, 0.05);
-    border-color: rgba(144, 116, 242, 0.25);
+    background: color-mix(in srgb, var(--lilac) 5%, transparent);
+    border-color: color-mix(in srgb, var(--lilac) 25%, transparent);
     transform: translateY(-2px);
   }
 `;
@@ -1075,8 +1075,8 @@ const BlogPostTypeTag = styled.div<{ $type: string }>`
       ? "rgba(255, 87, 87, 0.15)"
       : p.$type === "news"
         ? "rgba(255, 193, 7, 0.15)"
-        : "rgba(144, 116, 242, 0.15)"};
-  border-radius: 4px;
+        : "color-mix(in srgb, var(--lilac) 15%, transparent)"};
+  border-radius: var(--r-xs);
   font-size: 11px;
   font-weight: 600;
   text-transform: capitalize;
@@ -1127,7 +1127,7 @@ const BlogPostLabels = styled.div`
 const BlogPostLabel = styled.span`
   padding: 2px 6px;
   background: rgba(255, 255, 255, 0.08);
-  border-radius: 4px;
+  border-radius: var(--r-xs);
   font-size: 11px;
   color: rgba(255, 255, 255, 0.6);
 `;

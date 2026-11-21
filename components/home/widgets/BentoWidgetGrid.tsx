@@ -181,7 +181,7 @@ const SkeletonContainer = styled.div`
 const SkeletonCard = styled.div<{ $col: string; $height: string }>`
   grid-column: ${(p) => p.$col};
   height: ${(p) => p.$height};
-  border-radius: 16px;
+  border-radius: var(--r-md);
   background: linear-gradient(
     90deg,
     rgba(255, 255, 255, 0.04) 25%,

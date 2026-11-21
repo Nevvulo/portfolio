@@ -1,138 +1,503 @@
 "use client";
 
-import { SignedIn, SignedOut, SignInButton, UserButton } from "@clerk/nextjs";
-import { m } from "framer-motion";
-import { Menu, X } from "lucide-react";
-import Image from "next/image";
-import Link from "next/link";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { flushSync } from "react-dom";
-import styled from "styled-components";
-import NevuloLogoSrc from "@/assets/svg/nevulo-huge-bold-svg.svg";
-import { GrainOverlay } from "@/components/backgrounds/GrainOverlay";
-import { Magnetize, magnetGlow } from "@/components/effects/Magnetize";
-import { SupporterBadge } from "@/components/badges/supporter-badge";
-import { SupporterBadges } from "@/components/badges/supporter-badges";
-import { BadgeType } from "@/constants/badges";
-import { LightTheme } from "@/constants/theme";
-import { SocialLinks } from "@/components/generics";
-import { LoadingBox } from "@/components/generics/loading-box";
+import { SignedIn, SignedOut } from "@clerk/nextjs";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import styled, { keyframes } from "styled-components";
 import { AuthenticatedHome } from "@/components/home/AuthenticatedHome";
-import { ConsultancyForm } from "@/components/home/consultancy-form";
-import { RotatingRole } from "@/components/home/rotating-role";
-import { type BentoCardProps, BentoGrid } from "@/components/learn";
-import { FeaturedProjectCard } from "@/components/project/featured-project";
-import { ROUTES } from "@/constants/routes";
+import { HomeColophon } from "@/components/home/sections/Colophon";
+import { StarField } from "@/components/home/StarField";
+import { Consultancy } from "@/components/home/sections/Consultancy";
+import { Explore } from "@/components/home/sections/Explore";
+import { Hero, type HeroRefs } from "@/components/home/sections/Hero";
+import { Support } from "@/components/home/sections/Support";
+import { Work } from "@/components/home/sections/Work";
+import type { BentoCardProps } from "@/components/learn";
+import { prefersReducedMotion } from "@/components/motion/reveal";
+import { SiteNav } from "@/components/navbar/SiteNav";
+import { EASE, INTRO } from "@/constants/motion";
+import { INTRO_ALWAYS_REPLAY, INTRO_REPLAY_PARAM, INTRO_SESSION_KEY } from "@/lib/theme-boot";
+import { type BloomHandle, useVeil, veilStore } from "@/lib/veil-store";
 import type { DiscordWidget } from "@/types/discord";
-
-const isLight = (theme: unknown) => theme === LightTheme;
 
 interface HomeProps {
   discordWidget: DiscordWidget | null;
   // Static data for unauthenticated homepage (fetched at build/ISR time)
   staticLearnPosts: any[] | null;
   staticProjects: any[] | null;
-  staticFeaturedSoftware: any[] | null;
   staticFeaturedGames: any[] | null;
   staticFeaturedContent: any[] | null;
-}
-
-const NAV_ITEMS = [
-  { label: "Info", href: ROUTES.INFO },
-  { label: "Explore", href: ROUTES.BLOG.ROOT },
-  { label: "Work", href: ROUTES.WORK.ROOT },
-  { label: "Projects", href: ROUTES.PROJECTS },
-  { label: "Donate", href: "/support" },
-];
-
-const NAV_GLASS_TRANSITION = { duration: 0.3, ease: [0.16, 1, 0.3, 1] as const };
-// Aggressive deceleration — fast launch, long settle
-const INTRO_EASE = "cubic-bezier(0.12, 0.9, 0.15, 1)";
-
-// Intro timings — the wordmark bars grow while the camera pulls back and must
-// be fully grown by BARS_COMPLETE_AT of the zoom's duration.
-const INTRO_ZOOM_DURATION_MS = 1300;
-const INTRO_ZOOM_DELAY_MS = 500;
-const BARS_COMPLETE_AT = 0.8;
-/** Each bar row's grow time, as a fraction of the total bar window */
-const BAR_GROW_PORTION = 0.55;
-
-interface TitleBand {
-  /** clip-path inset from the title's top, px */
-  top: number;
-  /** clip-path inset from the title's bottom, px */
-  bottom: number;
-  /** pill cap radius for the reveal front, px */
-  radius: number;
+  staticAllSoftware: any[] | null;
 }
 
 /**
- * Measures the horizontal bar rows of the rendered Sixtyfour wordmark by
- * drawing it on an offscreen canvas and scanning for ink rows. The returned
- * bands are used to slice the real text into per-row reveals, so the geometry
- * matches the final render 1:1 (band boundaries land in the empty gaps
- * between bars, so ±1px of measurement noise is invisible).
+ * idle: before the layout effect decides (SSR + hydration)
+ * zoom: the full intro — a dot grows into the wordmark's pills as the camera
+ *       pulls back (spec §6.3)
+ * soft: a repeat visit's compressed version, in place (§6.4)
+ * done: at rest (intro finished, reduced motion, or nothing to play)
  */
-function measureTitleBarBands(title: HTMLElement, text: string): TitleBand[] | null {
+type IntroPhase = "idle" | "zoom" | "soft" | "done";
+
+/** The "/" row of the per-route veil table (spec §10.2) */
+const HOME_VEIL = {
+  intensity: 1,
+  dimTo: 0.72,
+  motion: "live",
+  warm: "scroll",
+  heroBoost: true,
+  cursor: true,
+} as const;
+
+// Violent deceleration — nearly all the distance is covered in the first third,
+// then a long settle. Drives the camera pull-back.
+const INTRO_EASE = EASE.veil;
+
+// Camera timings: it holds on the first pill while that grows out of the dot,
+// then pulls back while the rest of the wordmark dominoes in
+const INTRO_ZOOM_DURATION_MS = 1300;
+const INTRO_ZOOM_DELAY_MS = 500;
+/** The plate clears first — nothing shows through it yet but the held-flat
+ *  backdrop — while the dot's rose halo lets go (the lava's bloom takes over);
+ *  then the dot hands off to the page's first pill beneath it */
+const PLATE_CLEAR_MS = 140;
+const DOT_HANDOFF_AT_MS = 200;
+const HALO_OPACITY = 0.7;
+
+/** Once grown, the pills fade off the real text beneath them (the same colour
+ *  where they overlap, so nothing dips) — just long enough to hide the glyphs'
+ *  own pixel snapping */
+const TEXT_HANDBACK_MS = 120;
+/** Each pill's box overhangs its capsule by at least this much, px. Boxes
+ *  (their backgrounds, their clips' reference, a composited layer's origin)
+ *  are snapped to whole layout pixels — before the camera's scale magnifies
+ *  that — so the layer and its boxes sit on whole stage pixels and only the
+ *  clip, which is exact, gives a pill its edges. */
+const PILL_BLEED_PX = 1;
+/** The domino wave: how much a row down counts against the same distance
+ *  right, so each letter's pills stack top-down as the wave passes */
+const DOMINO_ROW_WEIGHT = 2;
+/** < 1: the cadence quickens as the wave travels */
+const DOMINO_CADENCE = 0.8;
+
+interface DominoTiming {
+  /** The first pill pops out of nothing too (otherwise it is already the dot) */
+  firstPops: boolean;
+  /** The first pill starts to stretch, and takes this long */
+  firstAt: number;
+  firstMs: number;
+  /** The rest pop as dots from `at`; the last one is fully grown by `doneAt` */
+  at: number;
+  doneAt: number;
+  popMs: number;
+  stretchMs: number;
+}
+
+/** Full intro: the first pill stretches out of the dot while the camera still
+ *  holds, the domino runs through the pull-back (all grown by ~1.5s) */
+const FULL_DOMINO: DominoTiming = {
+  firstPops: false,
+  firstAt: DOT_HANDOFF_AT_MS,
+  firstMs: 460,
+  at: 420,
+  doneAt: 1500,
+  popMs: 140,
+  stretchMs: 360,
+};
+
+/** Repeat visit: the same build, compressed into ~0.7s in place */
+const SOFT_DOMINO: DominoTiming = {
+  firstPops: true,
+  firstAt: 0,
+  firstMs: 380,
+  at: 110,
+  doneAt: 700,
+  popMs: 100,
+  stretchMs: 260,
+};
+
+/** Resting opacity of the hero's train-photo frame */
+const HERO_FRAME_OPACITY = 0.06;
+/** Point in the pull-back where the train frame starts washing in */
+const HERO_FRAME_FADE_AT = 0.5;
+
+/** The idle nav glass fades in this long after the last nav link's ripple */
+const NAV_GLASS_LAG_MS = 150;
+const NAV_GLASS_MS = 500;
+const SPARKLE1_MS = 520;
+const SPARKLE2_MS = 560;
+const ANNOTATION_MS = 700;
+/** Repeat visits: S1 and the note follow the pills (§6.4); without the font
+ *  to measure, the wordmark just fades up */
+const SOFT_HERO_MARK_MS = 700;
+const SOFT_SPARKLE1_AT_MS = 700;
+const SOFT_ANNOTATION_AT_MS = 800;
+const SOFT_RIPPLE_OFFSET_PX = 10;
+/** Hovering the wordmark replays its glint at most this often */
+const GLINT_REPLAY_GAP_MS = 4000;
+
+const INTRO_PENDING_CLASS = "intro-pending";
+const INTRO_SOFT_CLASS = "intro-soft";
+
+type IntroWindow = Window & { __nevIntro?: boolean };
+type Point = { x: number; y: number };
+
+interface RippleTiming {
+  start: number;
+  perPx: number;
+  maxExtra: number;
+  duration: number;
+  offset: number;
+}
+
+const FULL_RIPPLE: RippleTiming = {
+  start: INTRO.RIPPLE_START_MS,
+  perPx: INTRO.RIPPLE_MS_PER_PX,
+  maxExtra: INTRO.RIPPLE_MAX_EXTRA_MS,
+  duration: INTRO.RIPPLE_DURATION_MS,
+  offset: INTRO.RIPPLE_OFFSET_PX,
+};
+
+const SOFT_RIPPLE: RippleTiming = {
+  start: INTRO.SOFT_RIPPLE_START_MS,
+  perPx: INTRO.SOFT_RIPPLE_MS_PER_PX,
+  maxExtra: INTRO.SOFT_RIPPLE_MAX_EXTRA_MS,
+  duration: INTRO.SOFT_RIPPLE_DURATION_MS,
+  offset: SOFT_RIPPLE_OFFSET_PX,
+};
+
+/** Set once HomePage has mounted in this document (tells a client-side
+ *  navigation home apart from the first load) */
+let homeMountedBefore = false;
+
+/** Hand the page over: drop the boot script's intro visibility classes */
+function releaseIntroClasses() {
+  document.documentElement.classList.remove(INTRO_PENDING_CLASS, INTRO_SOFT_CLASS);
+}
+
+/** The once-per-session gate, as the head boot script applies it */
+function introSeen(): boolean {
+  if (INTRO_ALWAYS_REPLAY) return false;
   try {
-    const cs = getComputedStyle(title);
+    return (
+      sessionStorage.getItem(INTRO_SESSION_KEY) === "1" &&
+      !INTRO_REPLAY_PARAM.test(window.location.search)
+    );
+  } catch {
+    return false; // private browsing
+  }
+}
+
+/** This document was first loaded on "/" (not navigated to client-side) */
+function documentBootedHome(): boolean {
+  try {
+    const [entry] = performance.getEntriesByType("navigation");
+    return entry ? new URL(entry.name).pathname === "/" : false;
+  } catch {
+    return false;
+  }
+}
+
+const centreOf = (rect: DOMRect): Point => ({
+  x: rect.left + rect.width / 2,
+  y: rect.top + rect.height / 2,
+});
+
+/** Bloom origin when there is nothing to grow out of */
+const viewportCentre = (): Point => ({ x: window.innerWidth / 2, y: window.innerHeight / 2 });
+
+const lerp = (from: number, to: number, t: number) => from + (to - from) * t;
+
+//** One capsule of the rendered wordmark: px from TitleBase's box, unscaled */
+interface Pill {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+/** Where a pill starts: the dot at its left end (its left cap's centre). Every
+ *  pill grows rightward out of this point, like a pen stroke. */
+const pillAnchor = (pill: Pill): Point => ({
+  x: pill.x + Math.min(pill.w, pill.h) / 2,
+  y: pill.y + pill.h / 2,
+});
+
+/**
+ * Measures every pill of the rendered Sixtyfour wordmark: each glyph is drawn
+ * on a canvas at its real pen position (letter-spacing included) and baseline,
+ * at the real font size × devicePixelRatio, then scanned — rows of ink make
+ * bands, and runs of ink within a band are pills (a run that touches across
+ * two letters is one pill, as it reads). Edges come from the anti-aliased
+ * coverage through each pill's middle, so a rect matches the real text to a
+ * fraction of a pixel. Read-only: call it before anything is transformed.
+ */
+function measureWordmarkPills(base: HTMLElement): Pill[] | null {
+  try {
+    const node = base.firstChild;
+    const text = base.textContent ?? "";
+    if (!(node instanceof Text) || !text) return null;
+    const cs = getComputedStyle(base);
     const fontSize = Number.parseFloat(cs.fontSize);
     if (!fontSize) return null;
-    const SAMPLE = 160; // sample resolution in px, independent of on-screen size
+    const box = base.getBoundingClientRect();
+    if (box.width === 0) return null;
+
+    // The baseline, from a zero-size inline-block (its top edge sits on it)
+    const probe = document.createElement("span");
+    probe.style.cssText = "display:inline-block;width:0;height:0";
+    base.appendChild(probe);
+    const baseline = probe.getBoundingClientRect().top - box.top;
+    probe.remove();
+    // Each glyph's pen position as laid out
+    const range = document.createRange();
+    const pens: number[] = [];
+    for (let i = 0; i < text.length; i++) {
+      range.setStart(node, i);
+      range.setEnd(node, i + 1);
+      pens.push(range.getBoundingClientRect().left - box.left);
+    }
+
+    // At least 2× so even the narrow gaps between rows on a phone stay clear
+    const k = Math.min(Math.max(window.devicePixelRatio || 1, 2), 3);
+    const PAD = 4;
     const canvas = document.createElement("canvas");
+    canvas.width = Math.ceil(box.width * k) + PAD * 2;
+    canvas.height = Math.ceil(box.height * k) + PAD * 2;
     const ctx = canvas.getContext("2d", { willReadFrequently: true });
     if (!ctx) return null;
-    const font = `${cs.fontWeight} ${SAMPLE}px ${cs.fontFamily}`;
-    ctx.font = font;
-    canvas.width = Math.min(Math.ceil(ctx.measureText(text).width) + 8, 4000);
-    canvas.height = Math.ceil(SAMPLE * 1.5);
-    ctx.font = font; // canvas resize resets state
-    ctx.textBaseline = "top";
+    ctx.font = `${cs.fontStyle} ${cs.fontWeight} ${fontSize * k}px ${cs.fontFamily}`;
     ctx.fillStyle = "#fff";
-    ctx.fillText(text, 0, 0);
+    for (let i = 0; i < text.length; i++) {
+      ctx.fillText(text.charAt(i), PAD + (pens[i] ?? 0) * k, PAD + baseline * k);
+    }
 
-    const { data } = ctx.getImageData(0, 0, canvas.width, canvas.height);
-    const inkRows: boolean[] = [];
-    for (let y = 0; y < canvas.height; y++) {
+    const W = canvas.width;
+    const H = canvas.height;
+    const data = ctx.getImageData(0, 0, W, H).data;
+    const alpha = (x: number, y: number) => data[(y * W + x) * 4 + 3] ?? 0;
+    const INK = 16; // alpha that counts as ink when finding bands and runs
+
+    const bands: Array<[number, number]> = [];
+    let bandStart = -1;
+    for (let y = 0; y <= H; y++) {
       let ink = false;
-      for (let x = 0; x < canvas.width; x += 2) {
-        if ((data[(y * canvas.width + x) * 4 + 3] ?? 0) > 40) {
-          ink = true;
-          break;
+      if (y < H) {
+        for (let x = 0; x < W; x++) {
+          if (alpha(x, y) > INK) {
+            ink = true;
+            break;
+          }
         }
       }
-      inkRows.push(ink);
-    }
-
-    const bands: Array<{ start: number; end: number }> = [];
-    let start = -1;
-    for (let y = 0; y <= canvas.height; y++) {
-      const ink = y < canvas.height && inkRows[y];
-      if (ink && start === -1) start = y;
-      if (!ink && start !== -1) {
-        bands.push({ start, end: y });
-        start = -1;
+      if (ink && bandStart === -1) bandStart = y;
+      if (!ink && bandStart !== -1) {
+        bands.push([bandStart, y]);
+        bandStart = -1;
       }
     }
-    if (bands.length === 0) return null;
 
-    const toPx = (v: number) => (v / SAMPLE) * fontSize;
-    const titleHeight = title.clientHeight;
-    return bands.map((band, i) => {
-      // Extend each slice to the midpoint of the neighbouring gaps
-      const previous = bands[i - 1];
-      const next = bands[i + 1];
-      const sliceTop = previous ? toPx((previous.end + band.start) / 2) : -titleHeight * 0.25;
-      const sliceBottom = next ? toPx((band.end + next.start) / 2) : titleHeight * 1.25;
-      return {
-        top: sliceTop,
-        bottom: titleHeight - sliceBottom,
-        radius: toPx(band.end - band.start) / 2,
-      };
-    });
+    const pills: Pill[] = [];
+    for (const [y0, y1] of bands) {
+      const mid = (y0 + y1 - 1) >> 1;
+      let runStart = -1;
+      for (let x = 0; x <= W; x++) {
+        let ink = false;
+        if (x < W) {
+          for (let y = y0; y < y1; y++) {
+            if (alpha(x, y) > INK) {
+              ink = true;
+              break;
+            }
+          }
+        }
+        if (ink && runStart === -1) runStart = x;
+        if (ink || runStart === -1) continue;
+        // Width and centre from the coverage along the band's middle row…
+        let width = 0;
+        let sumX = 0;
+        for (let xx = runStart; xx < x; xx++) {
+          const a = alpha(xx, mid) / 255;
+          width += a;
+          sumX += a * (xx + 0.5);
+        }
+        runStart = -1;
+        if (width < 1) continue;
+        const cx = sumX / width;
+        // …height and centre from the coverage down the run's middle column
+        const col = Math.floor(cx);
+        let height = 0;
+        let sumY = 0;
+        for (let yy = y0; yy < y1; yy++) {
+          const a = alpha(col, yy) / 255;
+          height += a;
+          sumY += a * (yy + 0.5);
+        }
+        if (height < 1) continue;
+        const cy = sumY / height;
+        pills.push({
+          x: (cx - width / 2 - PAD) / k,
+          y: (cy - height / 2 - PAD) / k,
+          w: width / k,
+          h: height / k,
+        });
+      }
+    }
+
+    // Sanity: Sixtyfour's pills are all one height; anything else means the
+    // font wasn't the one drawn (fallback face, blocked canvas readback)
+    if (pills.length < text.length) return null;
+    const heights = pills.map((pill) => pill.h).sort((a, b) => a - b);
+    const median = heights[heights.length >> 1] ?? 0;
+    if (!(median > 0) || pills.some((pill) => Math.abs(pill.h - median) > median * 0.25)) {
+      return null;
+    }
+    return pills;
   } catch {
     return null;
   }
+}
+
+/** The top-left pill of the "n": the one the intro's dot becomes */
+function firstPillIndex(pills: Pill[]): number {
+  const left = Math.min(...pills.map((pill) => pill.x));
+  let first = -1;
+  pills.forEach((pill, i) => {
+    if (pill.x - left > pill.h / 2) return; // not in the leftmost column
+    if (first === -1 || pill.y < (pills[first]?.y ?? Number.POSITIVE_INFINITY)) first = i;
+  });
+  return Math.max(first, 0);
+}
+
+const px = (v: number) => `${v.toFixed(3)}px`;
+
+/** A pill's mounted box, and its clip at each stage of its growth */
+interface MountedPill {
+  el: HTMLElement;
+  clip: Record<"point" | "dot" | "pill", string>;
+}
+
+/**
+ * Fills the pill layer: per pill, a box on whole pixels (of the stage) around
+ * its glyph's ink plus the bleed, filled with the wordmark's gradient framed
+ * exactly as it is on the text. Each pill's clip, inside its box: a point at
+ * its left cap's centre, a dot as tall as the pill, then the whole capsule —
+ * always a capsule, growing rightward from its left edge, round caps intact.
+ */
+function mountPills(
+  layer: HTMLElement,
+  base: HTMLElement,
+  stage: HTMLElement,
+  pills: Pill[],
+): MountedPill[] {
+  const box = base.getBoundingClientRect();
+  const frame = stage.getBoundingClientRect();
+  // Nudge the layer itself onto whole stage pixels too: it becomes a layer of
+  // its own as it fades off the text, and must not shift as it does
+  const at = layer.getBoundingClientRect();
+  const lx = at.left - frame.left;
+  const ly = at.top - frame.top;
+  layer.style.left = px(Math.round(lx) - lx);
+  layer.style.top = px(Math.round(ly) - ly);
+  const origin = { left: frame.left + Math.round(lx), top: frame.top + Math.round(ly) };
+  const b = PILL_BLEED_PX;
+  const mounted = pills.map((pill) => {
+    // The ink, and its box snapped outward to whole pixels, in stage px
+    const top = box.top - frame.top + pill.y;
+    const left = box.left - frame.left + pill.x;
+    const boxTop = Math.floor(top - b);
+    const boxLeft = Math.floor(left - b);
+    const boxBottom = Math.ceil(top + pill.h + b);
+    const boxRight = Math.ceil(left + pill.w + b);
+    const el = document.createElement("span");
+    el.style.cssText =
+      `left:${px(boxLeft + frame.left - origin.left)};top:${px(boxTop + frame.top - origin.top)};` +
+      `width:${boxRight - boxLeft}px;height:${boxBottom - boxTop}px;` +
+      `background-size:${px(box.width)} ${px(box.height)};` +
+      `background-position:${px(left - pill.x - boxLeft)} ${px(top - pill.y - boxTop)}`;
+    // Insets of the capsule within the box
+    const t = top - boxTop;
+    const l = left - boxLeft;
+    const bt = boxBottom - (top + pill.h);
+    const r = boxRight - (left + pill.w);
+    // Left-anchored: the point and the dot sit on the pill's left cap, and the
+    // capsule stretches rightward out of them (its left edge never moves)
+    const cap = Math.min(pill.w, pill.h);
+    const rest = pill.w - cap;
+    const radius = px(pill.h / 2);
+    return {
+      el,
+      clip: {
+        point: `inset(${px(t + pill.h / 2)} ${px(r + rest + cap / 2)} ${px(bt + pill.h / 2)} ${px(l + cap / 2)} round 0px)`,
+        dot: `inset(${px(t)} ${px(r + rest)} ${px(bt)} ${px(l)} round ${radius})`,
+        pill: `inset(${px(t)} ${px(r)} ${px(bt)} ${px(l)} round ${radius})`,
+      },
+    };
+  });
+  layer.replaceChildren(...mounted.map((pill) => pill.el));
+  return mounted;
+}
+
+/**
+ * The domino: the first pill stretches out of its dot, then every other pill
+ * pops as a dot and stretches into place, in a diagonal wave from the first
+ * one (rightward across the letters, down each one) whose cadence quickens.
+ * Every clip holds its start through its delay. Returns the pill animations.
+ */
+function growPills(
+  mounted: MountedPill[],
+  pills: Pill[],
+  firstIndex: number,
+  timing: DominoTiming,
+): Animation[] {
+  const first = pills[firstIndex];
+  if (!first) return [];
+  const origin = pillAnchor(first);
+  const keys = pills.map((pill) => {
+    const c = pillAnchor(pill);
+    return Math.max(0, c.x - origin.x + DOMINO_ROW_WEIGHT * (c.y - origin.y));
+  });
+  const maxKey = Math.max(...keys) || 1;
+  const span = timing.doneAt - timing.popMs - timing.stretchMs - timing.at;
+
+  return mounted.map(({ el, clip }, i) => {
+    const isFirst = i === firstIndex;
+    const pops = !isFirst || timing.firstPops;
+    const stretchMs = isFirst ? timing.firstMs : timing.stretchMs;
+    const popMs = pops ? (isFirst ? Math.min(timing.popMs, stretchMs / 3) : timing.popMs) : 0;
+    const duration = popMs + stretchMs;
+    const delay = isFirst
+      ? timing.firstAt
+      : timing.at + span * ((keys[i] ?? 0) / maxKey) ** DOMINO_CADENCE;
+    const frames: Keyframe[] = [];
+    if (pops) frames.push({ clipPath: clip.point, easing: EASE.silk });
+    frames.push(
+      { clipPath: clip.dot, offset: popMs / duration, easing: EASE.glide },
+      { clipPath: clip.pill },
+    );
+    return el.animate(frames, { duration, delay, fill: "both" });
+  });
+}
+
+/** Holds the real wordmark text hidden while its pills stand in for it. Its
+ *  visibility, not opacity: an opacity animation would composite the text
+ *  into a layer of its own, whose snapped origin shifts it under the camera */
+function holdHidden(el: HTMLElement): Animation {
+  return el.animate([{ visibility: "hidden" }, { visibility: "hidden" }], {
+    duration: 1,
+    fill: "forwards",
+  });
+}
+
+/** Shows the real text beneath the grown pills, fades them off it, drops them */
+function handBackText(layer: HTMLElement, hold: Animation): Animation {
+  hold.cancel();
+  const fade = layer.animate([{ opacity: 1 }, { opacity: 0 }], { duration: TEXT_HANDBACK_MS });
+  const drop = () => {
+    layer.replaceChildren();
+    layer.removeAttribute("style");
+  };
+  fade.finished.then(drop, drop);
+  return fade;
 }
 
 /**
@@ -171,83 +536,220 @@ function measureTitleInkLeft(title: HTMLElement, text: string): number | null {
   }
 }
 
-/**
- * Cursor-following background glow. A pre-painted radial gradient moved with
- * translate3d only (no repaints), lerped through rAF for a slight trailing
- * parallax feel. While a Magnetize element is latched, the glow shrinks and
- * snaps onto that element's center instead of trailing the raw cursor.
- */
-function MouseGlow() {
-  const ref = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    if (window.matchMedia("(hover: none)").matches) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-
-    let targetX = window.innerWidth / 2;
-    let targetY = window.innerHeight * 0.4;
-    let x = targetX;
-    let y = targetY;
-    let scale = 1;
-    let raf = 0;
-
-    const tick = () => {
-      let tx = targetX;
-      let ty = targetY;
-      let targetScale = 1;
-      const latched = magnetGlow.active;
-      if (latched?.el.isConnected) {
-        const rect = latched.el.getBoundingClientRect();
-        tx = rect.left + rect.width / 2;
-        ty = rect.top + rect.height / 2;
-        targetScale = latched.scale;
-      }
-      x += (tx - x) * (latched ? 0.22 : 0.16);
-      y += (ty - y) * (latched ? 0.22 : 0.16);
-      scale += (targetScale - scale) * 0.15;
-      el.style.transform = `translate3d(${x - 380}px, ${y - 380}px, 0) scale(${scale.toFixed(4)})`;
-      if (
-        Math.abs(tx - x) > 0.5 ||
-        Math.abs(ty - y) > 0.5 ||
-        Math.abs(targetScale - scale) > 0.002
-      ) {
-        raf = requestAnimationFrame(tick);
-      } else {
-        raf = 0;
-      }
-    };
-
-    const onMove = (e: PointerEvent) => {
-      targetX = e.clientX;
-      targetY = e.clientY;
-      el.style.opacity = "1";
-      if (!raf) raf = requestAnimationFrame(tick);
-    };
-
-    window.addEventListener("pointermove", onMove, { passive: true });
-    return () => {
-      window.removeEventListener("pointermove", onMove);
-      if (raf) cancelAnimationFrame(raf);
-    };
-  }, []);
-
-  return <GlowOrb ref={ref} aria-hidden="true" />;
+interface RippleTarget {
+  el: HTMLElement;
+  rect: DOMRect;
 }
 
-export default function Home({ discordWidget, staticLearnPosts, staticProjects, staticFeaturedSoftware, staticFeaturedGames, staticFeaturedContent }: HomeProps) {
-  // Intro: skull front and center, then the whole page zooms outward into place
-  const [introPhase, setIntroPhase] = useState<"idle" | "zoom" | "done">("idle");
+/** Every [data-ripple] element (hero, SiteNav, explore peek), measured as is */
+function measureRippleTargets(): RippleTarget[] {
+  return Array.from(document.querySelectorAll<HTMLElement>("[data-ripple]")).map((el) => ({
+    el,
+    rect: el.getBoundingClientRect(),
+  }));
+}
+
+/**
+ * The nearest-edge spatial ripple (spec §6.2): each target fades in from a
+ * touch toward `c` (the wordmark's first pill), delayed by its distance from
+ * it. Returns each
+ * target's delay. Every animation holds its hidden state with
+ * `fill: "backwards"`, so the visibility classes can go the same frame.
+ */
+function rippleOut(
+  targets: RippleTarget[],
+  c: Point,
+  timing: RippleTiming,
+  into: Animation[],
+): Map<HTMLElement, number> {
+  const delays = new Map<HTMLElement, number>();
+  for (const { el, rect: r } of targets) {
+    const dx = Math.max(r.left - c.x, 0, c.x - r.right);
+    const dy = Math.max(r.top - c.y, 0, c.y - r.bottom);
+    const d = Math.hypot(dx, dy); // nearest EDGE
+    const vx = r.left + r.width / 2 - c.x;
+    const vy = r.top + r.height / 2 - c.y;
+    const len = Math.hypot(vx, vy) || 1;
+    const ux = vx / len;
+    const uy = vy / len;
+    const delay = timing.start + Math.min(timing.perPx * d, timing.maxExtra);
+    const blur = el.dataset.ripple === "blur";
+    const from: Keyframe = {
+      opacity: 0,
+      translate: `${(-ux * timing.offset).toFixed(2)}px ${(-uy * timing.offset).toFixed(2)}px`,
+      scale: "0.98",
+    };
+    const to: Keyframe = { opacity: 1, translate: "0px 0px", scale: "1" };
+    if (blur) {
+      from.filter = "blur(8px)";
+      to.filter = "blur(0px)";
+    }
+    into.push(
+      el.animate([from, to], {
+        duration: timing.duration,
+        delay,
+        easing: EASE.silk,
+        fill: "backwards",
+      }),
+    );
+    delays.set(el, delay);
+  }
+  return delays;
+}
+
+/**
+ * The idle nav glass fades in just after the last of the nav links it sits
+ * behind has rippled in: max(nav delays) + 150 (§6.3). Login, far out in the
+ * corner, is a later tail of its own and doesn't hold the pill back.
+ */
+function fadeInNavGlass(targets: RippleTarget[], delays: Map<HTMLElement, number>, into: Animation[]) {
+  const glass = document.querySelector<HTMLElement>("[data-nav-glass]");
+  const links = glass?.parentElement;
+  if (!glass || !links) return;
+  let last = 0;
+  for (const { el, rect } of targets) {
+    if (rect.width > 0 && links.contains(el)) last = Math.max(last, delays.get(el) ?? 0);
+  }
+  into.push(
+    glass.animate([{ opacity: 0 }, { opacity: 1 }], {
+      duration: NAV_GLASS_MS,
+      delay: last + NAV_GLASS_LAG_MS,
+      easing: EASE.silk,
+      fill: "backwards",
+    }),
+  );
+}
+
+/**
+ * The skull pops up beside the wordmark: one composed move on its inner fill
+ * (never the measured box). It rises out of its jaw pivot with a small tilt and
+ * a single soft overshoot, while a short fade covers only the first frames, so
+ * it never dips or double-animates. Both hold their start through the delay.
+ */
+function popSkull(box: HTMLElement | null, delay: number, into: Animation[]) {
+  const fill = box?.querySelector<HTMLElement>("[data-skull-fill]");
+  if (!fill) return;
+  into.push(
+    fill.animate(
+      [
+        { transform: "translate3d(0, 18%, 0) scale(0.62) rotate(-9deg)" },
+        { transform: "translate3d(0, 0, 0) scale(1) rotate(0deg)" },
+      ],
+      { duration: INTRO.SKULL_POP_MS, delay, easing: EASE.springDock, fill: "backwards" },
+    ),
+    fill.animate([{ opacity: 0 }, { opacity: 1 }], {
+      duration: INTRO.SKULL_FADE_MS,
+      delay,
+      easing: "ease-out",
+      fill: "backwards",
+    }),
+  );
+}
+
+/** Pops sparkle S1 in: scale 0 → 1, rotate −30° → 0 (petal) */
+function popSparkle(el: HTMLElement | null, delay: number, into: Animation[]) {
+  if (!el) return;
+  into.push(
+    el.animate(
+      [{ transform: "scale(0) rotate(-30deg)" }, { transform: "scale(1) rotate(0deg)" }],
+      { duration: SPARKLE1_MS, delay, easing: EASE.petal, fill: "backwards" },
+    ),
+  );
+}
+
+/** The hero note settles in: FadeUp sm with its tilt going −10° → −6° (petal) */
+function settleAnnotation(el: HTMLElement | null, delay: number, into: Animation[]) {
+  if (!el) return;
+  into.push(
+    el.animate(
+      [
+        { opacity: 0, translate: "0 10px", rotate: "-4deg", filter: "blur(4px)" },
+        { opacity: 1, translate: "0 0", rotate: "0deg", filter: "blur(0px)" },
+      ],
+      { duration: ANNOTATION_MS, delay, easing: EASE.petal, fill: "backwards" },
+    ),
+  );
+}
+
+/** Wordmark glint keyframes: a white band sweeps across the glyphs (§6.3) */
+const GLINT_FRAMES: Keyframe[] = [
+  { backgroundPosition: "120% 0", opacity: 0 },
+  { opacity: 1, offset: 0.3 },
+  { opacity: 1, offset: 0.7 },
+  { backgroundPosition: "-20% 0", opacity: 0 },
+];
+
+/** The glint lives on a ::after (no duplicate text in the heading) */
+const canAnimatePseudo = () =>
+  typeof KeyframeEffect !== "undefined" && "pseudoElement" in KeyframeEffect.prototype;
+
+function playGlint(host: HTMLElement | null, delay: number): Animation | null {
+  if (!host || !canAnimatePseudo()) return null;
+  return host.animate(GLINT_FRAMES, {
+    duration: INTRO.GLINT_MS,
+    delay,
+    easing: EASE.sway,
+    pseudoElement: "::after",
+  });
+}
+
+/** Describe the lava for the signed-out homepage; restored on unmount */
+function HomeVeil() {
+  useVeil(HOME_VEIL);
+  return null;
+}
+
+export default function Home({
+  discordWidget,
+  staticLearnPosts,
+  staticProjects,
+  staticFeaturedGames,
+  staticFeaturedContent,
+  staticAllSoftware,
+}: HomeProps) {
+  // Intro: a dot grows into the wordmark's first pill, the rest domino in
+  // around it, and the whole page pulls back into place
+  const [introPhase, setIntroPhase] = useState<IntroPhase>("idle");
   const zoomStageRef = useRef<HTMLDivElement>(null);
   const introVeilRef = useRef<HTMLDivElement>(null);
+  const introHaloRef = useRef<HTMLDivElement>(null);
+  const introDotRef = useRef<HTMLDivElement>(null);
+  const heroFrameRef = useRef<HTMLDivElement>(null);
   const heroLogoRef = useRef<HTMLDivElement>(null);
   const heroTitleRef = useRef<HTMLHeadingElement>(null);
-  // Per-bar-row reveal slices of the wordmark, measured from the real font
-  const [titleSlices, setTitleSlices] = useState<TitleBand[] | null>(null);
-  const sliceRefs = useRef<(HTMLSpanElement | null)[]>([]);
+  const titleBaseRef = useRef<HTMLSpanElement>(null);
+  const pillLayerRef = useRef<HTMLSpanElement>(null);
+  const titleInkRef = useRef<HTMLSpanElement>(null);
+  const taglineRef = useRef<HTMLDivElement>(null);
+  const sparkleOneRef = useRef<HTMLSpanElement>(null);
+  const sparkleTwoRef = useRef<HTMLSpanElement>(null);
+  const heroAnnotationRef = useRef<HTMLDivElement>(null);
   // Left inset of the wordmark's first bar — aligns the sub-row with it
   const [subIndent, setSubIndent] = useState<number | null>(null);
+  // When the hero skull scrolls out of view, a small skull docks into the navbar
+  const [heroSkullVisible, setHeroSkullVisible] = useState(true);
+  // The tagline starts with its own ripple (or after the default pause at rest)
+  const [role, setRole] = useState<{ start: boolean; delayMs?: number }>({ start: false });
+
+  // Post-intro animations (ripple, glint, nod, sparkles, note) outlive the
+  // intro phase and are only cancelled on unmount; so is the veil bloom
+  const postIntroRef = useRef<Animation[]>([]);
+  const bloomRef = useRef<BloomHandle | null>(null);
+  const decidedRef = useRef(false);
+  const releaseTimerRef = useRef<number | undefined>(undefined);
+  const lastGlintRef = useRef(Number.NEGATIVE_INFINITY);
+
+  const heroRefs: HeroRefs = {
+    logo: heroLogoRef,
+    title: heroTitleRef,
+    titleBase: titleBaseRef,
+    pills: pillLayerRef,
+    titleInk: titleInkRef,
+    tagline: taglineRef,
+    sparkleOne: sparkleOneRef,
+    sparkleTwo: sparkleTwoRef,
+    annotation: heroAnnotationRef,
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -272,49 +774,172 @@ export default function Home({ discordWidget, staticLearnPosts, staticProjects, 
     };
   }, []);
 
-  const [hoveredNav, setHoveredNav] = useState<string | null>(null);
-  // When the hero skull scrolls out of view, a small skull docks into the navbar
-  const [heroSkullVisible, setHeroSkullVisible] = useState(true);
-
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const mobileMenuRef = useRef<HTMLDivElement>(null);
-
-  // Decide before first paint whether the intro runs (once per session)
+  // Decide before first paint which intro runs. The head boot script has
+  // already marked an eligible visit with html.intro-pending (+ intro-soft
+  // when this session has seen the full intro).
   useLayoutEffect(() => {
-    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    // TEMP: intro replays on every refresh for design review — restore the
-    // sessionStorage gate below before shipping.
-    const seen = false;
-    // try {
-    //   seen = sessionStorage.getItem("nevulo-intro") === "1";
-    // } catch {
-    //   /* private browsing */
-    // }
-    if (reducedMotion || seen) {
+    if (decidedRef.current) return;
+    decidedRef.current = true;
+    const firstMount = !homeMountedBefore;
+    homeMountedBefore = true;
+    const html = document.documentElement;
+
+    if (prefersReducedMotion()) {
+      releaseIntroClasses();
+      setRole({ start: true });
       setIntroPhase("done");
       return;
     }
+
+    let soft = html.classList.contains(INTRO_SOFT_CLASS);
+    if (!html.classList.contains(INTRO_PENDING_CLASS)) {
+      if (firstMount && documentBootedHome()) {
+        // The boot script's failsafe already gave up (a very slow first
+        // load): the page has been showing at rest, so leave it be — and let
+        // go of the veil if it was still holding flat for an intro
+        bloomRef.current = veilStore.bloom({ origin: viewportCentre, durationMs: 0 });
+        setRole({ start: true });
+        setIntroPhase("done");
+        return;
+      }
+      // A client-side navigation home: mark the visit like the boot script
+      // would, before this first paint, so nothing flashes
+      soft = introSeen();
+      html.classList.add(INTRO_PENDING_CLASS);
+      if (soft) html.classList.add(INTRO_SOFT_CLASS);
+    }
+
+    (window as IntroWindow).__nevIntro = true;
     try {
-      sessionStorage.setItem("nevulo-intro", "1");
+      sessionStorage.setItem(INTRO_SESSION_KEY, "1");
     } catch {
       /* private browsing */
     }
-    setIntroPhase("zoom");
+    setIntroPhase(soft ? "soft" : "zoom");
   }, []);
 
-  // Drive the intro with WAAPI — transform/opacity only, fully compositor-bound.
-  // The whole page is one "camera": we zoom in on the hero skull's FINAL
-  // position (so it starts big and centered) and pull back to identity. The
-  // wordmark is genuinely next to the skull the entire time, so it emerges
-  // from the skull's right side as the camera retreats.
+  // Unmount only: stop the post-intro animations and the bloom, and hand the
+  // visibility classes back. The release is deferred a tick so StrictMode's
+  // simulated remount (which re-runs this effect) can cancel it.
+  useEffect(() => {
+    window.clearTimeout(releaseTimerRef.current);
+    return () => {
+      for (const animation of postIntroRef.current) animation.cancel();
+      postIntroRef.current = [];
+      const bloomed = bloomRef.current !== null;
+      bloomRef.current?.cancel();
+      bloomRef.current = null;
+      releaseTimerRef.current = window.setTimeout(() => {
+        // Left before the intro reached its bloom (e.g. still on the font
+        // gate): let go of the veil now rather than leave it held flat until
+        // its own failsafe
+        if (!bloomed && document.documentElement.classList.contains(INTRO_PENDING_CLASS)) {
+          veilStore.bloom({ origin: viewportCentre, durationMs: 0 });
+        }
+        releaseIntroClasses();
+      }, 0);
+    };
+  }, []);
+
+  // Repeat visit (§6.4): no veil, no camera — the pills domino in place,
+  // compressed. t = 0 is this layout effect.
+  useLayoutEffect(() => {
+    if (introPhase !== "soft") return;
+    const stage = zoomStageRef.current;
+    const title = heroTitleRef.current;
+    const base = titleBaseRef.current;
+    const layer = pillLayerRef.current;
+    if (!title || !base || !layer) {
+      // Nothing to build: settle at rest, veil included
+      bloomRef.current = veilStore.bloom({ origin: viewportCentre, durationMs: 0 });
+      releaseIntroClasses();
+      setRole({ start: true });
+      return;
+    }
+
+    // Measure before anything moves. The pills need the real font, which a
+    // repeat visit nearly always has; without it the wordmark just fades up.
+    const fontSize = getComputedStyle(title).fontSize;
+    const pills = document.fonts.check(`400 ${fontSize} "Sixtyfour"`)
+      ? measureWordmarkPills(base)
+      : null;
+    const firstIndex = pills ? firstPillIndex(pills) : 0;
+    const first = pills?.[firstIndex];
+    const box = base.getBoundingClientRect();
+    // Everything ripples out of the first pill (or the wordmark's start)
+    const c = first
+      ? { x: box.left + pillAnchor(first).x, y: box.top + pillAnchor(first).y }
+      : { x: box.left, y: box.top + box.height / 2 };
+    const targets = measureRippleTargets();
+    const post: Animation[] = [];
+
+    bloomRef.current = veilStore.bloom({
+      origin: () => c,
+      durationMs: INTRO.SOFT_BLOOM_DURATION_MS,
+    });
+
+    if (pills && stage) {
+      const mounted = mountPills(layer, base, stage, pills);
+      const hold = holdHidden(base);
+      const grow = growPills(mounted, pills, firstIndex, SOFT_DOMINO);
+      post.push(hold, ...grow);
+      // The real text takes over once the last pill is grown
+      Promise.all(grow.map((animation) => animation.finished)).then(
+        () => postIntroRef.current.push(handBackText(layer, hold)),
+        () => {
+          /* cancelled on unmount */
+        },
+      );
+    } else {
+      post.push(
+        base.animate(
+          [
+            { opacity: 0, filter: "blur(6px)" },
+            { opacity: 1, filter: "blur(0px)" },
+          ],
+          { duration: SOFT_HERO_MARK_MS, easing: EASE.silk, fill: "backwards" },
+        ),
+      );
+    }
+    const delays = rippleOut(targets, c, SOFT_RIPPLE, post);
+    fadeInNavGlass(targets, delays, post);
+    popSkull(heroLogoRef.current, INTRO.SOFT_SKULL_POP_AT_MS, post);
+    popSparkle(sparkleOneRef.current, SOFT_SPARKLE1_AT_MS, post);
+    settleAnnotation(heroAnnotationRef.current, SOFT_ANNOTATION_AT_MS, post);
+    postIntroRef.current.push(...post);
+
+    // Same frame as the animations above: hand the page over
+    releaseIntroClasses();
+    const taglineDelay = taglineRef.current ? delays.get(taglineRef.current) : undefined;
+    setRole({ start: true, delayMs: taglineDelay });
+  }, [introPhase]);
+
+  // Drive the full intro with WAAPI. The whole page is one "camera": it starts
+  // zoomed in on the wordmark's first pill — at the scale where that pill is
+  // exactly as tall as the veil's dot, centred on it — so the dot hands off to
+  // the page in one invisible frame. The pill stretches out of the dot, the
+  // camera pulls back to identity, and the rest of the wordmark dominoes in.
   useEffect(() => {
     if (introPhase !== "zoom") return;
     const stage = zoomStageRef.current;
     const veil = introVeilRef.current;
+    const dot = introDotRef.current;
     const target = heroLogoRef.current;
     const title = heroTitleRef.current;
-    if (!stage || !veil || !target || !title) {
+    const base = titleBaseRef.current;
+    const layer = pillLayerRef.current;
+
+    // Nothing to choreograph: settle at rest straight away (the veil blooms
+    // at once rather than waiting out its own failsafe)
+    const skipToRest = () => {
+      bloomRef.current = veilStore.bloom({ origin: viewportCentre, durationMs: 0 });
+      releaseIntroClasses();
+      setRole({ start: true });
       setIntroPhase("done");
+    };
+
+    if (!stage || !veil || !dot || !target || !title || !base || !layer) {
+      skipToRest();
       return;
     }
 
@@ -336,11 +961,16 @@ export default function Home({ discordWidget, staticLearnPosts, staticProjects, 
     };
 
     let cancelled = false;
+    // Intro-only animations: done with once the camera lands
     const animations: Animation[] = [];
+    let removeSkipListeners = () => {};
+    // Swaps the grown pills for the real text (once); nothing to do until
+    // they are mounted
+    let handBack = () => {};
 
     const run = async () => {
-      // The bar geometry comes from the real font — wait for it (veil + skull
-      // cover this), but never block the intro on a slow font
+      // The pill geometry comes from the real font — wait for it (the veil
+      // and its dot cover this), but never block the intro on a slow font
       const fontSize = getComputedStyle(title).fontSize;
       try {
         await Promise.race([
@@ -350,36 +980,51 @@ export default function Home({ discordWidget, staticLearnPosts, staticProjects, 
       } catch {
         /* fall back to whatever is rendered */
       }
+      // The dot is the start frame: let it finish breathing in first
+      await Promise.all(
+        dot.getAnimations({ subtree: true }).map((animation) => animation.finished),
+      ).catch(() => {});
       if (cancelled) return;
 
       // Measure everything before any transform is applied
-      const rect = target.getBoundingClientRect();
-      if (rect.width === 0) {
-        setIntroPhase("done");
+      const titleRect = title.getBoundingClientRect();
+      // A page that isn't at the top (a reload or Back restoring the scroll
+      // position) settles at rest where it is: the camera frames the hero
+      const offScreen = titleRect.bottom < 0 || titleRect.top > window.innerHeight;
+      if (titleRect.width === 0 || window.scrollY > 0 || offScreen) {
         unlockScroll();
+        skipToRest();
         return;
       }
-      const bands = measureTitleBarBands(title, "nevulo") ?? [
-        // Fallback: a single full-height wipe
-        { top: -8, bottom: -8, radius: 8 },
-      ];
+      const pills = measureWordmarkPills(base);
+      if (!pills) {
+        // No pills to build (the font never arrived): play the in-place
+        // repeat-visit version instead, which fades the wordmark up
+        unlockScroll();
+        setIntroPhase("soft");
+        return;
+      }
+      const firstIndex = firstPillIndex(pills);
+      const first = pills[firstIndex] as Pill;
+      const box = base.getBoundingClientRect();
+      const stageRect = stage.getBoundingClientRect();
+      const dotRect = dot.getBoundingClientRect();
+      // The first pill's final centre, and the dot's (the camera's start)
+      const c = { x: box.left + pillAnchor(first).x, y: box.top + pillAnchor(first).y };
+      const d = centreOf(dotRect);
+      const rippleTargets = measureRippleTargets();
+      const mounted = mountPills(layer, base, stage, pills);
+      const runStart = performance.now();
 
-      // Mount the slice elements synchronously so we can animate them now
-      flushSync(() => setTitleSlices(bands));
-      if (cancelled) return;
+      // Zoom so the first pill's dot IS the veil's dot: as big, centred on it
+      const scale = Math.max(1, dotRect.height / first.h);
+      const tx = d.x - stageRect.left - scale * (c.x - stageRect.left);
+      const ty = d.y - stageRect.top - scale * (c.y - stageRect.top);
+      // …and frame the dot's gradient as the first pill's slice of the
+      // wordmark's (CSS approximates this from the font's metrics)
+      dot.style.setProperty("--intro-dot-grad-size", `100% ${(box.height * scale).toFixed(2)}px`);
+      dot.style.setProperty("--intro-dot-grad-position", `0 ${(-first.y * scale).toFixed(2)}px`);
 
-      // Zoom such that the skull starts centered at ~32vmin
-      const vmin = Math.min(window.innerWidth, window.innerHeight);
-      const startSize = Math.max(180, Math.min(vmin * 0.32, 300));
-      const scale = Math.max(1.6, startSize / rect.width);
-      const logoCx = rect.left + rect.width / 2;
-      const logoCy = rect.top + rect.height / 2;
-      const tx = window.innerWidth / 2 - scale * logoCx;
-      const ty = window.innerHeight / 2 - scale * logoCy;
-
-      // The veil (with its own centered skull, visible from first paint) fades
-      // to hand off to the page skull in the identical spot, holds a beat,
-      // then the camera pulls back
       const stageAnimation = stage.animate(
         [
           { transform: `translate3d(${tx}px, ${ty}px, 0) scale(${scale})` },
@@ -394,54 +1039,157 @@ export default function Home({ discordWidget, staticLearnPosts, staticProjects, 
       );
       animations.push(stageAnimation);
 
+      // The plate clears straight away: under it the camera already frames
+      // the first pill as a dot, everything else is held hidden and the
+      // backdrop is held flat, so nothing changes. The halo lets go meanwhile
+      // (it rides above the page, so it must be gone before the handoff).
+      // The veil's dot stays above both at full opacity and is then cut in
+      // one frame: the page pill behind it is the same colour, size and
+      // place, so the swap is invisible.
       animations.push(
         veil.animate([{ opacity: 1 }, { opacity: 0 }], {
-          duration: 300,
-          delay: 350,
-          easing: "ease-out",
+          duration: PLATE_CLEAR_MS,
+          easing: "linear",
+          fill: "both",
+        }),
+        dot.animate([{ opacity: 1 }, { opacity: 0 }], {
+          duration: 1,
+          delay: DOT_HANDOFF_AT_MS,
           fill: "both",
         }),
       );
-
-      // Each bar row of the wordmark grows rightward while the camera pulls
-      // back, all rows fully grown by BARS_COMPLETE_AT of the zoom
-      const sliceEls = sliceRefs.current.filter((el): el is HTMLSpanElement => Boolean(el));
-      const barWindow = INTRO_ZOOM_DURATION_MS * BARS_COMPLETE_AT;
-      const growDuration = Math.max(180, barWindow * BAR_GROW_PORTION);
-      const stagger =
-        sliceEls.length > 1 ? (barWindow - growDuration) / (sliceEls.length - 1) : 0;
-      sliceEls.forEach((el, i) => {
-        const band = bands[i];
-        if (!band) return;
+      const halo = introHaloRef.current;
+      if (halo) {
         animations.push(
-          el.animate(
+          halo.animate([{ opacity: 1 }, { opacity: 0 }], {
+            duration: DOT_HANDOFF_AT_MS,
+            easing: "ease-out",
+            fill: "both",
+          }),
+        );
+      }
+
+      // The train frame washes in from nothing halfway through the pull-back,
+      // so the hero arrives on an empty backdrop and gains its texture as the
+      // camera settles. `fill: backwards` (not `both`) holds it hidden through
+      // the delay but hands opacity back to CSS on finish, leaving the
+      // scroll-away fade tied to $visible intact.
+      const heroFrame = heroFrameRef.current;
+      if (heroFrame) {
+        animations.push(
+          heroFrame.animate([{ opacity: 0 }, { opacity: HERO_FRAME_OPACITY }], {
+            duration: INTRO_ZOOM_DURATION_MS * (1 - HERO_FRAME_FADE_AT) * 0.85,
+            delay: INTRO_ZOOM_DELAY_MS + INTRO_ZOOM_DURATION_MS * HERO_FRAME_FADE_AT,
+            easing: "ease-out",
+            fill: "backwards",
+          }),
+        );
+      }
+
+      // The wordmark: the real text is held hidden while its pills grow — the
+      // first out of the dot, the rest in the domino — and takes over again
+      // once the last one is grown
+      const hold = holdHidden(base);
+      const grow = growPills(mounted, pills, firstIndex, FULL_DOMINO);
+      animations.push(hold, ...grow);
+      handBack = () => {
+        handBack = () => {};
+        animations.push(handBackText(layer, hold));
+      };
+      Promise.all(grow.map((animation) => animation.finished)).then(
+        () => handBack(),
+        () => {
+          /* cancelled: the cleanup hands back */
+        },
+      );
+
+      // ---- Post-intro: everything that settles after the wordmark --------
+      // Created in this one synchronous block, together with the class
+      // removal below (StaticAnnotation's arrow reads them right after).
+      const post: Animation[] = [];
+      const delays = rippleOut(rippleTargets, c, FULL_RIPPLE, post);
+      fadeInNavGlass(rippleTargets, delays, post);
+
+      // Wordmark glint, once every pill has landed
+      const glint = playGlint(titleInkRef.current, INTRO.GLINT_AT_MS);
+      if (glint) post.push(glint);
+      lastGlintRef.current = runStart + INTRO.GLINT_AT_MS;
+
+      // The skull pops up as the last pills land
+      popSkull(target, INTRO.SKULL_POP_AT_MS, post);
+
+      popSparkle(sparkleOneRef.current, INTRO.SPARKLE1_AT_MS, post);
+
+      // S2: a one-shot honey glint at the skull's bottom-left (rests hidden)
+      const sparkleTwo = sparkleTwoRef.current;
+      if (sparkleTwo) {
+        post.push(
+          sparkleTwo.animate(
             [
-              {
-                clipPath: `inset(${band.top}px 100% ${band.bottom}px 0px round ${band.radius}px)`,
-              },
-              {
-                clipPath: `inset(${band.top}px 0% ${band.bottom}px 0px round ${band.radius}px)`,
-              },
+              { opacity: 1, transform: "scale(0) rotate(0deg)", easing: EASE.petal },
+              { opacity: 1, transform: "scale(1) rotate(22deg)", offset: 0.45, easing: EASE.silk },
+              { opacity: 1, transform: "scale(0) rotate(45deg)" },
             ],
-            {
-              duration: growDuration,
-              delay: INTRO_ZOOM_DELAY_MS + i * stagger,
-              easing: INTRO_EASE,
-              fill: "both",
-            },
+            { duration: SPARKLE2_MS, delay: INTRO.SPARKLE2_AT_MS },
           ),
         );
-      });
+      }
 
-      await Promise.allSettled(animations.map((a) => a.finished));
+      settleAnnotation(heroAnnotationRef.current, INTRO.ANNOTATION_AT_MS, post);
+      postIntroRef.current.push(...post);
+
+      // The lava blooms out of the moving first pill: the stage maps its
+      // final centre to (1 − p)·dot + p·final, p = eased progress
+      const bloom = veilStore.bloom({
+        delayMs: INTRO.BLOOM_START_MS,
+        durationMs: INTRO.BLOOM_DURATION_MS,
+        origin: () => {
+          const p = stageAnimation.effect?.getComputedTiming().progress ?? 1;
+          return { x: lerp(d.x, c.x, p), y: lerp(d.y, c.y, p) };
+        },
+      });
+      bloomRef.current = bloom;
+
+      // Hand the page over in the same frame (spec §6.1)
+      releaseIntroClasses();
+      const taglineDelay = taglineRef.current ? (delays.get(taglineRef.current) ?? 0) : 0;
+      setRole({ start: true, delayMs: taglineDelay });
+
+      // Skip: the first pointer or key press plays the rest at 4× speed
+      const skip = () => {
+        removeSkipListeners();
+        for (const animation of [...animations, ...post]) {
+          animation.playbackRate = INTRO.SKIP_PLAYBACK_RATE;
+        }
+        bloom.setPlaybackRate(INTRO.SKIP_PLAYBACK_RATE);
+        const elapsed = performance.now() - runStart;
+        setRole({
+          start: true,
+          delayMs: Math.max(0, (taglineDelay - elapsed) / INTRO.SKIP_PLAYBACK_RATE),
+        });
+      };
+      window.addEventListener("pointerdown", skip, { capture: true });
+      window.addEventListener("keydown", skip, { capture: true });
+      removeSkipListeners = () => {
+        window.removeEventListener("pointerdown", skip, { capture: true });
+        window.removeEventListener("keydown", skip, { capture: true });
+      };
+
+      // Done when the camera lands (~1800ms), not when every animation has
+      try {
+        await stageAnimation.finished;
+      } catch {
+        return; // cancelled
+      }
       if (cancelled) return;
+      removeSkipListeners();
+      handBack();
       setIntroPhase("done");
-      setTitleSlices(null);
       unlockScroll();
       // Release the stage's compositor layer — it ends at identity so the
-      // cancel is invisible. The veil/slice animations are deliberately NOT
-      // cancelled: they hold their end states until React unmounts them;
-      // cancelling now would flash their natural states for one frame.
+      // cancel is invisible. The veil animations are deliberately NOT
+      // cancelled here: they hold their end states until React unmounts the
+      // overlay; cancelling now would flash it back for one frame.
       stageAnimation.cancel();
     };
     run();
@@ -449,47 +1197,59 @@ export default function Home({ discordWidget, staticLearnPosts, staticProjects, 
     return () => {
       cancelled = true;
       unlockScroll();
+      removeSkipListeners();
+      handBack();
       for (const animation of animations) {
         animation.cancel();
       }
     };
   }, [introPhase]);
 
-  // Close mobile menu when clicking outside
-  useEffect(() => {
-    const handleClickOutside = (e: MouseEvent) => {
-      if (mobileMenuRef.current && !mobileMenuRef.current.contains(e.target as Node)) {
-        setMobileMenuOpen(false);
-      }
-    };
-    if (mobileMenuOpen) {
-      document.addEventListener("mousedown", handleClickOutside);
-    }
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, [mobileMenuOpen]);
-
   // Dock a small skull into the navbar once the hero skull scrolls off screen
   useEffect(() => {
     const el = heroLogoRef.current;
     if (!el || typeof IntersectionObserver === "undefined") return;
+    // Where the hero recedes (Hero's scroll timeline: supported, and motion
+    // allowed) it sinks a little as it leaves, so the line sits lower to dock
+    // at the same scroll position (~340px at 1440×900) as where it stays put
+    const recedes =
+      typeof CSS !== "undefined" &&
+      CSS.supports("animation-timeline: scroll()") &&
+      !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const observer = new IntersectionObserver(
       (entries) => {
         const entry = entries[entries.length - 1];
         setHeroSkullVisible(entry?.isIntersecting ?? true);
       },
-      { rootMargin: "-64px 0px 0px 0px", threshold: 0 },
+      { rootMargin: recedes ? "-80px 0px 0px 0px" : "-64px 0px 0px 0px", threshold: 0 },
     );
     observer.observe(el);
     return () => observer.disconnect();
   }, []);
 
+  // Desktop: hovering the wordmark replays its glint, at most every 4s
+  const settled = introPhase === "done" || introPhase === "soft";
+  const replayGlint = useCallback(() => {
+    if (!settled || prefersReducedMotion()) return;
+    if (!window.matchMedia("(hover: hover)").matches) return;
+    const now = performance.now();
+    if (now - lastGlintRef.current < GLINT_REPLAY_GAP_MS) return;
+    lastGlintRef.current = now;
+    playGlint(titleInkRef.current, 0);
+  }, [settled]);
+
   // Use static data from ISR (no Convex subscription for anonymous visitors)
   const allLearnPosts = staticLearnPosts;
   const learnPosts = allLearnPosts?.filter((p: any) => p.contentType !== "news");
 
-  // Get first 5 posts for homepage learn section (excluding shorts)
-  const latestLearnPosts = learnPosts?.filter((p) => !p.labels?.includes("short"))?.slice(0, 5) ?? [];
-
+  // First 5 posts for the homepage explore peek (no shorts). Anything marked
+  // "featured" leads, so the big card anchors the grid and the rest fill in
+  // around it
+  const peekPosts = learnPosts?.filter((p) => !p.labels?.includes("short"))?.slice(0, 5) ?? [];
+  const latestLearnPosts = [
+    ...peekPosts.filter((p) => p.bentoSize === "featured"),
+    ...peekPosts.filter((p) => p.bentoSize !== "featured"),
+  ];
 
   // Use static data from ISR
   const projects = staticProjects;
@@ -497,7 +1257,8 @@ export default function Home({ discordWidget, staticLearnPosts, staticProjects, 
     p.slug === "unloan" || p.slug === "flux" || p.slug === "compass"
   ) ?? [];
 
-  const featuredSoftware = staticFeaturedSoftware;
+  // Compact projects grid under "work" — the full software/games gallery preview
+  const compactProjects = staticAllSoftware;
 
   return (
     <>
@@ -505,871 +1266,100 @@ export default function Home({ discordWidget, staticLearnPosts, staticProjects, 
       <SignedIn>
         <AuthenticatedHome
           discordWidget={discordWidget}
-          allWidgetPosts={allLearnPosts}
-          featuredContent={staticFeaturedContent}
-          featuredGames={staticFeaturedGames}
+          allWidgetPosts={allLearnPosts ?? undefined}
+          featuredContent={staticFeaturedContent ?? undefined}
+          featuredGames={staticFeaturedGames ?? undefined}
         />
       </SignedIn>
 
       {/* Non-authenticated users see the marketing homepage */}
       <SignedOut>
-          <>
-            <TopNavBar $hidden={introPhase === "zoom"} $scrolled={!heroSkullVisible}>
-            {/* Mobile hamburger menu */}
-            <MobileMenuWrapper ref={mobileMenuRef}>
-              <HamburgerButton
-                onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-                aria-label="Toggle menu"
-              >
-                {mobileMenuOpen ? <X size={20} /> : <Menu size={20} />}
-              </HamburgerButton>
-              {mobileMenuOpen && (
-                <MobileMenu>
-                  <MobileNavLink href={ROUTES.INFO} onClick={() => setMobileMenuOpen(false)}>
-                    Info
-                  </MobileNavLink>
-                  <MobileNavLink href={ROUTES.BLOG.ROOT} onClick={() => setMobileMenuOpen(false)}>
-                    Explore
-                  </MobileNavLink>
-                  <MobileNavLink
-                    href={ROUTES.WORK.ROOT}
-                    onClick={() => setMobileMenuOpen(false)}
-                  >
-                    Work
-                  </MobileNavLink>
-                  <MobileNavLink href={ROUTES.PROJECTS} onClick={() => setMobileMenuOpen(false)}>
-                    Projects
-                  </MobileNavLink>
-                  <MobileNavLink href="/support" onClick={() => setMobileMenuOpen(false)}>
-                    Donate
-                  </MobileNavLink>
-                  <SignedIn>
-                    <MobileMenuSeparator />
-                    <MobileBadgesSection>
-                      <SupporterBadges direction="column" showLabels size="small" />
-                    </MobileBadgesSection>
-                  </SignedIn>
-                </MobileMenu>
-              )}
-            </MobileMenuWrapper>
+        <HomeVeil />
+        <SiteNav
+          variant="home"
+          heroMarkVisible={heroSkullVisible}
+          introRunning={introPhase === "zoom"}
+          rippleTargets
+        />
 
-            {/* Desktop nav — left-aligned to the hero column; skull docks in on scroll */}
-            <NavInner>
-              <NavSkullSlot $visible={!heroSkullVisible} aria-hidden={heroSkullVisible}>
-                <Image src={NevuloLogoSrc} alt="" width={26} height={26} />
-              </NavSkullSlot>
-              <DesktopNavLinks onMouseLeave={() => setHoveredNav(null)}>
-                {hoveredNav === null && (
-                  <NavGlass
-                    layoutId="nav-glass"
-                    transition={NAV_GLASS_TRANSITION}
-                    style={{ borderRadius: 999 }}
-                  />
-                )}
-                {NAV_ITEMS.map((item) => (
-                  <Magnetize key={item.label} move={false}>
-                    <NavItem onMouseEnter={() => setHoveredNav(item.label)}>
-                      {hoveredNav === item.label && (
-                        <NavGlass
-                          layoutId="nav-glass"
-                          transition={NAV_GLASS_TRANSITION}
-                          style={{ borderRadius: 999 }}
-                        />
-                      )}
-                      <NavLink href={item.href}>{item.label}</NavLink>
-                    </NavItem>
-                  </Magnetize>
-                ))}
-              </DesktopNavLinks>
-            </NavInner>
+        <HeroFrame ref={heroFrameRef} aria-hidden="true" $visible={heroSkullVisible} />
 
-            {/* Auth container - always visible */}
-            <AuthContainer>
-              <SignedOut>
-                <SignInButton mode="modal">
-                  <LoginButton>login</LoginButton>
-                </SignInButton>
-              </SignedOut>
-              <SignedIn>
-                <DesktopOnly>
-                  <SupporterBadges size="small" expandOnHover />
-                </DesktopOnly>
-                <UserButton
-                  afterSignOutUrl="/"
-                  appearance={{
-                    elements: {
-                      avatarBox: {
-                        width: "28px",
-                        height: "28px",
-                      },
-                    },
-                  }}
-                >
-                  <UserButton.MenuItems>
-                    <UserButton.Link
-                      href="/account"
-                      label="My Account"
-                      labelIcon={<AccountIcon />}
-                    />
-                  </UserButton.MenuItems>
-                </UserButton>
-              </SignedIn>
-            </AuthContainer>
-          </TopNavBar>
-
-          <BackgroundImage aria-hidden="true" />
-          <HeroImageFrame aria-hidden="true" $visible={heroSkullVisible} />
-          <GrainOverlay />
-          <MouseGlow />
-
-          <ZoomStage ref={zoomStageRef}>
-          {/* Hero Section */}
-          <Section>
-            <SectionContent>
-              <HeroContainer>
-                {/* IndieWeb h-card microformat for identity verification */}
-                <div className="h-card" style={{ position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0,0,0,0)", whiteSpace: "nowrap" }}>
-                  <a className="u-url" rel="me" href="https://nev.so">Blake</a>
-                  <a rel="me" href="https://lounge.nev.so/@nevulo">Mastodon</a>
-                  <a rel="me" href="https://github.com/Nevvulo">GitHub</a>
-                </div>
-
-                <HeaderContainer>
-                  <TitleRow>
-                    {/* No entrance animation here — the intro camera zoom IS the
-                        entrance, and the skull must be visible under the veil */}
-                    <div
-                      style={{ display: "flex", alignItems: "flex-start", gap: "12px", width: "100%" }}
-                    >
-                      <LogoWrapper
-                        ref={heroLogoRef}
-                        style={{ opacity: heroSkullVisible ? 1 : 0 }}
-                      >
-                        <Image
-                          src={NevuloLogoSrc}
-                          alt="Nevulo Logo"
-                          width={104}
-                          height={104}
-                          priority
-                        />
-                      </LogoWrapper>
-                      <TitleColumn>
-                        <NevuloTitle ref={heroTitleRef}>
-                          {/* Real text — hidden only while the bar slices animate */}
-                          <TitleBase style={{ opacity: introPhase === "zoom" ? 0 : 1 }}>
-                            nevulo
-                          </TitleBase>
-                          {introPhase === "zoom" &&
-                            titleSlices?.map((band, i) => (
-                              <TitleSlice
-                                // biome-ignore lint/suspicious/noArrayIndexKey: slices are positional bar rows
-                                key={i}
-                                ref={(el) => {
-                                  sliceRefs.current[i] = el;
-                                }}
-                                aria-hidden="true"
-                                style={{
-                                  clipPath: `inset(${band.top}px 100% ${band.bottom}px 0px round ${band.radius}px)`,
-                                }}
-                              >
-                                nevulo
-                              </TitleSlice>
-                            ))}
-                        </NevuloTitle>
-                        <HeroSubRow
-                          style={subIndent !== null ? { paddingLeft: subIndent } : undefined}
-                        >
-                          {/* Socials fade in after the intro, then the tagline
-                              blurs in from nothing and starts rotating */}
-                          <RotatingRole start={introPhase === "done"} />
-                          <HeroReveal
-                            data-hero-reveal
-                            $visible={introPhase === "done"}
-                            $delay={150}
-                          >
-                            <HeroSocials>
-                              <SocialLinks direction="row" magnetize />
-                            </HeroSocials>
-                          </HeroReveal>
-                        </HeroSubRow>
-                      </TitleColumn>
-                    </div>
-                  </TitleRow>
-                </HeaderContainer>
-              </HeroContainer>
-            </SectionContent>
-          </Section>
-
-          {/* Learn Section */}
-          <Section>
-            <LearnSectionContent>
-              <LearnSectionHeader>
-                <LearnTitle>explore</LearnTitle>
-                <ViewAllLink href="/learn">View all →</ViewAllLink>
-              </LearnSectionHeader>
-
-              {latestLearnPosts.length > 0 ? (
-                <BentoGrid posts={latestLearnPosts as BentoCardProps[]} />
-              ) : (
-                <SkeletonBentoGrid>
-                  <SkeletonBentoCard $cols={3} $rows={2} />
-                  <SkeletonBentoCard $cols={2} $rows={2} />
-                  <SkeletonBentoCard $cols={2} $rows={1} />
-                  <SkeletonBentoCard $cols={2} $rows={1} />
-                  <SkeletonBentoCard $cols={1} $rows={1} />
-                </SkeletonBentoGrid>
-              )}
-            </LearnSectionContent>
-          </Section>
-
-          {/* Software & Games Section */}
-          <Section>
-            <SoftwareSectionContent>
-              <SectionHeader>
-                <SectionTitle>
-                  <SectionTitleSecondary>projects</SectionTitleSecondary>
-                </SectionTitle>
-              </SectionHeader>
-
-              <SoftwareGrid>
-                {!featuredSoftware ? (
-                  // Loading skeleton
-                  <>
-                    <SoftwareCardSkeleton $size="featured" />
-                    <SoftwareCardSkeleton $size="medium" />
-                    <SoftwareCardSkeleton $size="medium" />
-                    <SoftwareCardSkeleton $size="small" />
-                    <SoftwareCardSkeleton $size="small" />
-                  </>
-                ) : (
-                  featuredSoftware.map((sw) => {
-                    const accent = sw.accentColor ?? "#6366f1";
-                    // Only order exactly 0 should be hero (strict check)
-                    const isHero = typeof sw.order === "number" && sw.order === 0;
-                    const size = isHero ? "hero" : (sw.displaySize ?? "medium");
-                    const isComingSoon = sw.status === "coming-soon";
-                    const isGame = sw.type === "game";
-                    const hasBanner = !!sw.bannerUrl;
-
-                    // Determine href based on openExternally flag
-                    const getHref = () => {
-                      if (sw.openExternally) {
-                        if (isGame && sw.links?.roblox) return sw.links.roblox;
-                        if (sw.links?.website) return sw.links.website;
-                        if (sw.links?.github) return sw.links.github;
-                      }
-                      return isComingSoon ? undefined : `/projects/${sw.slug}`;
-                    };
-                    const href = getHref();
-                    const isExternal = href?.startsWith("http");
-                    const statusMap: Record<string, "active" | "beta" | "soon"> = {
-                      "active": "active",
-                      "beta": "beta",
-                      "coming-soon": "soon",
-                    };
-                    const statusLabel: Record<string, string> = {
-                      "active": "Active",
-                      "beta": "WIP",
-                      "coming-soon": "Idea",
-                    };
-
-                    // Hero cards use different content wrapper with banner as full background
-                    const ContentWrapper = isHero ? SoftwareHeroContent : (hasBanner ? SoftwareCardContentWithBanner : SoftwareCardContent);
-
-                    return (
-                      <Magnetize key={sw.id} shimmer disabled={isComingSoon}>
-                      <SoftwareCard
-                        $size={size}
-                        $accent={accent}
-                        $comingSoon={isComingSoon}
-                        $hasBanner={hasBanner}
-                        $isHero={isHero}
-                        $heroBanner={isHero ? sw.bannerUrl : undefined}
-                        href={isComingSoon ? undefined : href}
-                        target={isExternal ? "_blank" : undefined}
-                      >
-                        <SoftwareCardGlow $color={accent} />
-                        {hasBanner && !isHero && <SoftwareCardBanner $src={sw.bannerUrl!} />}
-                        <ContentWrapper>
-                          {!hasBanner && !isHero && sw.logoUrl && (
-                            <SoftwareIcon $color={accent}>
-                              <img src={sw.logoUrl} alt={sw.name} style={{ width: "100%", height: "100%", objectFit: "cover", borderRadius: 10 }} />
-                            </SoftwareIcon>
-                          )}
-                          {((sw.status !== "archived" && statusMap[sw.status] !== "active") ||
-                            (sw.platforms && sw.platforms.length > 0)) && (
-                            <SoftwareBadgeRow>
-                              {sw.status !== "archived" && statusMap[sw.status] !== "active" && (
-                                <SoftwareStatus $status={statusMap[sw.status] ?? "active"}>
-                                  {statusLabel[sw.status] ?? sw.status}
-                                </SoftwareStatus>
-                              )}
-                              {sw.platforms?.map((platform) => (
-                                <SoftwarePlatformBadge key={platform}>{platform}</SoftwarePlatformBadge>
-                              ))}
-                            </SoftwareBadgeRow>
-                          )}
-                          {isHero ? (
-                            <>
-                              <SoftwareHeroTitleRow>
-                                {sw.logoUrl && (
-                                  <SoftwareHeroIcon>
-                                    <img src={sw.logoUrl} alt={sw.name} style={{ width: "100%", height: "100%", objectFit: "cover", borderRadius: 10 }} />
-                                  </SoftwareHeroIcon>
-                                )}
-                                <SoftwareHeroTitle>{sw.name}</SoftwareHeroTitle>
-                                <SoftwareBadge $color={accent}>{sw.type.toUpperCase()}</SoftwareBadge>
-                              </SoftwareHeroTitleRow>
-                              <SoftwareHeroDesc>{sw.shortDescription}</SoftwareHeroDesc>
-                            </>
-                          ) : (
-                            <>
-                              <SoftwareTitleRow>
-                                <SoftwareTitle>{sw.name}</SoftwareTitle>
-                                <SoftwareBadge $color={accent}>{sw.type.toUpperCase()}</SoftwareBadge>
-                              </SoftwareTitleRow>
-                              <SoftwareDesc>{sw.shortDescription}</SoftwareDesc>
-                            </>
-                          )}
-                          {sw.stats && (sw.stats.players || sw.stats.downloads || sw.stats.stars) && (
-                            <SoftwareStats>
-                              {sw.stats.players != null && (
-                                <SoftwareStat>
-                                  <span>{sw.stats.players.toLocaleString()}</span>
-                                  <label>Players</label>
-                                </SoftwareStat>
-                              )}
-                              {sw.stats.downloads != null && (
-                                <SoftwareStat>
-                                  <span>{sw.stats.downloads.toLocaleString()}</span>
-                                  <label>Downloads</label>
-                                </SoftwareStat>
-                              )}
-                              {sw.stats.stars != null && (
-                                <SoftwareStat>
-                                  <span>{sw.stats.stars.toLocaleString()}</span>
-                                  <label>Stars</label>
-                                </SoftwareStat>
-                              )}
-                            </SoftwareStats>
-                          )}
-                        </ContentWrapper>
-                        <SoftwareCardScanlines />
-                      </SoftwareCard>
-                      </Magnetize>
-                    );
-                  })
-                )}
-              </SoftwareGrid>
-            </SoftwareSectionContent>
-          </Section>
-
-          {/* Work History Section */}
-          <Section>
-            <WorkSectionContent>
-              <SectionHeader>
-                <SectionTitle>
-                  <SectionTitleSecondary>work</SectionTitleSecondary>
-                </SectionTitle>
-                <ViewAllLink href={ROUTES.WORK.ROOT}>View full timeline →</ViewAllLink>
-              </SectionHeader>
-
-              <WorkGrid>
-                {featuredProjects.length === 0 ? (
-                  // Loading placeholders in the same formation as the loaded state
-                  <>
-                    <WorkCardSkeleton $featured />
-                    <WorkSideCards>
-                      <WorkCardSkeleton />
-                      <WorkCardSkeleton $small />
-                    </WorkSideCards>
-                  </>
-                ) : (
-                  <>
-                    {/* Featured Current Work - Unloan */}
-                    {featuredProjects[0] && (
-                      <Magnetize shimmer>
-                        <FeaturedProjectCard
-                          project={featuredProjects[0]}
-                          href={`/work?expand=${featuredProjects[0].slug}`}
-                        />
-                      </Magnetize>
-                    )}
-
-                    {/* Side Cards - Flux then Compass */}
-                    <WorkSideCards>
-                      {/* Flux */}
-                      {featuredProjects.find(p => p.slug === "flux") && (
-                        <Magnetize shimmer>
-                          <FeaturedProjectCard
-                            project={featuredProjects.find(p => p.slug === "flux")!}
-                            href="/work?expand=flux"
-                            isSmaller
-                          />
-                        </Magnetize>
-                      )}
-                      {/* Compass - smallest */}
-                      {featuredProjects.find(p => p.slug === "compass") && (
-                        <Magnetize shimmer>
-                          <FeaturedProjectCard
-                            project={featuredProjects.find(p => p.slug === "compass")!}
-                            href="/work?expand=compass"
-                            isSmallest
-                          />
-                        </Magnetize>
-                      )}
-                    </WorkSideCards>
-                  </>
-                )}
-              </WorkGrid>
-            </WorkSectionContent>
-          </Section>
-
-          {/* Consultancy Section */}
-          <Section>
-            <ConsultancySectionContent>
-              <ConsultancyGrid>
-                <ConsultancyPitch>
-                  <ConsultancyHook>
-                    Are you interested in working together? Got an idea you'd like to see flourish
-                    in the real world?
-                  </ConsultancyHook>
-                  <ConsultancyText>
-                    I'm a freelancer/contractor with open availability, and we can work to bring
-                    your idea to life!
-                  </ConsultancyText>
-                  <ConsultancyText>
-                    Send through your idea or wireframes. I can give you a quote within a few
-                    days, and I can turn it into a functional website or app.
-                  </ConsultancyText>
-                  <ConsultancyTerms href="/consultancy">
-                    Terms and conditions apply.
-                  </ConsultancyTerms>
-                </ConsultancyPitch>
-
-                {/* Functional surface — shimmer + latch highlight only, no movement */}
-                <Magnetize shimmer move={false}>
-                  <ConsultancyForm />
-                </Magnetize>
-              </ConsultancyGrid>
-            </ConsultancySectionContent>
-          </Section>
-
-          {/* Support Section */}
-          <Section>
-            <SupportSectionContent>
-              <SupportHeader>
-                <SupportTitle>
-                  <span>support</span>
-                  <SupportNevuloGroup>
-                    <SupportLogo src={NevuloLogoSrc.src ?? NevuloLogoSrc} alt="Nevulo Logo" />
-                    nevulo
-                  </SupportNevuloGroup>
-                </SupportTitle>
-                <SupportSubtitle>
-                  Get exclusive perks, early access, and help support my work
-                </SupportSubtitle>
-              </SupportHeader>
-
-              <SupportTiers>
-                <Magnetize shimmer>
-                <SupportTierCard href="/support" $featured>
-                  <SupporterBadge type={BadgeType.SUPER_LEGEND} size="medium" showLabel />
-                  <TierPrice>
-                    $5<span>/mo</span>
-                  </TierPrice>
-                  <TierPerks>
-                    <TierPerk>Exclusive Discord role & channels</TierPerk>
-                    <TierPerk>Vault access - downloads & resources</TierPerk>
-                    <TierPerk>Early access to games & content</TierPerk>
-                    <TierPerk>Special badge on your profile</TierPerk>
-                  </TierPerks>
-                  <TierCTA>Learn More →</TierCTA>
-                </SupportTierCard>
-                </Magnetize>
-              </SupportTiers>
-            </SupportSectionContent>
-          </Section>
+        <StarScope>
+          <StarField />
+          <ZoomStage
+            ref={zoomStageRef}
+            data-zoom-stage=""
+            data-camera={introPhase === "zoom" ? "" : undefined}>
+            <Hero
+              refs={heroRefs}
+              restingGlow={settled}
+              docked={!heroSkullVisible}
+              subIndent={subIndent}
+              role={role}
+              onTitlePointerEnter={replayGlint}
+            />
+            <Explore posts={latestLearnPosts as BentoCardProps[]} />
+            <Work featuredProjects={featuredProjects} compactProjects={compactProjects} />
+            <Consultancy />
+            <Support />
+            <HomeColophon />
           </ZoomStage>
+        </StarScope>
 
-          {/* Intro veil: shows the skull from the very first paint, then fades
-              to hand off to the identically-positioned page skull beneath */}
-          {introPhase !== "done" && (
-            <IntroOverlay data-intro-overlay aria-hidden="true">
-              <IntroVeil ref={introVeilRef}>
-                <IntroSkull>
-                  <Image src={NevuloLogoSrc} alt="" width={280} height={280} priority />
-                </IntroSkull>
-              </IntroVeil>
-            </IntroOverlay>
-          )}
-          <noscript>
-            <style>{`[data-intro-overlay]{display:none!important}[data-hero-reveal]{opacity:1!important;transform:none!important}`}</style>
-          </noscript>
-        </>
+        {/* Intro veil: shows the dot from the very first paint, then clears
+            to hand off to the identically-framed first pill beneath it */}
+        {(introPhase === "idle" || introPhase === "zoom") && (
+          <IntroOverlay
+            data-intro-overlay=""
+            data-live={introPhase === "zoom" ? "" : undefined}
+            aria-hidden="true"
+          >
+            {/* Plate, halo and dot are siblings, not nested: the plate clears
+                while the dot stays at full opacity above it until its
+                one-frame handoff to the page's first pill */}
+            <IntroVeil ref={introVeilRef} />
+            <IntroHalo ref={introHaloRef} />
+            <IntroDot ref={introDotRef} />
+          </IntroOverlay>
+        )}
+        <noscript>
+          <style>{"[data-intro-overlay]{display:none!important}"}</style>
+        </noscript>
       </SignedOut>
     </>
   );
 }
 
-// Simple account icon for UserButton menu
-const AccountIcon = () => (
-  <svg
-    width="14"
-    height="14"
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="2"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-  >
-    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
-    <circle cx="12" cy="7" r="4" />
-  </svg>
-);
-
-const TopNavBar = styled.nav<{ $hidden?: boolean; $scrolled?: boolean }>`
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 48px;
-  padding: 12px 1rem;
-  padding-top: calc(12px + env(safe-area-inset-top, 0px));
-  background: transparent;
-  z-index: 999;
-  opacity: ${(props) => (props.$hidden ? 0 : 1)};
-  /* Hide instantly (must never linger over the intro), fade in on reveal */
-  transition: ${(props) => (props.$hidden ? "none" : "opacity 0.6s ease 0.2s")};
-
-  /* Soft scrim so scrolled content doesn't collide with the links — only
-     visible once the page is scrolled (opacity toggle keeps it compositor-only) */
-  &::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    height: 140%;
-    background: ${(props) =>
-      props.theme.background === "#fff"
-        ? "linear-gradient(to bottom, rgba(255, 255, 255, 0.92) 0%, rgba(255, 255, 255, 0.55) 60%, transparent 100%)"
-        : "linear-gradient(to bottom, rgba(16, 13, 27, 0.92) 0%, rgba(16, 13, 27, 0.55) 60%, transparent 100%)"};
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
-    mask-image: linear-gradient(to bottom, black 0%, black 60%, transparent 100%);
-    -webkit-mask-image: linear-gradient(to bottom, black 0%, black 60%, transparent 100%);
-    opacity: ${(props) => (props.$scrolled ? 1 : 0)};
-    transition: opacity 0.4s ease;
-    pointer-events: none;
-    z-index: -1;
-  }
-`;
-
-/** Aligns the navbar contents with the hero's 900px column, links flush left */
-const NavInner = styled.div`
-  width: 100%;
-  max-width: 900px;
-  margin: 0 auto;
-  display: flex;
-  align-items: center;
-  justify-content: flex-start;
-`;
-
-/** Docked navbar skull — appears when the hero skull scrolls out of view */
-const NavSkullSlot = styled.div<{ $visible: boolean }>`
-  display: flex;
-  align-items: center;
-  overflow: hidden;
-  max-width: ${(props) => (props.$visible ? "38px" : "0px")};
-  opacity: ${(props) => (props.$visible ? 1 : 0)};
-  transform: ${(props) => (props.$visible ? "translateY(0) scale(1)" : "translateY(8px) scale(0.6)")};
-  transition:
-    max-width 0.3s cubic-bezier(0.16, 1, 0.3, 1),
-    opacity 0.3s cubic-bezier(0.16, 1, 0.3, 1),
-    transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-  filter: ${(props) => (props.theme.background === "#fff" ? "invert(1)" : "none")};
-
-  img {
-    margin-right: 12px;
-    flex-shrink: 0;
-  }
-
-  @media (max-width: 650px) {
-    display: none;
-  }
-`;
-
-const DesktopNavLinks = styled.div`
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  padding: 4px;
-
-  @media (max-width: 650px) {
-    display: none;
-  }
-`;
-
-const NavItem = styled.div`
-  position: relative;
-  display: flex;
-`;
-
 /**
- * The shared liquid-glass pill. Lives behind every link when idle, morphs to
- * the hovered link via framer-motion layout projection (transform-only FLIP).
+ * The hero's photo frame: an inset, rounded window of the train photo at a
+ * whisper of opacity. Absolute (not fixed) so it scrolls away with the hero it
+ * frames, and it fades out with the same signal that docks the skull into the
+ * navbar.
  */
-const NavGlass = styled(m.span)`
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  background: ${(props) =>
-    props.theme.background === "#fff" ? "rgba(20, 18, 31, 0.05)" : "rgba(255, 255, 255, 0.06)"};
-  border: 1px solid
-    ${(props) =>
-      props.theme.background === "#fff" ? "rgba(20, 18, 31, 0.1)" : "rgba(255, 255, 255, 0.08)"};
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
-  backdrop-filter: blur(16px) saturate(1.4);
-  -webkit-backdrop-filter: blur(16px) saturate(1.4);
-  pointer-events: none;
-`;
-
-const NavLink = styled(Link)`
-  position: relative;
-  z-index: 1;
-  display: block;
-  padding: 8px 15px;
-  border-radius: 999px;
-  font-family: var(--font-mono);
-  font-size: 12px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 1.2px;
-  color: ${(props) => props.theme.contrast};
-  text-decoration: none;
-  opacity: 0.7;
-  transition: opacity 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-
-  &:hover {
-    opacity: 1;
-  }
-`;
-
-const MobileMenuWrapper = styled.div`
-  position: absolute;
-  left: 1rem;
-  display: none;
-  z-index: 10000;
-
-  @media (max-width: 650px) {
-    display: flex;
-    align-items: center;
-  }
-`;
-
-const HamburgerButton = styled.button`
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: transparent;
-  border: none;
-  color: ${(props) => props.theme.contrast};
-  padding: 0;
-  cursor: pointer;
-  opacity: 0.8;
-  transition: opacity 0.2s ease;
-
-  &:hover {
-    opacity: 1;
-  }
-`;
-
-const MobileMenu = styled.div`
-  position: absolute;
-  top: calc(100% + 8px);
-  left: 0;
-  background: ${(props) => props.theme.menuBackground};
-  backdrop-filter: blur(10px);
-  border: 1px solid ${(props) => props.theme.menuBorder};
-  border-radius: 8px;
-  padding: 0.5rem 0;
-  min-width: 150px;
-  box-shadow: 0 4px 20px ${(props) => props.theme.menuShadow};
-  z-index: 10000;
-`;
-
-const MobileNavLink = styled(Link)`
-  display: block;
-  font-family: var(--font-mono);
-  font-size: 12px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 1px;
-  color: ${(props) => props.theme.contrast};
-  text-decoration: none;
-  padding: 0.75rem 1rem;
-  opacity: 0.7;
-  transition: all 0.2s ease;
-
-  &:hover {
-    opacity: 1;
-    background: rgba(79, 77, 193, 0.1);
-  }
-`;
-
-const MobileMenuSeparator = styled.div`
-  height: 1px;
-  background: rgba(79, 77, 193, 0.2);
-  margin: 0.5rem 1rem;
-`;
-
-const MobileBadgesSection = styled.div`
-  padding: 0.5rem 1rem 0.75rem;
-
-  > div {
-    align-items: flex-start;
-  }
-`;
-
-const AuthContainer = styled.div`
-  position: absolute;
-  right: 1rem;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-`;
-
-const DesktopOnly = styled.div`
-  display: flex;
-  align-items: center;
-  gap: 8px;
-
-  @media (max-width: 650px) {
-    display: none;
-  }
-`;
-
-const LoginButton = styled.button`
-  font-family: var(--font-mono);
-  font-size: 11px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 1.2px;
-  color: ${(props) => props.theme.contrast};
-  background: rgba(79, 77, 193, 0.2);
-  border: 1px solid rgba(79, 77, 193, 0.4);
-  padding: 6px 12px;
-  border-radius: 6px;
-  cursor: pointer;
-  transition: all 0.2s ease;
-
-  &:hover {
-    background: rgba(79, 77, 193, 0.3);
-    border-color: rgba(79, 77, 193, 0.6);
-  }
-`;
-
-/** Column holding the wordmark and the row beneath it (keeps them left-aligned) */
-const TitleColumn = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-  min-width: 0;
-  flex: 1;
-`;
-
-/** Fades hero secondary content in once the intro completes */
-const HeroReveal = styled.div<{ $visible: boolean; $delay?: number }>`
-  opacity: ${(props) => (props.$visible ? 1 : 0)};
-  transform: ${(props) => (props.$visible ? "translateY(0)" : "translateY(10px)")};
-  transition:
-    opacity 0.7s cubic-bezier(0.16, 1, 0.3, 1) ${(props) => props.$delay ?? 0}ms,
-    transform 0.7s cubic-bezier(0.16, 1, 0.3, 1) ${(props) => props.$delay ?? 0}ms;
-`;
-
-/** Tagline with the social icons stacked beneath it, flush with the wordmark's
-    first bar. The static padding approximates Sixtyfour's left side bearing;
-    the runtime-measured value (inline style) replaces it once fonts load. */
-const HeroSubRow = styled.div`
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0.25rem;
-  padding-left: calc(clamp(44px, 8.5vw, 124px) * 0.055);
-`;
-
-/** Scales the shared SocialLinks down (~40%) and keeps them compact-left */
-const HeroSocials = styled.div`
-  a {
-    flex: 0 0 auto;
-  }
-
-  svg {
-    width: min(4.5vw, 23px) !important;
-    height: min(4.5vw, 23px) !important;
-    margin: 0.3em 0.75em 0 0;
-  }
-
-  > div {
-    margin-top: 0.25rem;
-    justify-content: flex-start;
-  }
-`;
-
-/**
- * Baked noise-gradient background. Pure CSS radial layers (painted once,
- * cached by the compositor) — scattered impact points over near-black, like
- * particles settling after hitting the ground. GrainOverlay adds the texture.
- */
-const BackgroundImage = styled.div`
-  position: fixed;
-  inset: 0;
-  z-index: 0;
-  background-color: ${(props) => props.theme.background};
-  background-image: ${(props) =>
-    props.theme.background === "#fff"
-      ? `radial-gradient(60vmax 46vmax at 16% -12%, rgba(79, 77, 193, 0.07), transparent 60%),
-         radial-gradient(50vmax 40vmax at 92% 108%, rgba(144, 116, 242, 0.05), transparent 60%)`
-      : `url('/speckle.png'),
-         radial-gradient(64vmax 48vmax at 14% -14%, rgba(79, 77, 193, 0.13), transparent 58%),
-         radial-gradient(56vmax 44vmax at 90% 112%, rgba(70, 48, 140, 0.17), transparent 58%),
-         radial-gradient(80vmax 55vmax at 50% 120%, rgba(20, 14, 42, 0.5), transparent 70%)`};
-  background-repeat: ${(props) =>
-    props.theme.background === "#fff" ? "no-repeat, no-repeat" : "repeat, no-repeat, no-repeat, no-repeat"};
-  background-size: ${(props) =>
-    props.theme.background === "#fff" ? "auto, auto" : "320px 320px, auto, auto, auto"};
-  transform: translateZ(0);
-`;
-
-/**
- * Experimental hero banner treatment (see gist.so-style reference) — an inset,
- * rounded background image that frames the nav + hero without spanning full
- * bleed. Currently at 5% opacity for a look-and-feel test with bubble.jpg;
- * swap the url or opacity once we land on a direction.
- */
-const HeroImageFrame = styled.div<{ $visible: boolean }>`
-  /* Absolute (not fixed) so it scrolls away with the hero it frames, instead
-     of staying pinned to the viewport after the hero content scrolls past */
+const HeroFrame = styled.div<{ $visible: boolean }>`
   position: absolute;
   top: 12px;
   left: 12px;
   right: 12px;
   height: min(86vh, 760px);
-  z-index: 1;
   border-radius: 28px;
   overflow: hidden;
-  background-image: url('/images/train.jpg');
-  background-size: cover;
-  background-position: center;
-  /* Ties to the same signal that docks the skull into the navbar, so the
-     frame doesn't sit there pinned once the hero it's framing has scrolled away */
-  opacity: ${(props) => (props.$visible ? 0.05 : 0)};
-  transition: opacity 0.5s ease;
+  /* a 1920px, re-encoded copy of images/train.jpg (it shows at 6% opacity) */
+  background: url("/images/train-hero.jpg") center / cover no-repeat;
+  opacity: ${(props) => (props.$visible ? HERO_FRAME_OPACITY : 0)};
+  transition: opacity 0.5s var(--ease-silk);
   pointer-events: none;
+
+  /* the photo is dark, so on cream it is lifted to a pale texture rather
+     than a grey box */
+  html[data-theme="light"] & {
+    filter: brightness(1.9) saturate(0.55);
+  }
+
+  /* hidden under the intro veil until the pull-back washes it in */
+  html.intro-pending & {
+    opacity: 0;
+  }
 
   @media (max-width: 650px) {
     top: 8px;
@@ -1380,30 +1370,13 @@ const HeroImageFrame = styled.div<{ $visible: boolean }>`
   }
 `;
 
-/** Cursor-following glow layer (moved with transforms only — never repaints) */
-const GlowOrb = styled.div`
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 760px;
-  height: 760px;
-  z-index: 0;
-  border-radius: 50%;
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity 1s ease;
-  will-change: transform;
-  background: radial-gradient(
-    circle,
-    rgba(144, 116, 242, 0.075) 0%,
-    rgba(79, 77, 193, 0.04) 35%,
-    transparent 68%
-  );
-  transform: translate3d(-50%, -50%, 0);
-
-  @media (hover: none) {
-    display: none;
-  }
+/** Gives the star dust the page's full height without joining the zoom. The
+ *  intro's camera must never widen the page: on phones, horizontal overflow
+ *  grows the layout viewport (html's overflow-x: hidden doesn't stop that),
+ *  which would re-centre the fixed veil and its dot mid-intro. */
+const StarScope = styled.div`
+  position: relative;
+  overflow-x: clip;
 `;
 
 /** Wraps the page content so the intro can zoom the whole page outward */
@@ -1412,1003 +1385,106 @@ const ZoomStage = styled.div`
   transform-origin: 0 0;
 `;
 
+/* The veil only exists for a full intro: visible from first paint when the
+   boot script marked one (intro-pending without intro-soft), then held by
+   React for as long as the camera runs. Never shown under reduced motion,
+   without JS, or on repeat visits. */
 const IntroOverlay = styled.div`
+  /* the dot: the wordmark's first pill as the camera first frames it. Whole
+     pixels, so its box is never snapped and it is the pill's exact circle. */
+  --intro-dot: 24px;
   position: fixed;
   inset: 0;
   z-index: 2000;
-  display: flex;
+  display: none;
   align-items: center;
   justify-content: center;
   pointer-events: none;
+
+  html.intro-pending:not(.intro-soft) &,
+  &[data-live] {
+    display: flex;
+  }
+
+  @media (max-width: 600px) {
+    --intro-dot: 18px;
+  }
 `;
 
-/* The veil paints BEFORE hydration (useTheme still holds its dark default),
-   so light mode must come from the media query, not the theme prop */
+/* Tokens are correct before hydration, so the plate needs no media hacks */
 const IntroVeil = styled.div`
   position: absolute;
   inset: 0;
-  background: ${(props) => props.theme.background};
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  background: var(--bg);
+`;
 
-  @media (prefers-color-scheme: light) {
-    background: #fff;
+const haloIn = keyframes`
+  from {
+    opacity: 0;
+    scale: 0.6;
+  }
+  to {
+    opacity: ${HALO_OPACITY};
+    scale: 1;
   }
 `;
 
-/* Sized/positioned to exactly match the page skull at the zoom's start frame */
-const IntroSkull = styled.div`
-  width: clamp(180px, 32vmin, 300px);
-  filter: ${(props) => (props.theme.background === "#fff" ? "invert(1)" : "none")};
-
-  @media (prefers-color-scheme: light) {
-    filter: invert(1);
-  }
-
-  img {
-    width: 100%;
-    height: auto;
-  }
-`;
-
-// Full-screen section
-const Section = styled.section`
-  min-height: 100vh;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 2rem 1rem;
-  padding-bottom: 15vh;
-  position: relative;
-  z-index: 1;
-
-  @media (max-width: 768px) {
-    padding: 1.5rem 1rem;
-    padding-bottom: 10vh;
-  }
-`;
-
-const SectionContent = styled.div`
-  width: 100%;
-  max-width: 900px;
-  margin: 0 auto;
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-`;
-
-// Hero section styles
-const HeroContainer = styled.div`
-  display: flex;
-  flex-direction: column;
-  width: 100%;
-`;
-
-const HeaderContainer = styled.div`
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 1rem;
-  flex: 1;
-`;
-
-const TitleRow = styled.div`
-  display: flex;
-  align-items: center;
-`;
-
-const LogoWrapper = styled.div`
-  width: clamp(56px, 7.5vw, 104px);
-  height: clamp(56px, 7.5vw, 104px);
-  flex-shrink: 0;
-  /* optically center against the wordmark now that the row is top-aligned */
-  margin-top: clamp(0px, 1vw, 12px);
-  margin-right: clamp(4px, 2vw, 28px);
-  /* crossfade with the navbar-docked skull while scrolling past */
-  transition: opacity 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-  filter: ${(props) => (props.theme.background === "#fff" ? "invert(1)" : "none")};
-
-  img {
-    width: 100%;
-    height: 100%;
-  }
-
-  @media (max-width: 400px) {
-    margin-right: 2px;
-    width: 44px;
-    height: 44px;
-  }
-`;
-
-/* Note: no BLED/SCAN glitch animation here — the intro's bar-reveal slices are
-   measured from the rendered glyphs, so the metrics must stay constant. */
-const NevuloTitle = styled.h1`
-  display: block;
-  position: relative;
-  color: ${(props) => props.theme.contrast};
-  font-family: var(--font-display);
-  font-weight: 400;
-  line-height: 1;
-  font-size: clamp(44px, 8.5vw, 124px);
-  text-wrap: nowrap;
-  margin-bottom: 0px;
-  margin-top: 0px;
-  letter-spacing: -0.03em;
-`;
-
-const titleGradient = (props: { theme: { background: string } }) =>
-  props.theme.background === "#fff"
-    ? "linear-gradient(180deg, #14121f 45%, #4a4470 100%)"
-    : "linear-gradient(180deg, #ffffff 50%, #b9b0e0 100%)";
-
-const TitleBase = styled.span`
-  background: ${titleGradient};
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-`;
-
-/** One horizontal bar-row of the wordmark, revealed by animating its clip */
-const TitleSlice = styled.span`
+/** A soft rose bloom around the dot (clear well inside the dot, which hides
+ *  that). Its glow breathes in on the ::before; the intro fades the box. */
+const IntroHalo = styled.div`
   position: absolute;
-  inset: 0;
-  pointer-events: none;
-  will-change: clip-path;
-  background: ${titleGradient};
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-`;
-
-// Section header styles
-const SectionHeader = styled.div`
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 1.5rem;
-  flex-wrap: wrap;
-  gap: 1rem;
-`;
-
-const SectionTitle = styled.h2`
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0.25rem;
-  margin: 2rem 0 0 0;
-`;
-
-const SectionTitlePrimary = styled.span`
-  font-family: var(--font-display);
-  font-weight: 400;
-  font-size: clamp(16px, 2.5vw, 24px);
-  color: ${(props) => props.theme.contrast};
-  letter-spacing: -0.5px;
-  opacity: 0.6;
-  font-variation-settings: "BLED" 0, "SCAN" 0;
-`;
-
-const SectionTitleSecondary = styled.span`
-  font-family: var(--font-display);
-  font-weight: 400;
-  font-size: clamp(32px, 5vw, 48px);
-  color: ${(props) => props.theme.contrast};
-  letter-spacing: -1px;
-  font-variation-settings: "BLED" 0, "SCAN" 0;
-`;
-
-const ViewAllLink = styled(Link)`
-  font-family: var(--font-mono);
-  font-size: 13px;
-  color: ${(props) => props.theme.contrast};
-  text-decoration: none;
-  opacity: 0.7;
-  transition: opacity 0.2s ease;
-  white-space: nowrap;
-
-  &:hover {
-    opacity: 1;
-  }
-`;
-
-// Learn section styles
-const LearnSectionContent = styled.div`
-  width: 100%;
-  max-width: 1100px;
-  margin: 0 auto;
-  display: flex;
-  flex-direction: column;
-  gap: 1.25rem;
-`;
-
-const LearnSectionHeader = styled.div`
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-end;
-  padding: 0 24px;
-  margin-bottom: 0.5rem;
-
-  @media (max-width: 900px) {
-    padding: 0 16px;
-  }
-`;
-
-const LearnTitle = styled.h2`
-  margin: 0;
-  font-size: 80px;
-  font-weight: 900;
-  color: ${(props) => props.theme.contrast};
-  font-family: 'Protest Revolution', cursive;
-  letter-spacing: 2px;
-  transform: rotate(-3deg);
-  line-height: 1;
-
-  @media (max-width: 768px) {
-    font-size: 56px;
-  }
-`;
-
-const SkeletonBentoGrid = styled.div`
-  display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  grid-auto-rows: 200px;
-  gap: 16px;
-  padding: 0 24px;
-  contain: layout style;
-
-  @media (max-width: 1200px) {
-    grid-template-columns: repeat(4, 1fr);
-    grid-auto-rows: 180px;
-  }
-
-  @media (max-width: 900px) {
-    grid-template-columns: repeat(2, 1fr);
-    grid-auto-rows: 180px;
-    gap: 14px;
-    padding: 0 16px;
-  }
-
-  @media (max-width: 600px) {
-    grid-template-columns: 1fr;
-    grid-auto-rows: auto;
-    gap: 16px;
-  }
-`;
-
-const SkeletonBentoCard = styled(LoadingBox)<{ $cols: number; $rows: number }>`
-  grid-column: span ${(p) => p.$cols};
-  grid-row: span ${(p) => p.$rows};
-
-  @media (max-width: 900px) {
-    grid-column: span ${(p) => Math.min(p.$cols, 2)};
-  }
-
-  @media (max-width: 600px) {
-    grid-column: span 1 !important;
-    grid-row: span 1 !important;
-    min-height: 200px;
-  }
-`;
-
-const ProjectsContainer = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 1.5rem;
-  width: 100%;
-`;
-
-// ============================================
-// SOFTWARE SECTION STYLES
-// ============================================
-
-const SoftwareSectionContent = styled.div`
-  width: 100%;
-  max-width: 1100px;
-  margin: 0 auto;
-  display: flex;
-  flex-direction: column;
-  gap: 1.5rem;
-`;
-
-const SoftwareGrid = styled.div`
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  grid-template-rows: auto auto;
-  gap: 1.25rem;
-
-  @media (max-width: 900px) {
-    grid-template-columns: repeat(2, 1fr);
-  }
-
-  @media (max-width: 600px) {
-    grid-template-columns: 1fr;
-  }
-`;
-
-const SoftwareCardScanlines = styled.div`
-  position: absolute;
-  inset: 0;
-  background: repeating-linear-gradient(
-    0deg,
-    transparent,
-    transparent 2px,
-    rgba(0, 0, 0, 0.03) 2px,
-    rgba(0, 0, 0, 0.03) 4px
-  );
-  pointer-events: none;
-  opacity: 0.5;
-  border-radius: inherit;
-`;
-
-const SoftwareCard = styled.a<{ $size: "featured" | "medium" | "small" | "hero"; $accent: string; $comingSoon?: boolean; $hasBanner?: boolean; $isHero?: boolean; $heroBanner?: string }>`
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  padding: ${(props) => props.$isHero ? "0" : props.$hasBanner ? "0" : "1.5rem"};
-  border-radius: 16px;
-  background: ${(props) => props.$isHero && props.$heroBanner
-    ? `linear-gradient(135deg, rgba(20, 15, 35, 0.85) 0%, rgba(30, 25, 50, 0.7) 100%)`
-    : isLight(props.theme)
-      ? `linear-gradient(135deg, #fbfaff 0%, #f2f0fa 100%)`
-      : `linear-gradient(135deg, rgba(20, 15, 35, 0.9) 0%, rgba(30, 25, 50, 0.8) 100%)`};
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid ${(props) => props.$accent}30;
-  text-decoration: none;
-  color: ${(props) => props.theme.contrast};
-  overflow: hidden;
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-  cursor: ${(props) => (props.$comingSoon ? "default" : "pointer")};
-
-  ${(props) => props.$isHero && props.$heroBanner && `
-    &::after {
-      content: '';
-      position: absolute;
-      inset: 0;
-      background-image: url(${props.$heroBanner});
-      background-size: cover;
-      background-position: center;
-      z-index: 0;
-      opacity: 0.4;
-    }
-  `}
-
-  ${(props) => {
-    if (props.$size === "hero") {
-      return `
-        grid-column: span 2;
-        grid-row: span 1;
-        min-height: 200px;
-      `;
-    }
-    if (props.$size === "featured") {
-      return `
-        grid-column: span 2;
-        grid-row: span 2;
-        min-height: 320px;
-      `;
-    }
-    if (props.$size === "medium") {
-      return `
-        grid-column: span 1;
-        grid-row: span 1;
-        min-height: 200px;
-      `;
-    }
-    return `
-      grid-column: span 1;
-      grid-row: span 1;
-      min-height: 160px;
-    `;
-  }}
-
-  ${(props) =>
-    props.$comingSoon &&
-    `
-    opacity: 0.7;
-    border-style: dashed;
-  `}
-
-  &:hover {
-    border-color: ${(props) => props.$accent}60;
-    box-shadow: ${(props) =>
-      props.$comingSoon
-        ? "none"
-        : `0 20px 40px rgba(0, 0, 0, 0.3), 0 0 60px ${props.$accent}15`};
-  }
+  left: 50%;
+  top: 50%;
+  width: calc(var(--intro-dot) * 10);
+  height: calc(var(--intro-dot) * 10);
+  translate: -50% -50%;
 
   &::before {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    height: 1px;
-    background: linear-gradient(90deg, transparent, ${(props) => props.$accent}50, transparent);
-    z-index: 2;
-  }
-
-  @media (max-width: 900px) {
-    ${(props) => (props.$size === "featured" || props.$size === "hero") && `
-      grid-column: span 2;
-      grid-row: span 1;
-      min-height: 240px;
-    `}
-  }
-
-  @media (max-width: 600px) {
-    grid-column: span 1 !important;
-    min-height: auto;
-    padding: ${(props) => props.$isHero ? "0" : props.$hasBanner ? "0" : "1rem"};
-  }
-`;
-
-const SoftwareCardBanner = styled.div<{ $src: string }>`
-  position: relative;
-  width: 100%;
-  height: 140px;
-  background-image: url(${(props) => props.$src});
-  background-size: cover;
-  background-position: center;
-  flex-shrink: 0;
-
-  &::after {
-    content: '';
+    content: "";
     position: absolute;
     inset: 0;
-    background: ${(props) => isLight(props.theme)
-      ? "linear-gradient(to bottom, transparent 30%, #f2f0fa 100%)"
-      : "linear-gradient(to bottom, transparent 30%, rgba(20, 15, 35, 0.95) 100%)"};
-  }
-`;
-
-const SoftwareCardContentWithBanner = styled.div`
-  position: relative;
-  z-index: 1;
-  display: flex;
-  flex-direction: column;
-  padding: 1rem 1.25rem 1.25rem;
-  margin-top: -2rem;
-  flex: 1;
-`;
-
-const SoftwareHeroContent = styled.div`
-  position: relative;
-  z-index: 2;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  padding: 1.5rem 2rem;
-  flex: 1;
-`;
-
-const SoftwareHeroTitleRow = styled.div`
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  margin-bottom: 0.5rem;
-`;
-
-const SoftwareHeroIcon = styled.div`
-  width: 48px;
-  height: 48px;
-  flex-shrink: 0;
-  border-radius: 10px;
-  overflow: hidden;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
-
-  @media (max-width: 600px) {
-    width: 40px;
-    height: 40px;
-  }
-`;
-
-const SoftwareHeroTitle = styled.h3`
-  font-family: var(--font-sans);
-  font-size: 1.75rem;
-  font-weight: 800;
-  color: ${(props) => props.theme.contrast};
-  margin: 0;
-  letter-spacing: -0.5px;
-  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
-
-  @media (max-width: 600px) {
-    font-size: 1.5rem;
-  }
-`;
-
-const SoftwareHeroDesc = styled.p`
-  font-family: var(--font-sans);
-  font-size: 1rem;
-  color: ${(props) => props.theme.contrast}cc;
-  margin: 0;
-  line-height: 1.5;
-  flex: 1;
-  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
-  max-width: 80%;
-
-  @media (max-width: 600px) {
-    font-size: 0.875rem;
-    max-width: 100%;
-  }
-`;
-
-const SoftwarePlatformBadge = styled.span`
-  display: inline-flex;
-  padding: 2px 6px;
-  font-family: var(--font-mono);
-  font-size: 9px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.3px;
-  border-radius: 3px;
-  background: ${(props) => isLight(props.theme) ? "rgba(0, 0, 0, 0.05)" : "rgba(255, 255, 255, 0.08)"};
-  color: ${(props) => isLight(props.theme) ? "rgba(0, 0, 0, 0.55)" : "rgba(255, 255, 255, 0.6)"};
-  border: 1px solid ${(props) => isLight(props.theme) ? "rgba(0, 0, 0, 0.08)" : "rgba(255, 255, 255, 0.1)"};
-`;
-
-const SoftwareCardGlow = styled.div<{ $color: string }>`
-  position: absolute;
-  top: -50%;
-  left: -50%;
-  width: 200%;
-  height: 200%;
-  background: radial-gradient(circle at center, ${(props) => props.$color}08 0%, transparent 50%);
-  pointer-events: none;
-  z-index: 1;
-`;
-
-const SoftwareCardContent = styled.div`
-  position: relative;
-  z-index: 1;
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-`;
-
-const SoftwareIcon = styled.div<{ $color: string }>`
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 56px;
-  height: 56px;
-  border-radius: 14px;
-  color: ${(props) => props.$color};
-  margin-bottom: 1.25rem;
-  overflow: hidden;
-`;
-
-const SoftwareBadgeRow = styled.div`
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  margin-bottom: 0.625rem;
-  flex-wrap: wrap;
-`;
-
-const SoftwareTitleRow = styled.div`
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  margin-bottom: 0.5rem;
-  flex-wrap: wrap;
-`;
-
-const SoftwareBadge = styled.span<{ $color: string }>`
-  display: inline-flex;
-  align-items: center;
-  padding: 2px 7px;
-  font-family: var(--font-mono);
-  font-size: 10px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.4px;
-  border-radius: 7px;
-  background: ${(props) => props.$color}15;
-  color: ${(props) => props.$color};
-  border: 1px solid ${(props) => props.$color}30;
-  flex-shrink: 0;
-`;
-
-const SoftwareStatus = styled.span<{ $status: "active" | "soon" | "beta" }>`
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 3px 8px;
-  font-family: var(--font-mono);
-  font-size: 9px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-  border-radius: 4px;
-  background: ${(props) =>
-    props.$status === "active"
-      ? "rgba(34, 197, 94, 0.15)"
-      : props.$status === "beta"
-        ? "rgba(234, 179, 8, 0.15)"
-        : isLight(props.theme) ? "rgba(0, 0, 0, 0.04)" : "rgba(255, 255, 255, 0.05)"};
-  color: ${(props) =>
-    props.$status === "active"
-      ? "#22c55e"
-      : props.$status === "beta"
-        ? "#eab308"
-        : isLight(props.theme) ? "rgba(0, 0, 0, 0.5)" : "rgba(255, 255, 255, 0.5)"};
-  border: 1px solid ${(props) =>
-    props.$status === "active"
-      ? "rgba(34, 197, 94, 0.3)"
-      : props.$status === "beta"
-        ? "rgba(234, 179, 8, 0.3)"
-        : isLight(props.theme) ? "rgba(0, 0, 0, 0.08)" : "rgba(255, 255, 255, 0.1)"};
-
-  &::before {
-    content: '';
-    width: 5px;
-    height: 5px;
     border-radius: 50%;
-    background: currentColor;
-    ${(props) => props.$status === "active" && `
-      animation: statusPulse 2s ease-in-out infinite;
-    `}
-  }
-
-  @keyframes statusPulse {
-    0%, 100% { opacity: 1; }
-    50% { opacity: 0.4; }
-  }
-`;
-
-const SoftwareTitle = styled.h3`
-  font-family: var(--font-sans);
-  font-size: 1.25rem;
-  font-weight: 700;
-  color: ${(props) => props.theme.contrast};
-  margin: 0;
-  letter-spacing: -0.5px;
-`;
-
-const SoftwareDesc = styled.p`
-  font-family: var(--font-sans);
-  font-size: 0.8125rem;
-  color: ${(props) => props.theme.contrast}70;
-  margin: 0;
-  line-height: 1.5;
-  flex: 1;
-`;
-
-const SoftwareStats = styled.div`
-  display: flex;
-  gap: 1.5rem;
-  margin-top: auto;
-  padding-top: 1rem;
-  border-top: 1px solid ${(props) => isLight(props.theme) ? "rgba(0, 0, 0, 0.06)" : "rgba(255, 255, 255, 0.05)"};
-`;
-
-const SoftwareStat = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-
-  span {
-    font-family: var(--font-mono);
-    font-size: 1.25rem;
-    font-weight: 700;
-    color: ${(props) => props.theme.contrast};
-  }
-
-  label {
-    font-family: var(--font-mono);
-    font-size: 0.625rem;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-    color: ${(props) => props.theme.contrast}50;
+    background: radial-gradient(
+      closest-side,
+      transparent 7%,
+      var(--glow-rose) 9.4%,
+      color-mix(in srgb, var(--glow-rose) 35%, transparent) 42%,
+      transparent
+    );
+    animation: ${haloIn} 520ms var(--ease-silk) both;
   }
 `;
 
-const SoftwareCardSkeleton = styled(LoadingBox)<{ $size: "featured" | "medium" | "small" }>`
-  ${(props) => {
-    if (props.$size === "featured") {
-      return `
-        grid-column: span 2;
-        grid-row: span 2;
-        min-height: 320px;
-      `;
-    }
-    if (props.$size === "medium") {
-      return `
-        min-height: 200px;
-      `;
-    }
-    return `
-      min-height: 160px;
-    `;
-  }}
-
-  @media (max-width: 900px) {
-    ${(props) => props.$size === "featured" && `
-      grid-column: span 2;
-      grid-row: span 1;
-      min-height: 240px;
-    `}
+const dotBreath = keyframes`
+  from {
+    opacity: 0;
+    scale: 0.35;
   }
-
-  @media (max-width: 600px) {
-    grid-column: span 1 !important;
-    min-height: auto;
-    height: 140px;
+  to {
+    opacity: 1;
+    scale: 1;
   }
 `;
 
-// ============================================
-// WORK SECTION STYLES
-// ============================================
-
-const WorkSectionContent = styled.div`
-  width: 100%;
-  max-width: 1100px;
-  margin: 0 auto;
-  display: flex;
-  flex-direction: column;
-  gap: 1.5rem;
-`;
-
-const WorkGrid = styled.div`
-  display: grid;
-  grid-template-columns: 1.5fr 1fr;
-  gap: 1rem;
-
-  @media (max-width: 900px) {
-    grid-template-columns: 1fr;
-  }
-`;
-
-const WorkSideCards = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-`;
-
-const WorkCardSkeleton = styled(LoadingBox)<{ $featured?: boolean; $small?: boolean }>`
-  min-height: ${(props) => (props.$featured ? "320px" : props.$small ? "120px" : "184px")};
-  ${(props) => props.$small && "flex: 0 0 auto;"}
-
-  @media (max-width: 900px) {
-    min-height: ${(props) => (props.$featured ? "240px" : props.$small ? "100px" : "150px")};
-  }
-`;
-
-const WorkCTACard = styled(Link)`
+/* Same colour as the first pill, so the handoff is invisible: the wordmark's
+   own gradient, framed to that pill's slice of it. The defaults come from
+   Sixtyfour's metrics (pill height 0.1013em, top 0.26em on a 1em line); the
+   intro sets the exact framing from its measurements before the cut. The
+   dot breathes in on its ::before, so the cut (on the box) always wins. */
+const IntroDot = styled.div`
   position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 1.25rem;
-  border-radius: 14px;
-  background: transparent;
-  border: 1px dashed rgba(144, 116, 242, 0.3);
-  text-decoration: none;
-  color: ${(props) => props.theme.contrast};
-  transition: all 0.25s ease;
-  min-height: 80px;
-
-  &:hover {
-    background: rgba(144, 116, 242, 0.05);
-    border-color: rgba(144, 116, 242, 0.5);
-    border-style: solid;
-  }
-`;
-
-const WorkCTAContent = styled.div`
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-`;
-
-const WorkCTAIcon = styled.div`
-  color: rgba(144, 116, 242, 0.6);
-`;
-
-const WorkCTAText = styled.span`
-  font-family: var(--font-mono);
-  font-size: 0.8125rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 1px;
-  color: rgba(144, 116, 242, 0.8);
-`;
-
-const WorkCTAArrow = styled.span`
-  font-size: 1.25rem;
-  color: rgba(144, 116, 242, 0.6);
-  transition: transform 0.2s ease;
-
-  ${WorkCTACard}:hover & {
-    transform: translateX(4px);
-  }
-`;
-
-// ============================================
-// CONSULTANCY SECTION STYLES
-// ============================================
-
-const ConsultancySectionContent = styled.div`
-  width: 100%;
-  max-width: 1100px;
-  margin: 0 auto;
-  display: flex;
-  flex-direction: column;
-  gap: 1.5rem;
-`;
-
-const ConsultancyGrid = styled.div`
-  display: grid;
-  grid-template-columns: 1fr 1.2fr;
-  gap: 2.5rem;
-  align-items: start;
-
-  @media (max-width: 900px) {
-    grid-template-columns: 1fr;
-    gap: 1.5rem;
-  }
-`;
-
-const ConsultancyPitch = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-`;
-
-const ConsultancyHook = styled.p`
-  font-family: var(--font-serif-display);
-  font-style: italic;
-  font-size: clamp(1.35rem, 2.8vw, 1.75rem);
-  line-height: 1.35;
-  color: ${(props) => props.theme.contrast};
-  margin: 0;
-`;
-
-const ConsultancyText = styled.p`
-  font-family: var(--font-sans);
-  font-size: 0.9375rem;
-  line-height: 1.7;
-  color: ${(props) => props.theme.contrast}75;
-  margin: 0;
-`;
-
-const ConsultancyTerms = styled(Link)`
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  color: ${(props) => props.theme.contrast}45;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  width: fit-content;
-  transition: color 0.2s ease;
-
-  &:hover {
-    color: #9074f2;
-  }
-`;
-
-// Support section styles
-const SupportSectionContent = styled.div`
-  width: 100%;
-  text-align: center;
-`;
-
-const SupportHeader = styled.div`
-  margin-bottom: 2rem;
-`;
-
-const SupportTitle = styled.h2`
-  font-family: var(--font-display);
-  font-size: clamp(32px, 5vw, 48px);
-  font-weight: 400;
-  color: ${(props) => props.theme.contrast};
-  margin: 0 0 0.5rem 0;
-  letter-spacing: -1px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 16px;
-  white-space: nowrap;
-
-  @media (max-width: 500px) {
-    flex-direction: column;
-    gap: 8px;
-  }
-`;
-
-const SupportNevuloGroup = styled.span`
-  display: flex;
-  align-items: center;
-  gap: 16px;
-`;
-
-const SupportLogo = styled.img`
-  width: 48px;
-  height: 48px;
-  flex-shrink: 0;
-  filter: ${(props) => (props.theme.background === "#fff" ? "invert(1)" : "none")};
-`;
-
-const SupportSubtitle = styled.p`
-  font-family: var(--font-sans);
-  font-size: 1rem;
-  color: ${(props) => props.theme.contrast}70;
-  margin: 0;
-`;
-
-const SupportTiers = styled.div`
-  display: flex;
-  justify-content: center;
-`;
-
-const SupportTierCard = styled(Link)<{ $featured?: boolean }>`
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: 2rem;
-  border-radius: 20px;
-  background: ${(props) =>
-    props.$featured
-      ? "linear-gradient(135deg, rgba(144, 116, 242, 0.15) 0%, rgba(99, 102, 241, 0.1) 100%)"
-      : "rgba(255, 255, 255, 0.03)"};
-  border: 1px solid ${(props) =>
-    props.$featured ? "rgba(144, 116, 242, 0.4)" : "rgba(255, 255, 255, 0.1)"};
-  text-decoration: none;
-  width: 100%;
-  max-width: 360px;
-  transition: box-shadow 0.3s ease;
-
-  &:hover {
-    box-shadow: 0 20px 40px rgba(144, 116, 242, 0.2);
-  }
-`;
-
-const TierPrice = styled.div`
-  font-family: var(--font-sans);
-  font-size: 2.5rem;
-  font-weight: 700;
-  color: ${(props) => props.theme.contrast};
-  margin-bottom: 1.5rem;
-
-  span {
-    font-size: 1rem;
-    font-weight: 400;
-    opacity: 0.6;
-  }
-`;
-
-const TierPerks = styled.ul`
-  list-style: none;
-  padding: 0;
-  margin: 0 0 1.5rem 0;
-  text-align: left;
-  width: 100%;
-`;
-
-const TierPerk = styled.li`
-  font-family: var(--font-sans);
-  font-size: 0.875rem;
-  color: ${(props) => props.theme.contrast}90;
-  padding: 0.5rem 0;
-  padding-left: 1.5rem;
-  position: relative;
+  z-index: 1; /* above the clearing plate */
+  width: var(--intro-dot);
+  height: var(--intro-dot);
 
   &::before {
-    content: "\u2713";
+    content: "";
     position: absolute;
-    left: 0;
-    color: #10b981;
-    font-weight: 600;
+    inset: 0;
+    border-radius: 50%;
+    background: var(--grad-wordmark) no-repeat;
+    background-size: var(--intro-dot-grad-size, 100% calc(var(--intro-dot) / 0.1013));
+    background-position: var(--intro-dot-grad-position, 0 calc(var(--intro-dot) * -0.26 / 0.1013));
+    animation: ${dotBreath} 350ms var(--ease-silk) both;
   }
-`;
-
-const TierCTA = styled.span`
-  font-family: var(--font-mono);
-  font-size: 0.875rem;
-  font-weight: 600;
-  color: #9074f2;
-  text-transform: uppercase;
-  letter-spacing: 1px;
 `;

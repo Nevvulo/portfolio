@@ -1,6 +1,6 @@
 "use server";
 
-import { and, count, desc, eq, sql } from "drizzle-orm";
+import { count, desc, eq } from "drizzle-orm";
 import { requireCreator } from "../auth";
 import { db } from "../index";
 import {
@@ -10,7 +10,6 @@ import {
   tierClaimables,
   userInventory,
   userLootboxes,
-  users,
 } from "../schema";
 
 // ============================================
@@ -265,11 +264,11 @@ export async function getInventoryAnalytics() {
     .limit(10);
 
   return {
-    totalItems: totalItems.count,
-    totalOwned: totalOwned.count,
-    totalLootboxes: totalLootboxes.count,
-    unopenedLootboxes: unopenedLootboxes.count,
-    totalClaims: totalClaims.count,
+    totalItems: totalItems?.count ?? 0,
+    totalOwned: totalOwned?.count ?? 0,
+    totalLootboxes: totalLootboxes?.count ?? 0,
+    unopenedLootboxes: unopenedLootboxes?.count ?? 0,
+    totalClaims: totalClaims?.count ?? 0,
     popularItems,
   };
 }

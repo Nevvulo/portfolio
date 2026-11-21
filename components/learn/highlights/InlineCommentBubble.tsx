@@ -323,19 +323,18 @@ const CollapsedBubble = styled(m.button)`
   align-items: center;
   gap: 4px;
   padding: 4px 8px;
-  border-radius: 12px;
+  border-radius: var(--r-sm);
   border: none;
-  background: rgba(16, 13, 27, 0.9);
-  backdrop-filter: blur(8px);
-  color: rgba(255, 255, 255, 0.7);
+  background: color-mix(in srgb, var(--bg-raised) 94%, transparent);
+  color: var(--ink-muted);
   font-size: 11px;
   cursor: pointer;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
   z-index: 1001;
 
   &:hover {
-    background: rgba(144, 116, 242, 0.3);
-    color: white;
+    background: color-mix(in srgb, var(--rose-fill) 30%, transparent);
+    color: var(--ink);
   }
 `;
 
@@ -347,11 +346,10 @@ const BubbleContainer = styled(m.div)`
   position: fixed;
   width: 320px;
   max-height: 400px;
-  border-radius: 12px;
-  background: rgba(16, 13, 27, 0.95);
-  backdrop-filter: blur(16px);
-  border: 1px solid ${LOUNGE_COLORS.glassBorder};
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+  border-radius: var(--r-sm);
+  background: color-mix(in srgb, var(--bg-raised) 95%, transparent);
+  border: 1px solid var(--hairline);
+  box-shadow: var(--surface-shadow);
   z-index: 1002;
   display: flex;
   flex-direction: column;
@@ -363,7 +361,7 @@ const BubbleHeader = styled.div`
   align-items: center;
   justify-content: space-between;
   padding: 12px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  border-bottom: 1px solid var(--hairline);
   gap: 8px;
 `;
 
@@ -398,16 +396,16 @@ const HighlightAuthorInfo = styled.div`
 const HighlightAuthorName = styled.span`
   font-size: 13px;
   font-weight: 600;
-  color: rgba(255, 255, 255, 0.9);
+  color: var(--ink);
 
   &:hover {
-    color: ${LOUNGE_COLORS.tier1};
+    color: var(--rose);
   }
 `;
 
 const HighlightedLabel = styled.span`
   font-size: 12px;
-  color: rgba(255, 255, 255, 0.4);
+  color: var(--ink-faint);
 `;
 
 const CloseButton = styled.button`
@@ -416,16 +414,16 @@ const CloseButton = styled.button`
   justify-content: center;
   width: 24px;
   height: 24px;
-  border-radius: 6px;
+  border-radius: var(--r-xs);
   border: none;
   background: transparent;
-  color: rgba(255, 255, 255, 0.5);
+  color: var(--ink-faint);
   cursor: pointer;
   flex-shrink: 0;
 
   &:hover {
-    background: rgba(255, 255, 255, 0.1);
-    color: white;
+    background: color-mix(in srgb, var(--ink) 10%, transparent);
+    color: var(--ink);
   }
 `;
 
@@ -442,7 +440,7 @@ const CommentItem = styled.div`
   padding: 8px 12px;
 
   &:hover {
-    background: rgba(255, 255, 255, 0.03);
+    background: color-mix(in srgb, var(--ink) 3%, transparent);
   }
 `;
 
@@ -475,23 +473,23 @@ const CommentHeader = styled.div`
 const AuthorName = styled.span<{ $isCreator?: boolean }>`
   font-size: 12px;
   font-weight: 600;
-  color: ${(props) => (props.$isCreator ? LOUNGE_COLORS.tier2 : "rgba(255, 255, 255, 0.9)")};
+  color: ${(props) => (props.$isCreator ? LOUNGE_COLORS.tier2 : "var(--ink)")};
   cursor: pointer;
 
   &:hover {
-    color: ${LOUNGE_COLORS.tier1};
+    color: var(--rose);
   }
 `;
 
 const CommentTime = styled.span`
   font-size: 10px;
-  color: rgba(255, 255, 255, 0.4);
+  color: var(--ink-faint);
 `;
 
 const CommentText = styled.p`
   margin: 0;
   font-size: 13px;
-  color: rgba(255, 255, 255, 0.85);
+  color: var(--ink);
   line-height: 1.4;
   word-break: break-word;
 `;
@@ -501,7 +499,7 @@ const InputWrapper = styled.div`
   align-items: flex-end;
   gap: 8px;
   padding: 12px;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  border-top: 1px solid var(--hairline);
 `;
 
 const CommentInput = styled.textarea`
@@ -509,21 +507,21 @@ const CommentInput = styled.textarea`
   min-height: 36px;
   max-height: 100px;
   padding: 8px 12px;
-  border-radius: 8px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  background: rgba(0, 0, 0, 0.3);
-  color: white;
+  border-radius: var(--r-xs);
+  border: 1px solid var(--hairline);
+  background: color-mix(in srgb, var(--ink) 4%, transparent);
+  color: var(--ink);
   font-size: 13px;
   font-family: inherit;
   resize: none;
   outline: none;
 
   &::placeholder {
-    color: rgba(255, 255, 255, 0.4);
+    color: var(--ink-faint);
   }
 
   &:focus {
-    border-color: ${LOUNGE_COLORS.tier1};
+    border-color: var(--rose);
   }
 
   &:disabled {
@@ -537,10 +535,11 @@ const SubmitButton = styled(m.button)`
   justify-content: center;
   width: 36px;
   height: 36px;
-  border-radius: 8px;
+  border-radius: var(--r-pill);
   border: none;
-  background: ${LOUNGE_COLORS.tier1};
-  color: white;
+  background: var(--grad-candy);
+  box-shadow: var(--candy-bevel);
+  color: var(--on-candy);
   cursor: pointer;
   flex-shrink: 0;
 
@@ -555,8 +554,8 @@ const SignInPrompt = styled.p`
   padding: 12px;
   text-align: center;
   font-size: 12px;
-  color: rgba(255, 255, 255, 0.5);
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  color: var(--ink-faint);
+  border-top: 1px solid var(--hairline);
 `;
 
 export default InlineCommentBubble;

@@ -91,7 +91,7 @@ const ContextMenu = styled(Container).attrs({ direction: "column" })`
   top: 82px;
   position: fixed;
   margin-left: auto;
-  border-radius: 6px;
+  border-radius: var(--r-xs);
   border: 1px solid ${(props) => props.theme.menuBorder};
   box-shadow: 0 4px 20px ${(props) => props.theme.menuShadow};
 `;
@@ -223,7 +223,7 @@ const NavbarBackground = styled(Container)`
   flex-direction: row;
   justify-content: space-between;
   align-items: center;
-  border-radius: 6px;
+  border-radius: var(--r-xs);
   padding: 0 0.5em;
   gap: 0.5em;
 

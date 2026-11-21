@@ -17,9 +17,10 @@ const INFO = "/info";
 // Software/games gallery (formerly /software)
 const PROJECTS = "/projects";
 
+// The articles live at /learn; /blog only survives as a redirect
 enum BLOG {
-  ROOT = "/blog",
-  POST = "/blog/:id",
+  ROOT = "/learn",
+  POST = "/learn/:id",
 }
 
 enum AUTH {

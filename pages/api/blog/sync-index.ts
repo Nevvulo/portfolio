@@ -1,8 +1,8 @@
 import { Search } from "@upstash/search";
-import { and, eq } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import type { NextApiRequest, NextApiResponse } from "next";
 import { db } from "@/src/db";
-import { blogPosts, users } from "@/src/db/schema";
+import { blogPosts } from "@/src/db/schema";
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   if (req.method !== "POST") {

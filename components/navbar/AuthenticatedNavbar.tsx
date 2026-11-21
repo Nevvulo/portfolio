@@ -1,10 +1,9 @@
 import { UserButton } from "@clerk/nextjs";
 import { Menu, X } from "lucide-react";
-import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import styled from "styled-components";
-import NevuloLogo from "../../assets/svg/nevulo-huge-bold-svg.svg";
+import { NevuloLockup } from "@/components/brand/NevuloLockup";
 import { SupporterBadges } from "../badges/supporter-badges";
 import { ROUTES } from "../../constants/routes";
 
@@ -48,12 +47,7 @@ export function AuthenticatedNavbar({ hideBadges = false }: AuthenticatedNavbarP
     <NavWrapper>
       <NavContent>
         <LeftSection>
-          <Link href="/" style={{ textDecoration: "none" }}>
-            <LogoContainer>
-              <Image src={NevuloLogo} alt="Nevulo" width={20} height={20} />
-              <LogoText>nevulo</LogoText>
-            </LogoContainer>
-          </Link>
+          <NevuloLockup size={20} href="/" />
         </LeftSection>
 
         <RightSection ref={menuRef}>
@@ -89,22 +83,22 @@ export function AuthenticatedNavbar({ hideBadges = false }: AuthenticatedNavbarP
             {menuOpen && (
               <MobileMenu>
                 <MobileNavLink href={ROUTES.INFO} onClick={() => setMenuOpen(false)}>
-                  Info
+                  info
                 </MobileNavLink>
                 <MobileNavLink href={ROUTES.BLOG.ROOT} onClick={() => setMenuOpen(false)}>
-                  Explore
+                  explore
                 </MobileNavLink>
                 <MobileNavLink href={ROUTES.WORK.ROOT} onClick={() => setMenuOpen(false)}>
-                  Work
+                  work
                 </MobileNavLink>
                 <MobileNavLink href={ROUTES.PROJECTS} onClick={() => setMenuOpen(false)}>
-                  Projects
+                  projects
                 </MobileNavLink>
                 <MobileNavLink href="/support" onClick={() => setMenuOpen(false)}>
-                  Donate
+                  donate
                 </MobileNavLink>
                 <MobileNavLink href="/account" onClick={() => setMenuOpen(false)}>
-                  Account
+                  account
                 </MobileNavLink>
                 {!hideBadges && (
                   <>
@@ -145,10 +139,10 @@ const NavWrapper = styled.nav`
   left: 0;
   right: 0;
   z-index: 100;
-  background: ${(props) => props.theme.background}f2;
+  background: color-mix(in srgb, var(--bg) 95%, transparent);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  border-bottom: 1px solid var(--hairline);
   padding-top: env(safe-area-inset-top);
 `;
 
@@ -170,30 +164,6 @@ const LeftSection = styled.div`
   align-items: center;
   flex-shrink: 0;
 `;
-
-const LogoContainer = styled.div`
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  cursor: pointer;
-  transition: opacity 0.15s ease;
-
-  img {
-    filter: ${(props) => (props.theme.background === "#fff" ? "invert(1)" : "none")};
-  }
-
-  &:hover {
-    opacity: 0.8;
-  }
-`;
-
-const LogoText = styled.span`
-  font-family: var(--font-display);
-  font-size: 22px;
-  color: ${(props) => props.theme.contrast};
-  letter-spacing: -0.5px;
-`;
-
 
 const RightSection = styled.div`
   display: flex;
@@ -229,7 +199,7 @@ const HamburgerButton = styled.button`
   justify-content: center;
   background: transparent;
   border: none;
-  color: ${(props) => props.theme.contrast};
+  color: var(--ink);
   padding: 0;
   cursor: pointer;
   opacity: 0.8;
@@ -244,38 +214,38 @@ const MobileMenu = styled.div`
   position: absolute;
   top: calc(100% + 8px);
   right: 0;
-  background: ${(props) => props.theme.menuBackground};
+  background: color-mix(in srgb, var(--bg-raised) 96%, transparent);
   backdrop-filter: blur(10px);
-  border: 1px solid ${(props) => props.theme.menuBorder};
-  border-radius: 8px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-xs);
   padding: 0.5rem 0;
   min-width: 150px;
-  box-shadow: 0 4px 20px ${(props) => props.theme.menuShadow};
+  box-shadow: var(--surface-shadow);
   z-index: 10000;
 `;
 
 const MobileNavLink = styled(Link)`
   display: block;
-  font-family: var(--font-mono);
-  font-size: 12px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 1px;
-  color: ${(props) => props.theme.contrast};
+  font-family: var(--font-sans);
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: -0.005em;
+  color: var(--ink-muted);
   text-decoration: none;
   padding: 0.75rem 1rem;
-  opacity: 0.7;
-  transition: all 0.2s ease;
+  transition:
+    color 0.2s ease,
+    background-color 0.2s ease;
 
   &:hover {
-    opacity: 1;
-    background: rgba(79, 77, 193, 0.1);
+    color: var(--ink);
+    background: color-mix(in srgb, var(--rose-fill) 10%, transparent);
   }
 `;
 
 const MobileMenuSeparator = styled.div`
   height: 1px;
-  background: rgba(79, 77, 193, 0.2);
+  background: var(--hairline);
   margin: 0.5rem 1rem;
 `;
 

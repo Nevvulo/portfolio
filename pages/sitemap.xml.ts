@@ -34,6 +34,30 @@ function generateSiteMap(
      <url>
        <loc>${URL}/ai-disclosure</loc>
      </url>
+     <url>
+       <loc>${URL}/support</loc>
+     </url>
+     <url>
+       <loc>${URL}/supporter</loc>
+     </url>
+     <url>
+       <loc>${URL}/games</loc>
+     </url>
+     <url>
+       <loc>${URL}/games/golfquest</loc>
+     </url>
+     <url>
+       <loc>${URL}/live</loc>
+     </url>
+     <url>
+       <loc>${URL}/vault</loc>
+     </url>
+     <url>
+       <loc>${URL}/privacy</loc>
+     </url>
+     <url>
+       <loc>${URL}/terms</loc>
+     </url>
      ${posts
        .map(({ slug, updatedAt, publishedAt }) => {
          const lastmod = updatedAt ?? publishedAt;

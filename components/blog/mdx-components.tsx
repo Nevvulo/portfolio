@@ -7,17 +7,19 @@ import { getPostBySlug as getPostBySlugAction } from "@/src/db/client/queries";
 const PreviewWrapper = styled.a`
   display: block;
   padding: 20px;
-  border-radius: 12px;
-  background: ${(p) => p.theme.postBackground};
-  border: 1px solid rgba(150, 150, 150, 0.2);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  border: 1px solid var(--surface-border);
+  box-shadow: var(--surface-shadow);
   margin: 1.5em 0;
   text-decoration: none;
-  transition: all 0.2s ease;
+  transition:
+    transform 420ms var(--ease-silk),
+    border-color var(--dur-micro) var(--ease-silk);
 
   &:hover {
-    border-color: #a5a3f5;
+    border-color: color-mix(in srgb, var(--rose) 45%, transparent);
     transform: translateY(-2px);
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
   }
 `;
 
@@ -27,7 +29,7 @@ const PreviewHeader = styled.div`
   gap: 8px;
   margin-bottom: 12px;
   font-size: 12px;
-  color: ${(p) => p.theme.postDescriptionText};
+  color: var(--ink-muted);
   text-transform: uppercase;
   letter-spacing: 0.5px;
 
@@ -40,13 +42,13 @@ const PreviewHeader = styled.div`
 const PreviewTitle = styled.h3`
   font-size: 1.25em;
   font-weight: 600;
-  color: ${(p) => p.theme.contrast};
+  color: var(--ink);
   margin: 0 0 8px;
 `;
 
 const PreviewDescription = styled.p`
   font-size: 0.95em;
-  color: ${(p) => p.theme.postDescriptionText};
+  color: var(--ink-muted);
   line-height: 1.6;
   margin: 0;
 `;
@@ -100,7 +102,7 @@ const YouTubeWrapper = styled.div`
   width: 100%;
   padding-bottom: 56.25%;
   margin: 1.5em 0;
-  border-radius: 12px;
+  border-radius: var(--r-sm);
   overflow: hidden;
   background: #000;
 
@@ -132,7 +134,7 @@ export function YouTube({ id }: { id: string }) {
 // Callout Component
 const CalloutWrapper = styled.div<{ $type: "info" | "warning" | "tip" }>`
   padding: 20px;
-  border-radius: 12px;
+  border-radius: var(--r-sm);
   margin: 1.5em 0;
   background: ${(p) =>
     ({
@@ -169,7 +171,7 @@ const CalloutHeader = styled.div<{ $type: "info" | "warning" | "tip" }>`
 `;
 
 const CalloutContent = styled.div`
-  color: ${(p) => p.theme.textColor};
+  color: var(--ink-muted);
 
   p:first-child {
     margin-top: 0;
@@ -225,11 +227,11 @@ export function Callout({
 
 // Code Playground Component
 const PlaygroundWrapper = styled.div`
-  border-radius: 12px;
+  border-radius: var(--r-sm);
   overflow: hidden;
   margin: 1.5em 0;
   background: #1e1e3f;
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  border: 1px solid var(--hairline);
 `;
 
 const PlaygroundHeader = styled.div`
@@ -237,13 +239,13 @@ const PlaygroundHeader = styled.div`
   align-items: center;
   justify-content: space-between;
   padding: 12px 16px;
-  background: rgba(0, 0, 0, 0.2);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  background: color-mix(in srgb, var(--ink) 4%, transparent);
+  border-bottom: 1px solid var(--hairline);
 `;
 
 const PlaygroundLanguage = styled.span`
   font-size: 12px;
-  color: #a5a3f5;
+  color: var(--rose);
   font-family: var(--font-mono);
   text-transform: uppercase;
 `;
@@ -254,16 +256,18 @@ const PlaygroundRunButton = styled.button`
   gap: 6px;
   padding: 6px 14px;
   border: none;
-  border-radius: 6px;
-  background: #a5a3f5;
-  color: #1e1e3f;
+  border-radius: var(--r-pill);
+  background: var(--grad-candy);
+  box-shadow: var(--candy-bevel);
+  color: var(--on-candy);
   font-size: 13px;
   font-weight: 600;
+  text-transform: lowercase;
   cursor: pointer;
-  transition: background 0.15s ease;
+  transition: transform var(--dur-hover) var(--ease-silk);
 
   &:hover {
-    background: #8b88e8;
+    transform: translateY(-1px);
   }
 
   &:disabled {
@@ -296,11 +300,11 @@ const PlaygroundCode = styled.pre`
 
 const PlaygroundOutput = styled.div<{ $hasError?: boolean }>`
   padding: 12px 16px;
-  background: rgba(0, 0, 0, 0.3);
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  background: color-mix(in srgb, var(--ink) 4%, transparent);
+  border-top: 1px solid var(--hairline);
   font-family: var(--font-mono);
   font-size: 13px;
-  color: ${(p) => (p.$hasError ? "#f87171" : "#a5a3f5")};
+  color: ${(p) => (p.$hasError ? "#f87171" : "var(--rose)")};
   white-space: pre-wrap;
   max-height: 200px;
   overflow-y: auto;

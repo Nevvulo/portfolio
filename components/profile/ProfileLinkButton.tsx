@@ -36,7 +36,7 @@ const LinkPill = styled.a<{ $brandColor: string }>`
   padding: 14px 18px;
   background: rgba(255, 255, 255, 0.04);
   border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 14px;
+  border-radius: var(--r-md);
   text-decoration: none;
   transition: all 0.2s ease;
   cursor: pointer;
@@ -55,7 +55,7 @@ const IconWrapper = styled.div<{ $brandColor: string }>`
   justify-content: center;
   width: 40px;
   height: 40px;
-  border-radius: 10px;
+  border-radius: var(--r-sm);
   background: ${(p) => `${p.$brandColor}18`};
   color: ${(p) => p.$brandColor};
   flex-shrink: 0;

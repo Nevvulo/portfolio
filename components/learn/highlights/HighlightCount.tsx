@@ -1,7 +1,6 @@
 import { m } from "framer-motion";
 import { Highlighter } from "lucide-react";
 import styled from "styled-components";
-import { LOUNGE_COLORS } from "@/constants/theme";
 
 interface HighlightCountProps {
   /** Total number of highlights */
@@ -69,49 +68,51 @@ const IconCircle = styled(m.div)<{ $compact?: boolean }>`
   justify-content: center;
 
   /* iOS 26 Liquid Glass */
-  background: rgba(255, 255, 255, 0.06);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+  border: 1px solid var(--hairline-strong);
   box-shadow:
     0 4px 16px rgba(0, 0, 0, 0.1),
     inset 0 1px 0 rgba(255, 255, 255, 0.15);
 
-  transition: all 0.2s ease;
-  color: rgba(255, 255, 255, 0.7);
+  transition:
+    color var(--dur-micro) var(--ease-silk),
+    background-color var(--dur-micro) var(--ease-silk),
+    border-color var(--dur-micro) var(--ease-silk),
+    transform var(--dur-hover) var(--ease-silk);
+  color: var(--ink-muted);
 
   /* Hover glow - purple for highlights */
   ${GlassButton}:hover & {
-    background: rgba(255, 255, 255, 0.12);
+    background: color-mix(in srgb, var(--ink) 12%, transparent);
     box-shadow:
       0 4px 20px rgba(0, 0, 0, 0.15),
-      0 0 20px ${LOUNGE_COLORS.tier1}30,
+      0 0 20px color-mix(in srgb, var(--rose) 19%, transparent),
       inset 0 1px 0 rgba(255, 255, 255, 0.2);
-    border-color: ${LOUNGE_COLORS.tier1}50;
-    color: ${LOUNGE_COLORS.tier1};
+    border-color: color-mix(in srgb, var(--rose) 31%, transparent);
+    color: var(--rose);
   }
 
   /* Active/pressed glow */
   ${GlassButton}:active & {
-    background: rgba(255, 255, 255, 0.15);
+    background: color-mix(in srgb, var(--ink) 15%, transparent);
     box-shadow:
       0 2px 12px rgba(0, 0, 0, 0.1),
-      0 0 28px ${LOUNGE_COLORS.tier1}40,
+      0 0 28px color-mix(in srgb, var(--rose) 25%, transparent),
       inset 0 1px 0 rgba(255, 255, 255, 0.25);
   }
 `;
 
 const Count = styled.span`
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
   font-size: 14px;
   font-weight: 600;
   min-width: 16px;
-  color: rgba(255, 255, 255, 0.6);
-  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+  color: var(--ink-faint);
   transition: color 0.2s ease;
 
   ${GlassButton}:hover & {
-    color: ${LOUNGE_COLORS.tier1};
+    color: var(--rose);
   }
 `;
 

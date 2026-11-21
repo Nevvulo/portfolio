@@ -114,15 +114,15 @@ const FilterChip = styled.button<{ $active?: boolean }>`
   align-items: center;
   gap: 4px;
   padding: 5px 10px;
-  border-radius: 6px;
-  border: 1px solid ${(p) => (p.$active ? "rgba(144,116,242,0.4)" : "rgba(255,255,255,0.08)")};
-  background: ${(p) => (p.$active ? "rgba(144,116,242,0.15)" : "rgba(255,255,255,0.03)")};
+  border-radius: var(--r-xs);
+  border: 1px solid ${(p) => (p.$active ? "color-mix(in srgb, var(--lilac) 40%, transparent)" : "rgba(255,255,255,0.08)")};
+  background: ${(p) => (p.$active ? "color-mix(in srgb, var(--lilac) 15%, transparent)" : "rgba(255,255,255,0.03)")};
   color: ${(p) => (p.$active ? LOUNGE_COLORS.tier1 : "rgba(255,255,255,0.6)")};
   font-size: 12px;
   font-weight: 500;
   cursor: pointer;
   transition: all 0.15s ease;
-  &:hover { border-color: rgba(144,116,242,0.3); }
+  &:hover { border-color: color-mix(in srgb, var(--lilac) 30%, transparent); }
 `;
 
 const ContentList = styled.div`
@@ -140,14 +140,14 @@ const ContentItemBase = styled.a`
   display: block;
   background: ${(props) => props.theme.postBackground};
   border: 1px solid rgba(255,255,255,0.06);
-  border-radius: 8px;
+  border-radius: var(--r-xs);
   text-decoration: none;
   color: inherit;
   overflow: hidden;
   transition: all 0.15s ease;
 
   &:hover {
-    border-color: rgba(144,116,242,0.2);
+    border-color: color-mix(in srgb, var(--lilac) 20%, transparent);
   }
 `;
 
@@ -204,14 +204,14 @@ const TypeBadge = styled.span<{ $type?: string }>`
   text-transform: lowercase;
   letter-spacing: 0.3px;
   padding: 0.1em 0.6em;
-  border-radius: 4px;
+  border-radius: var(--r-xs);
   font-family: var(--font-mono);
   background: ${(p) =>
-    p.$type === "article" ? "rgba(79,77,193,0.15)" :
+    p.$type === "article" ? "color-mix(in srgb, var(--lilac) 15%, transparent)" :
     p.$type === "video" ? "rgba(193,77,120,0.15)" :
     "rgba(193,160,77,0.15)"};
   border: 1px solid ${(p) =>
-    p.$type === "article" ? "rgba(79,77,193,0.3)" :
+    p.$type === "article" ? "color-mix(in srgb, var(--lilac) 30%, transparent)" :
     p.$type === "video" ? "rgba(193,77,120,0.3)" :
     "rgba(193,160,77,0.3)"};
   color: ${(p) =>
@@ -254,7 +254,7 @@ const shimmer = `
 const SkeletonItem = styled.div`
   background: ${(p) => p.theme.postBackground};
   border: 1px solid rgba(255,255,255,0.06);
-  border-radius: 8px;
+  border-radius: var(--r-xs);
   padding: 10px 12px;
   display: flex;
   flex-direction: column;
@@ -264,7 +264,7 @@ const SkeletonItem = styled.div`
 const SkeletonBadge = styled.div`
   width: 52px;
   height: 18px;
-  border-radius: 4px;
+  border-radius: var(--r-xs);
   background: linear-gradient(90deg, rgba(255,255,255,0.04) 0%, rgba(255,255,255,0.08) 50%, rgba(255,255,255,0.04) 100%);
   background-size: 200% 100%;
   animation: shimmer 1.5s infinite;
@@ -274,7 +274,7 @@ const SkeletonBadge = styled.div`
 const SkeletonTitle = styled.div`
   width: 75%;
   height: 15px;
-  border-radius: 4px;
+  border-radius: var(--r-xs);
   background: linear-gradient(90deg, rgba(255,255,255,0.04) 0%, rgba(255,255,255,0.08) 50%, rgba(255,255,255,0.04) 100%);
   background-size: 200% 100%;
   animation: shimmer 1.5s infinite;
@@ -284,7 +284,7 @@ const SkeletonTitle = styled.div`
 const SkeletonDesc = styled.div`
   width: 90%;
   height: 13px;
-  border-radius: 4px;
+  border-radius: var(--r-xs);
   background: linear-gradient(90deg, rgba(255,255,255,0.03) 0%, rgba(255,255,255,0.06) 50%, rgba(255,255,255,0.03) 100%);
   background-size: 200% 100%;
   animation: shimmer 1.5s infinite;

@@ -102,8 +102,8 @@ const LiveBadge = styled.div`
   align-items: center;
   gap: 6px;
   padding: 4px 10px;
-  background: #ef4444;
-  border-radius: 4px;
+  background: var(--danger);
+  border-radius: var(--r-xs);
   font-size: 11px;
   font-weight: 700;
   color: white;
@@ -129,7 +129,7 @@ const ViewerCount = styled.div`
   gap: 4px;
   padding: 4px 8px;
   background: rgba(0, 0, 0, 0.7);
-  border-radius: 4px;
+  border-radius: var(--r-xs);
   font-size: 12px;
   font-weight: 500;
   color: white;
@@ -178,7 +178,7 @@ const WatchButton = styled.div`
   gap: 8px;
   padding: 10px 20px;
   background: ${LOUNGE_COLORS.tier1};
-  border-radius: 8px;
+  border-radius: var(--r-xs);
   font-size: 14px;
   font-weight: 600;
   color: white;

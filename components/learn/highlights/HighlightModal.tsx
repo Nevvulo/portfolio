@@ -3,7 +3,6 @@ import { ChevronDown, ChevronRight, Highlighter, Trash2, X } from "lucide-react"
 import React, { useCallback, useState } from "react";
 import { createPortal } from "react-dom";
 import styled from "styled-components";
-import { LOUNGE_COLORS } from "@/constants/theme";
 
 interface HighlightWithUser {
   id: string;
@@ -294,8 +293,7 @@ export function HighlightModal({
 const Overlay = styled(m.div)`
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.6);
-  backdrop-filter: blur(4px);
+  background: color-mix(in srgb, var(--bg-deep) 72%, transparent);
   z-index: 1100;
 `;
 
@@ -313,11 +311,10 @@ const ModalContainer = styled(m.div)`
   width: 100%;
   max-width: 480px;
   max-height: 80vh;
-  border-radius: 16px;
-  background: rgba(16, 13, 27, 0.98);
-  backdrop-filter: blur(20px);
-  border: 1px solid ${LOUNGE_COLORS.glassBorder};
-  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.5);
+  border-radius: var(--r-lg);
+  background: color-mix(in srgb, var(--bg-raised) 98%, transparent);
+  border: 1px solid var(--hairline);
+  box-shadow: var(--surface-shadow);
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -328,20 +325,24 @@ const ModalHeader = styled.div`
   align-items: center;
   justify-content: space-between;
   padding: 16px 20px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  border-bottom: 1px solid var(--hairline);
 `;
 
 const HeaderTitle = styled.div`
   display: flex;
   align-items: center;
   gap: 10px;
-  font-family: var(--font-display);
-  font-size: 0.75rem;
-  letter-spacing: 0.02em;
-  color: white;
+  font-family: var(--font-serif-display);
+  font-style: italic;
+  font-variation-settings: var(--fr-sub);
+  font-size: 20px;
+  font-weight: 480;
+  letter-spacing: -0.012em;
+  text-transform: lowercase;
+  color: var(--ink);
 
   svg {
-    color: ${LOUNGE_COLORS.tier1};
+    color: var(--rose);
   }
 `;
 
@@ -351,16 +352,20 @@ const CloseButton = styled.button`
   justify-content: center;
   width: 32px;
   height: 32px;
-  border-radius: 8px;
+  border-radius: var(--r-xs);
   border: none;
   background: transparent;
-  color: rgba(255, 255, 255, 0.6);
+  color: var(--ink-faint);
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition:
+    color var(--dur-micro) var(--ease-silk),
+    background-color var(--dur-micro) var(--ease-silk),
+    border-color var(--dur-micro) var(--ease-silk),
+    transform var(--dur-hover) var(--ease-silk);
 
   &:hover {
-    background: rgba(255, 255, 255, 0.1);
-    color: white;
+    background: color-mix(in srgb, var(--ink) 10%, transparent);
+    color: var(--ink);
   }
 `;
 
@@ -373,12 +378,12 @@ const ModalContent = styled.div`
 const EmptyState = styled.p`
   padding: 32px;
   text-align: center;
-  color: rgba(255, 255, 255, 0.5);
+  color: var(--ink-faint);
   font-size: 14px;
 `;
 
 const UserGroup = styled.div`
-  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  border-bottom: 1px solid var(--hairline);
 
   &:last-child {
     border-bottom: none;
@@ -397,7 +402,7 @@ const UserHeader = styled.button`
   transition: background 0.15s ease;
 
   &:hover {
-    background: rgba(255, 255, 255, 0.03);
+    background: color-mix(in srgb, var(--ink) 3%, transparent);
   }
 `;
 
@@ -417,7 +422,7 @@ const Avatar = styled.img`
 const UserName = styled.span`
   font-size: 14px;
   font-weight: 500;
-  color: rgba(255, 255, 255, 0.9);
+  color: var(--ink);
   display: flex;
   align-items: center;
   gap: 6px;
@@ -425,12 +430,12 @@ const UserName = styled.span`
 
 const HighlightCountLabel = styled.span`
   font-weight: 400;
-  color: rgba(255, 255, 255, 0.5);
+  color: var(--ink-faint);
 `;
 
 const ExpandIcon = styled.span<{ $isExpanded: boolean }>`
   display: flex;
-  color: rgba(255, 255, 255, 0.4);
+  color: var(--ink-faint);
   transition: transform 0.15s ease;
   transform: rotate(${(props) => (props.$isExpanded ? "0deg" : "-90deg")});
 `;
@@ -452,14 +457,14 @@ const HighlightItem = styled(m.button)`
   gap: 12px;
 
   &:hover {
-    background: rgba(144, 116, 242, 0.1);
+    background: color-mix(in srgb, var(--rose-fill) 10%, transparent);
   }
 `;
 
 const HighlightText = styled.span`
   flex: 1;
   font-size: 13px;
-  color: rgba(255, 255, 255, 0.7);
+  color: var(--ink-muted);
   line-height: 1.4;
   font-style: italic;
 `;
@@ -477,8 +482,8 @@ const ReactionBadges = styled.div`
   gap: 2px;
   font-size: 12px;
   padding: 2px 6px;
-  background: rgba(255, 255, 255, 0.05);
-  border-radius: 10px;
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
+  border-radius: var(--r-sm);
 `;
 
 const DeleteButton = styled(m.button)`
@@ -487,10 +492,10 @@ const DeleteButton = styled(m.button)`
   justify-content: center;
   width: 24px;
   height: 24px;
-  border-radius: 4px;
+  border-radius: var(--r-xs);
   border: none;
   background: transparent;
-  color: rgba(255, 255, 255, 0.4);
+  color: var(--ink-faint);
   cursor: pointer;
   opacity: 0;
   transition: opacity 0.15s ease, background 0.15s ease;
@@ -500,14 +505,14 @@ const DeleteButton = styled(m.button)`
   }
 
   &:hover {
-    background: rgba(239, 68, 68, 0.2);
-    color: #ef4444;
+    background: color-mix(in srgb, var(--danger) 20%, transparent);
+    color: var(--danger);
   }
 `;
 
 const ScrollIcon = styled.span`
   display: flex;
-  color: ${LOUNGE_COLORS.tier1};
+  color: var(--rose);
   opacity: 0.7;
   flex-shrink: 0;
 `;

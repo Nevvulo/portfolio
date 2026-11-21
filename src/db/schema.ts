@@ -4,7 +4,6 @@ import {
   index,
   integer,
   jsonb,
-  numeric,
   pgTable,
   real,
   serial,
@@ -22,7 +21,11 @@ export const users = pgTable(
   "users",
   {
     id: serial("id").primaryKey(),
-    clerkId: varchar("clerk_id", { length: 255 }).notNull().unique(),
+    // Legacy Clerk id — only set on pre-WorkOS rows. New rows use workosId.
+    clerkId: varchar("clerk_id", { length: 255 }).unique(),
+    workosId: varchar("workos_id", { length: 255 }).unique(),
+    email: varchar("email", { length: 254 }),
+    stripeCustomerId: varchar("stripe_customer_id", { length: 255 }).unique(),
     discordId: varchar("discord_id", { length: 255 }),
     fluxerId: varchar("fluxer_id", { length: 255 }),
     username: varchar("username", { length: 255 }).unique(),
@@ -1075,6 +1078,11 @@ export const consultancyInquiries = pgTable(
     // e.g. "website" | "web-app" | "mobile-app" | "discord-bot" | "game" | "other"
     projectType: varchar("project_type", { length: 40 }).notNull(),
     description: text("description").notNull(),
+    company: varchar("company", { length: 120 }),
+    // e.g. "under-5k" | "5k-15k" | "15k-50k" | "50k-plus" | "unsure"
+    budget: varchar("budget", { length: 20 }),
+    // true when the enquirer also booked a call through Calendly
+    bookedCall: boolean("booked_call").notNull().default(false),
     // new | contacted | quoted | accepted | declined | archived
     status: varchar("status", { length: 20 }).notNull().default("new"),
     createdAt: timestamp("created_at").notNull().defaultNow(),

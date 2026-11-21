@@ -3,7 +3,7 @@
  * Replaces "use server" action imports that don't work in Pages Router.
  */
 import type { NextApiRequest, NextApiResponse } from "next";
-import { desc, eq, and, sql } from "drizzle-orm";
+import { desc, eq } from "drizzle-orm";
 import { getPostsForBento, getPostBySlug } from "@/src/db/queries/blog";
 import { getCurrentUserApi } from "@/src/db/api-auth";
 import { db } from "@/src/db";

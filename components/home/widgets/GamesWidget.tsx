@@ -42,7 +42,7 @@ export function SoftwareWidget({ software: externalSoftware }: SoftwareWidgetPro
       if (software.links?.website) return software.links.website;
       if (software.links?.github) return software.links.github;
     }
-    return `/projects/${software.slug}`;
+    return "/projects";
   };
 
   // Separate hero and regular cards, limit to 3 total
@@ -59,7 +59,7 @@ export function SoftwareWidget({ software: externalSoftware }: SoftwareWidgetPro
         {heroCard && (() => {
           const href = getHref(heroCard);
           const isExternal = href.startsWith("http");
-          const accent = heroCard.accentColor ?? "#6366f1";
+          const accent = heroCard.accentColor ?? "var(--lilac)";
           const isComingSoon = heroCard.status === "coming-soon";
           const statusMap: Record<string, "active" | "beta" | "soon"> = {
             "active": "active",
@@ -82,10 +82,9 @@ export function SoftwareWidget({ software: externalSoftware }: SoftwareWidgetPro
               $comingSoon={isComingSoon}
               $heroBanner={heroCard.bannerUrl}
             >
-              <SoftwareCardGlow $color={accent} />
               <SoftwareHeroContent>
                 <SoftwareBadgeRow>
-                  <SoftwareBadge $color={accent}>{heroCard.type.toUpperCase()}</SoftwareBadge>
+                  <SoftwareBadge $color={accent}>{heroCard.type}</SoftwareBadge>
                   {heroCard.status !== "archived" && (
                     <SoftwareStatusBadge $status={statusMap[heroCard.status] ?? "active"}>
                       {statusLabel[heroCard.status] ?? heroCard.status}
@@ -102,7 +101,6 @@ export function SoftwareWidget({ software: externalSoftware }: SoftwareWidgetPro
                 </SoftwareHeroTitleRow>
                 <SoftwareHeroDesc>{heroCard.shortDescription}</SoftwareHeroDesc>
               </SoftwareHeroContent>
-              <SoftwareCardScanlines />
             </SoftwareHeroCard>
           );
         })()}
@@ -112,7 +110,7 @@ export function SoftwareWidget({ software: externalSoftware }: SoftwareWidgetPro
           {regularCards.map((software) => {
             const href = getHref(software);
             const isExternal = href.startsWith("http");
-            const accent = software.accentColor ?? "#6366f1";
+            const accent = software.accentColor ?? "var(--lilac)";
             const isComingSoon = software.status === "coming-soon";
             const hasBanner = !!software.bannerUrl;
 
@@ -126,7 +124,6 @@ export function SoftwareWidget({ software: externalSoftware }: SoftwareWidgetPro
                 $comingSoon={isComingSoon}
                 $hasBanner={hasBanner}
               >
-                <SoftwareCardGlow $color={accent} />
                 {hasBanner && <SoftwareCardBanner $src={software.bannerUrl!} />}
                 <SoftwareSmallContent $hasBanner={hasBanner}>
                   {!hasBanner && (
@@ -141,7 +138,6 @@ export function SoftwareWidget({ software: externalSoftware }: SoftwareWidgetPro
                   <SoftwareSmallTitle>{software.name}</SoftwareSmallTitle>
                   <SoftwareSmallDesc>{software.shortDescription}</SoftwareSmallDesc>
                 </SoftwareSmallContent>
-                <SoftwareCardScanlines />
               </SoftwareSmallCard>
             );
           })}
@@ -256,7 +252,7 @@ export function GamesWidget({ games: externalGames }: GamesWidgetProps = {}) {
               if (game.links?.roblox) return game.links.roblox;
               if (game.links?.website) return game.links.website;
             }
-            return `/projects/${game.slug}`;
+            return "/projects";
           };
           const href = getGameHref();
           const isExternal = href.startsWith("http");
@@ -268,7 +264,7 @@ export function GamesWidget({ games: externalGames }: GamesWidgetProps = {}) {
               target={isExternal ? "_blank" : undefined}
               rel={isExternal ? "noopener noreferrer" : undefined}
             >
-              <GameImageContainer $gradient={game.background || "linear-gradient(135deg, rgba(16,185,129,0.2), rgba(59,130,246,0.15))"}>
+              <GameImageContainer $gradient={game.background || "var(--veil-fallback)"}>
                 {game.bannerUrl ? (
                   <GameBannerImage src={game.bannerUrl} alt={game.name} />
                 ) : (
@@ -335,6 +331,13 @@ function formatNumber(num: number): string {
 // Shared styled components
 // ============================================
 
+/** An accent (hex or CSS var) at a given strength, for tints and borders */
+const tint = (color: string, percent: number) =>
+  `color-mix(in srgb, ${color} ${percent}%, transparent)`;
+
+/* §7.5 pastel pill colours; mint has no token, so its spec values live here */
+const MINT = "#9fe3c7";
+
 const SoftwareWidgetContent = styled.div`
   display: flex;
   flex-direction: column;
@@ -351,43 +354,21 @@ const SoftwareGrid = styled.div`
   }
 `;
 
-const SoftwareCardScanlines = styled.div`
-  position: absolute;
-  inset: 0;
-  background: repeating-linear-gradient(
-    0deg,
-    transparent,
-    transparent 2px,
-    rgba(0, 0, 0, 0.03) 2px,
-    rgba(0, 0, 0, 0.03) 4px
-  );
-  pointer-events: none;
-  z-index: 3;
-`;
-
-const SoftwareCardGlow = styled.div<{ $color: string }>`
-  position: absolute;
-  top: -50%;
-  left: -50%;
-  width: 200%;
-  height: 200%;
-  background: radial-gradient(circle at center, ${(props) => props.$color}08 0%, transparent 50%);
-  pointer-events: none;
-  z-index: 1;
-`;
-
+/* the card recipe (spec §7.5): surface, hairline, static shadow, no backdrop-filter */
 const SoftwareHeroCard = styled.a<{ $accent: string; $comingSoon?: boolean; $heroBanner?: string }>`
   position: relative;
   display: flex;
   flex-direction: column;
-  border-radius: 12px;
-  background: linear-gradient(135deg, rgba(20, 15, 35, 0.85) 0%, rgba(30, 25, 50, 0.7) 100%);
-  backdrop-filter: blur(12px);
-  border: 1px solid ${(props) => props.$accent}30;
+  border-radius: var(--r-md);
+  background: var(--surface);
+  border: 1px solid ${(props) => tint(props.$accent, 19)};
+  box-shadow: var(--surface-shadow);
   text-decoration: none;
-  color: ${(props) => props.theme.contrast};
+  color: var(--ink);
   overflow: hidden;
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  transition:
+    transform var(--dur-hover) var(--ease-silk),
+    border-color var(--dur-micro) var(--ease-silk);
   cursor: ${(props) => (props.$comingSoon ? "default" : "pointer")};
 
   ${(props) => props.$heroBanner && `
@@ -408,22 +389,17 @@ const SoftwareHeroCard = styled.a<{ $accent: string; $comingSoon?: boolean; $her
     border-style: dashed;
   `}
 
-  &:hover {
-    transform: ${(props) => (props.$comingSoon ? "none" : "translateY(-2px)")};
-    border-color: ${(props) => props.$accent}60;
-    box-shadow: ${(props) =>
-      props.$comingSoon ? "none" : `0 8px 24px rgba(0, 0, 0, 0.25), 0 0 40px ${props.$accent}10`};
+  @media (hover: hover) {
+    &:hover {
+      transform: ${(props) => (props.$comingSoon ? "none" : "translateY(-2px)")};
+      border-color: ${(props) => tint(props.$accent, 38)};
+    }
   }
 
-  &::before {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    height: 1px;
-    background: linear-gradient(90deg, transparent, ${(props) => props.$accent}50, transparent);
-    z-index: 2;
+  @media (prefers-reduced-motion: reduce) {
+    &:hover {
+      transform: none;
+    }
   }
 `;
 
@@ -446,26 +422,26 @@ const SoftwareHeroIcon = styled.div`
   width: 36px;
   height: 36px;
   flex-shrink: 0;
-  border-radius: 8px;
+  border-radius: var(--r-xs);
   overflow: hidden;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+  box-shadow: 0 4px 12px rgba(20, 6, 24, 0.3);
 `;
 
 const SoftwareHeroTitle = styled.h3`
-  font-size: 1.25rem;
-  font-weight: 700;
-  color: ${(props) => props.theme.contrast};
   margin: 0;
-  letter-spacing: -0.3px;
-  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+  font-family: var(--font-serif-display);
+  font-variation-settings: "SOFT" 50;
+  font-size: 1.3rem;
+  font-weight: 560;
+  letter-spacing: -0.01em;
+  color: var(--ink);
 `;
 
 const SoftwareHeroDesc = styled.p`
   font-size: 0.8rem;
-  color: ${(props) => props.theme.contrast}bb;
+  color: var(--ink-muted);
   margin: 0;
   line-height: 1.4;
-  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
 `;
 
 const SoftwareBadgeRow = styled.div`
@@ -478,47 +454,52 @@ const SoftwareBadgeRow = styled.div`
 
 const SoftwareBadge = styled.span<{ $color: string }>`
   display: inline-flex;
-  padding: 2px 6px;
-  font-family: var(--font-mono);
-  font-size: 9px;
+  align-items: center;
+  height: 20px;
+  padding: 0 8px;
+  font-family: var(--font-sans);
+  font-size: 10.5px;
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-  border-radius: 3px;
-  background: ${(props) => props.$color}15;
+  line-height: 1;
+  text-transform: lowercase;
+  border-radius: var(--r-pill);
+  background: ${(props) => tint(props.$color, 14)};
   color: ${(props) => props.$color};
-  border: 1px solid ${(props) => props.$color}30;
 `;
 
 const SoftwareStatusBadge = styled.span<{ $status: "active" | "soon" | "beta" }>`
   display: inline-flex;
   align-items: center;
-  gap: 3px;
-  padding: 2px 6px;
-  font-family: var(--font-mono);
-  font-size: 8px;
+  gap: 4px;
+  height: 20px;
+  padding: 0 8px;
+  font-family: var(--font-sans);
+  font-size: 10.5px;
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.4px;
-  border-radius: 3px;
+  line-height: 1;
+  text-transform: lowercase;
+  border-radius: var(--r-pill);
   background: ${(props) =>
     props.$status === "active"
-      ? "rgba(34, 197, 94, 0.15)"
+      ? "rgba(159, 227, 199, 0.14)"
       : props.$status === "beta"
-        ? "rgba(234, 179, 8, 0.15)"
-        : "rgba(255, 255, 255, 0.05)"};
+        ? tint("var(--honey-fill)", 18)
+        : tint("var(--ink)", 6)};
   color: ${(props) =>
     props.$status === "active"
-      ? "#22c55e"
+      ? MINT
       : props.$status === "beta"
-        ? "#eab308"
-        : "rgba(255, 255, 255, 0.5)"};
-  border: 1px solid ${(props) =>
-    props.$status === "active"
-      ? "rgba(34, 197, 94, 0.3)"
-      : props.$status === "beta"
-        ? "rgba(234, 179, 8, 0.3)"
-        : "rgba(255, 255, 255, 0.1)"};
+        ? "var(--honey)"
+        : "var(--ink-muted)"};
+
+  ${(props) =>
+    props.$status === "active" &&
+    `
+    [data-theme="light"] & {
+      color: var(--mint);
+      background: rgba(30, 107, 82, 0.1);
+    }
+  `}
 
   &::before {
     content: '';
@@ -526,14 +507,6 @@ const SoftwareStatusBadge = styled.span<{ $status: "active" | "soon" | "beta" }>
     height: 4px;
     border-radius: 50%;
     background: currentColor;
-    ${(props) => props.$status === "active" && `
-      animation: statusPulse 2s ease-in-out infinite;
-    `}
-  }
-
-  @keyframes statusPulse {
-    0%, 100% { opacity: 1; }
-    50% { opacity: 0.4; }
   }
 `;
 
@@ -542,14 +515,16 @@ const SoftwareSmallCard = styled.a<{ $accent: string; $comingSoon?: boolean; $ha
   display: flex;
   flex-direction: column;
   min-height: ${(props) => props.$hasBanner ? "auto" : "100px"};
-  border-radius: 10px;
-  background: linear-gradient(135deg, rgba(20, 15, 35, 0.9) 0%, rgba(30, 25, 50, 0.8) 100%);
-  backdrop-filter: blur(12px);
-  border: 1px solid ${(props) => props.$accent}25;
+  border-radius: var(--r-md);
+  background: var(--surface);
+  border: 1px solid ${(props) => tint(props.$accent, 15)};
+  box-shadow: var(--surface-shadow);
   text-decoration: none;
-  color: ${(props) => props.theme.contrast};
+  color: var(--ink);
   overflow: hidden;
-  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  transition:
+    transform var(--dur-hover) var(--ease-silk),
+    border-color var(--dur-micro) var(--ease-silk);
   cursor: ${(props) => (props.$comingSoon ? "default" : "pointer")};
 
   ${(props) => props.$comingSoon && `
@@ -557,21 +532,17 @@ const SoftwareSmallCard = styled.a<{ $accent: string; $comingSoon?: boolean; $ha
     border-style: dashed;
   `}
 
-  &:hover {
-    transform: ${(props) => (props.$comingSoon ? "none" : "translateY(-2px)")};
-    border-color: ${(props) => props.$accent}50;
-    box-shadow: ${(props) => props.$comingSoon ? "none" : `0 6px 16px rgba(0, 0, 0, 0.2)`};
+  @media (hover: hover) {
+    &:hover {
+      transform: ${(props) => (props.$comingSoon ? "none" : "translateY(-2px)")};
+      border-color: ${(props) => tint(props.$accent, 31)};
+    }
   }
 
-  &::before {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    height: 1px;
-    background: linear-gradient(90deg, transparent, ${(props) => props.$accent}40, transparent);
-    z-index: 2;
+  @media (prefers-reduced-motion: reduce) {
+    &:hover {
+      transform: none;
+    }
   }
 `;
 
@@ -588,7 +559,7 @@ const SoftwareCardBanner = styled.div<{ $src: string }>`
     content: '';
     position: absolute;
     inset: 0;
-    background: linear-gradient(to bottom, transparent 20%, rgba(20, 15, 35, 0.95) 100%);
+    background: linear-gradient(to bottom, transparent 20%, color-mix(in srgb, var(--bg-raised) 95%, transparent) 100%);
   }
 `;
 
@@ -608,25 +579,27 @@ const SoftwareSmallIcon = styled.div<{ $color: string; $hasLogo?: boolean }>`
   justify-content: center;
   width: 32px;
   height: 32px;
-  background: ${(props) => props.$hasLogo ? "transparent" : `${props.$color}15`};
-  border: ${(props) => props.$hasLogo ? "none" : `1px solid ${props.$color}30`};
-  border-radius: 8px;
+  background: ${(props) => props.$hasLogo ? "transparent" : tint(props.$color, 8)};
+  border: ${(props) => props.$hasLogo ? "none" : `1px solid ${tint(props.$color, 19)}`};
+  border-radius: var(--r-xs);
   color: ${(props) => props.$color};
   margin-bottom: 0.5rem;
   overflow: hidden;
 `;
 
 const SoftwareSmallTitle = styled.h4`
-  font-size: 0.9rem;
-  font-weight: 600;
-  color: ${(props) => props.theme.contrast};
   margin: 0 0 0.2rem 0;
-  letter-spacing: -0.2px;
+  font-family: var(--font-serif-display);
+  font-variation-settings: "SOFT" 50;
+  font-size: 1rem;
+  font-weight: 560;
+  letter-spacing: -0.01em;
+  color: var(--ink);
 `;
 
 const SoftwareSmallDesc = styled.p`
-  font-size: 0.7rem;
-  color: ${(props) => props.theme.contrast}70;
+  font-size: 0.72rem;
+  color: var(--ink-muted);
   margin: 0;
   line-height: 1.35;
   display: -webkit-box;
@@ -643,14 +616,21 @@ const GamesList = styled.div`
 
 const GameCard = styled(Link)`
   display: block;
-  border-radius: 10px;
+  border-radius: var(--r-md);
   overflow: hidden;
   text-decoration: none;
-  transition: all 0.2s ease;
+  transition: transform var(--dur-hover) var(--ease-silk);
 
-  &:hover {
-    transform: translateY(-1px);
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  @media (hover: hover) {
+    &:hover {
+      transform: translateY(-2px);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &:hover {
+      transform: none;
+    }
   }
 `;
 
@@ -658,9 +638,9 @@ const GameImageContainer = styled.div<{ $gradient?: string }>`
   position: relative;
   width: 100%;
   aspect-ratio: 16 / 9;
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid rgba(255, 255, 255, 0.06);
-  border-radius: 10px;
+  background: var(--surface);
+  border: 1px solid var(--surface-border);
+  border-radius: var(--r-md);
   overflow: hidden;
   ${(p) => p.$gradient && `background: ${p.$gradient};`}
 `;
@@ -671,10 +651,11 @@ const GameBannerImage = styled.img`
   object-fit: cover;
 `;
 
+/* the photo-overlay gradient (spec §7.5): white text sits on it in both modes */
 const GameOverlay = styled.div`
   position: absolute;
   inset: 0;
-  background: linear-gradient(135deg, rgba(0, 0, 0, 0.7) 0%, rgba(0, 0, 0, 0.3) 40%, transparent 70%);
+  background: linear-gradient(135deg, rgba(20, 11, 23, 0.78) 0%, rgba(20, 11, 23, 0.35) 40%, transparent 70%);
   pointer-events: none;
 `;
 
@@ -690,10 +671,13 @@ const GameInfo = styled.div`
 
 const GameTitle = styled.h4`
   margin: 0;
-  font-size: 16px;
-  font-weight: 700;
-  color: white;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+  font-family: var(--font-serif-display);
+  font-variation-settings: "SOFT" 50;
+  font-size: 18px;
+  font-weight: 560;
+  letter-spacing: -0.01em;
+  color: var(--paper);
+  text-shadow: 0 1px 3px rgba(20, 6, 24, 0.5);
 `;
 
 const GameStatsRow = styled.div`
@@ -708,8 +692,9 @@ const GameStat = styled.div<{ $highlight?: boolean }>`
   gap: 4px;
   font-size: 11px;
   font-weight: 500;
-  color: ${(p) => (p.$highlight ? "#4ade80" : "rgba(255, 255, 255, 0.8)")};
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+  font-variant-numeric: tabular-nums;
+  color: ${(p) => (p.$highlight ? MINT : "rgba(255, 253, 251, 0.82)")};
+  text-shadow: 0 1px 2px rgba(20, 6, 24, 0.5);
 
   svg {
     opacity: 0.9;
@@ -720,28 +705,27 @@ const PlayerDot = styled.div`
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: #4ade80;
-  box-shadow: 0 0 4px #4ade80;
+  background: ${MINT};
 `;
 
+/* sits on the banner, so it keeps the photo-overlay colours in both modes */
 const StatusBadge = styled.div<{ $status?: string }>`
   position: absolute;
   top: 8px;
   left: 8px;
-  padding: 2px 6px;
-  border-radius: 4px;
-  font-size: 10px;
+  height: 20px;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 8px;
+  border-radius: var(--r-pill);
+  font-family: var(--font-sans);
+  font-size: 10.5px;
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.3px;
+  line-height: 1;
+  text-transform: lowercase;
   z-index: 2;
-  background: ${(p) =>
-    p.$status === "beta"
-      ? "rgba(59, 130, 246, 0.85)"
-      : p.$status === "coming-soon"
-        ? "rgba(245, 158, 11, 0.85)"
-        : "rgba(107, 114, 128, 0.85)"};
-  color: white;
+  background: rgba(20, 11, 23, 0.78);
+  color: var(--paper);
 `;
 
 const StatusBadgeTopRight = styled(StatusBadge)`
@@ -753,23 +737,27 @@ const StatusBadgeTopRight = styled(StatusBadge)`
 const SoonOverlay = styled.div`
   position: absolute;
   inset: 0;
-  background: linear-gradient(225deg, rgba(0, 0, 0, 0.65) 0%, rgba(0, 0, 0, 0.25) 30%, transparent 55%);
+  background: linear-gradient(225deg, rgba(20, 11, 23, 0.65) 0%, rgba(20, 11, 23, 0.25) 30%, transparent 55%);
   z-index: 2;
   display: flex;
   align-items: flex-start;
   justify-content: flex-end;
-  padding: 8px 10px;
+  padding: 8px 12px;
   pointer-events: none;
 `;
 
 const SoonOverlayTopRight = styled(SoonOverlay)``;
 
+/* the Shantell "soon!" tag from the compact tiles (spec §7.6) */
 const SoonLabel = styled.span`
-  font-family: "Fira Code", var(--font-mono), monospace;
-  font-size: 22px;
-  font-weight: 700;
-  color: rgba(255, 255, 255, 0.7);
-  letter-spacing: 0.5px;
+  display: inline-block;
+  font-family: var(--font-hand);
+  font-variation-settings: var(--hand-axes);
+  font-size: 20px;
+  font-weight: 500;
+  line-height: 1.2;
+  color: var(--honey-fill);
+  rotate: 6deg;
 `;
 
 const PlaceholderIcon = styled.div`
@@ -778,5 +766,5 @@ const PlaceholderIcon = styled.div`
   display: flex;
   align-items: center;
   justify-content: center;
-  color: rgba(255, 255, 255, 0.3);
+  color: var(--ink-faint);
 `;

@@ -1,5 +1,7 @@
+"use client";
+
 import Image from "next/image";
-import styled from "styled-components";
+import styled, { css } from "styled-components";
 import GolfquestBanner from "../../assets/img/games/golfquest.png";
 import FluxBanner from "../../assets/img/projects/banner/flux.png";
 import UnloanBanner from "../../assets/img/projects/banner/unloan.png";
@@ -27,6 +29,11 @@ interface FeaturedProjectCardProps {
   isSmallest?: boolean;
 }
 
+/**
+ * Featured work card (spec §7.5 image card): the project's own banner and
+ * brand gradient, white type over a plum corner shade. Lifts on hover with a
+ * rose highlight border; the banner eases in slightly.
+ */
 export function FeaturedProjectCard({
   project,
   href,
@@ -52,7 +59,8 @@ export function FeaturedProjectCard({
         ) : null}
         <ColorGradient $gradient={project.background} $fullCover={!hasBanner} />
         <DarkCornerOverlay $topLeft={isSmallest} />
-        <ContentWrapper>
+        {/* Type sits on a photo in both modes, so it reads with dark tokens */}
+        <ContentWrapper data-theme="dark">
           {project.logoUrl && project.logoWidth && project.logoHeight ? (
             project.logoIncludesName ? (
               // Logo includes name - show logo only
@@ -73,12 +81,12 @@ export function FeaturedProjectCard({
                   alt={`${project.name} logo`}
                   style={{ objectFit: "contain" }}
                 />
-                <ProjectName>{project.name}</ProjectName>
+                <ProjectName $compact={isSmallest}>{project.name}</ProjectName>
               </LogoWithTitle>
             )
           ) : (
             // No logo - show title only
-            <ProjectName>{project.name}</ProjectName>
+            <ProjectName $compact={isSmallest}>{project.name}</ProjectName>
           )}
           <ProjectDescription>{project.shortDescription}</ProjectDescription>
         </ContentWrapper>
@@ -87,23 +95,53 @@ export function FeaturedProjectCard({
   );
 }
 
-const LinkWrapper = styled(StrippedLink)`
-  display: block;
-  width: 100%;
+const ImageWrapper = styled.div`
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+
+  img {
+    z-index: 0 !important;
+    transition: transform 600ms var(--ease-silk);
+  }
 `;
 
 const Container = styled.div<{ $isSmaller?: boolean; $isSmallest?: boolean }>`
   position: relative;
   cursor: pointer;
-  border-radius: 12px;
+  border-radius: var(--r-lg);
   width: 100%;
   height: ${(props) => (props.$isSmallest ? "140px" : props.$isSmaller ? "280px" : "350px")};
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1), 0 1px 3px rgba(0, 0, 0, 0.08);
+  border: 1px solid var(--surface-border);
+  box-shadow: var(--surface-shadow);
   overflow: hidden;
-  transition: box-shadow 0.2s ease;
+  isolation: isolate;
 
-  &:hover {
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15), 0 2px 6px rgba(0, 0, 0, 0.1);
+  /* photo-card rim: a top-lit inner edge over the photo, so the card reads
+     as a lit object rather than a cut-out (painted before ::after) */
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    border-radius: inherit;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.14),
+      inset 0 0 0 1px rgba(255, 255, 255, 0.05);
+    pointer-events: none;
+  }
+
+  /* rose highlight border, faded in on hover (box-shadow never animates) */
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    border-radius: inherit;
+    border: 1px solid color-mix(in srgb, var(--rose) 55%, transparent);
+    opacity: 0;
+    transition: opacity var(--dur-hover) var(--ease-silk);
+    pointer-events: none;
   }
 
   @media (max-width: 768px) {
@@ -111,18 +149,69 @@ const Container = styled.div<{ $isSmaller?: boolean; $isSmallest?: boolean }>`
   }
 `;
 
-const ImageWrapper = styled.div`
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
+/* Lifts on hover and settles back more slowly; presses in briefly; a
+   keyboard focus gets the same raised, lit state as hover */
+const LinkWrapper = styled(StrippedLink)`
+  display: block;
   width: 100%;
-  height: 100%;
-  z-index: 0;
+  border-radius: var(--r-lg);
+  /* Owns both properties, and outranks Magnetize's injected .mag-move
+     (translate only), so the lift keeps its transition while the magnet's
+     drift keeps its slower, weightier follow */
+  &,
+  &.mag-move {
+    transition:
+      transform 640ms var(--ease-silk),
+      translate 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+  }
 
-  img {
-    z-index: 0 !important;
+  /* declared first so a press (below) wins over a focused lift */
+  &:focus-visible {
+    transform: translateY(-4px);
+    outline-offset: 4px;
+  }
+
+  &:focus-visible ${Container}::after {
+    opacity: 1;
+  }
+
+  @media (hover: hover) {
+    &:hover {
+      transform: translateY(-4px);
+      transition-duration: 420ms, 0.6s;
+    }
+
+    &:hover ${Container}::after {
+      opacity: 1;
+    }
+
+    &:hover ${ImageWrapper} img {
+      transform: scale(1.03);
+    }
+
+    &:active {
+      transform: translateY(-2px) scale(0.985);
+      transition-duration: var(--dur-press), 0.6s;
+    }
+  }
+
+  @media (hover: none) {
+    &:active {
+      transform: scale(0.98);
+      transition-duration: var(--dur-press), 0.6s;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &:hover,
+    &:active,
+    &:focus-visible {
+      transform: none;
+    }
+
+    &:hover ${ImageWrapper} img {
+      transform: none;
+    }
   }
 `;
 
@@ -133,7 +222,7 @@ const ColorGradient = styled.div<{ $gradient?: string; $fullCover?: boolean }>`
   right: 0;
   width: 100%;
   height: ${(props) => (props.$fullCover ? "100%" : "135%")};
-  background: ${(props) => (props.$fullCover ? "none" : "rgba(0, 0, 0, 0.3)")};
+  background: ${(props) => (props.$fullCover ? "none" : "rgba(20, 11, 23, 0.3)")};
   background-image: ${(props) => props.$gradient || "none"};
   -webkit-mask-image: ${(props) =>
     props.$fullCover ? "none" : "linear-gradient(180deg, transparent 0%, rgb(0, 0, 0) 100%)"};
@@ -143,29 +232,23 @@ const ColorGradient = styled.div<{ $gradient?: string; $fullCover?: boolean }>`
   pointer-events: none;
 `;
 
+/** Plum shade in the corner the copy sits in */
+const cornerShade = (at: string) => css`
+  background: radial-gradient(
+    ellipse 130% 110% at ${at},
+    rgba(20, 11, 23, 0.72) 0%,
+    rgba(20, 11, 23, 0.56) 15%,
+    rgba(20, 11, 23, 0.4) 30%,
+    rgba(20, 11, 23, 0.2) 50%,
+    rgba(20, 11, 23, 0.05) 70%,
+    transparent 85%
+  );
+`;
+
 const DarkCornerOverlay = styled.div<{ $topLeft?: boolean }>`
   position: absolute;
   inset: 0;
-  background: ${({ $topLeft }) =>
-    $topLeft
-      ? `radial-gradient(
-          ellipse 130% 110% at 0% 0%,
-          rgba(0, 0, 0, 0.7) 0%,
-          rgba(0, 0, 0, 0.55) 15%,
-          rgba(0, 0, 0, 0.4) 30%,
-          rgba(0, 0, 0, 0.2) 50%,
-          rgba(0, 0, 0, 0.05) 70%,
-          transparent 85%
-        )`
-      : `radial-gradient(
-          ellipse 130% 110% at 0% 100%,
-          rgba(0, 0, 0, 0.7) 0%,
-          rgba(0, 0, 0, 0.55) 15%,
-          rgba(0, 0, 0, 0.4) 30%,
-          rgba(0, 0, 0, 0.2) 50%,
-          rgba(0, 0, 0, 0.05) 70%,
-          transparent 85%
-        )`};
+  ${({ $topLeft }) => cornerShade($topLeft ? "0% 0%" : "0% 100%")}
   z-index: 1;
   pointer-events: none;
 `;
@@ -180,10 +263,15 @@ const ContentWrapper = styled.div`
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
+  color: var(--ink);
+
+  @media (max-width: 600px) {
+    padding: 1.25em 1.5em 1.5em;
+  }
 `;
 
 const LogoImage = styled(Image)`
-  filter: drop-shadow(0px 2px 4px rgba(0, 0, 0, 0.5));
+  filter: drop-shadow(0px 2px 4px rgba(20, 11, 23, 0.5));
 `;
 
 const LogoWithTitle = styled.div`
@@ -193,20 +281,27 @@ const LogoWithTitle = styled.div`
   gap: 0.75rem;
 `;
 
-const ProjectName = styled.h2`
-  color: white;
-  font-size: 1.8rem;
-  font-weight: 700;
+/* Card title recipe (spec §7.5): Fraunces roman, SOFT 50 */
+const ProjectName = styled.h3<{ $compact?: boolean }>`
   margin: 0;
-  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
+  font-family: var(--font-serif-display);
+  font-variation-settings: "SOFT" 50;
+  font-size: ${(props) => (props.$compact ? "22px" : "28px")};
+  font-weight: 560;
+  letter-spacing: -0.015em;
+  line-height: 1.1;
+  color: var(--ink);
+  text-shadow: 0 2px 6px rgba(20, 11, 23, 0.45);
 `;
 
 const ProjectDescription = styled.p`
-  color: rgba(255, 255, 255, 0.9);
-  font-size: 1rem;
-  line-height: 1.4;
   margin: 0;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+  max-width: 52ch;
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.45;
+  color: color-mix(in srgb, var(--ink) 88%, transparent);
+  text-shadow: 0 1px 2px rgba(20, 11, 23, 0.5);
 `;
 
 // Legacy component for static game data (non-Convex)
@@ -239,7 +334,7 @@ export function FeaturedProjectPreview({
         </ImageWrapper>
         <ColorGradient $gradient={background} />
         <DarkCornerOverlay />
-        <ContentWrapper>{Preview && <Preview />}</ContentWrapper>
+        <ContentWrapper data-theme="dark">{Preview && <Preview />}</ContentWrapper>
       </Container>
     </LinkWrapper>
   );

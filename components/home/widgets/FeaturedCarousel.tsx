@@ -1,3 +1,4 @@
+import { reducedMotion } from "@/lib/motion";
 import { useQuery as useRQ } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight, ExternalLink } from "lucide-react";
 import Link from "next/link";
@@ -26,7 +27,8 @@ export function FeaturedCarousel({ items: externalItems }: FeaturedCarouselProps
   const slideCount = items?.length ?? 0;
 
   useEffect(() => {
-    if (slideCount <= 1 || isPaused) return;
+    // no auto-advance under reduced motion: the visitor moves it themselves
+    if (slideCount <= 1 || isPaused || reducedMotion()) return;
     intervalRef.current = setInterval(() => {
       setCurrentIndex((prev) => (prev + 1) % slideCount);
     }, 6000);
@@ -56,7 +58,7 @@ export function FeaturedCarousel({ items: externalItems }: FeaturedCarouselProps
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
     >
-      <Slide style={{ background: current.background || "linear-gradient(135deg, rgba(144,116,242,0.2), rgba(144,116,242,0.05))" }}>
+      <Slide style={{ background: current.background || "linear-gradient(135deg, color-mix(in srgb, var(--lilac) 20%, transparent), color-mix(in srgb, var(--lilac) 5%, transparent))" }}>
         {current.imageUrl && <SlideImg src={current.imageUrl} alt={current.title} />}
         <SlideOverlay />
         <SlideContent>
@@ -90,7 +92,7 @@ export function FeaturedCarousel({ items: externalItems }: FeaturedCarouselProps
 
 const Container = styled.div`
   position: relative;
-  border-radius: 14px;
+  border-radius: var(--r-md);
   overflow: hidden;
   margin: 0 48px;
   @media (max-width: 900px) { margin: 0 16px; }
@@ -157,7 +159,7 @@ const SlideCTA = styled(Link)`
   padding: 8px 16px;
   background: ${LOUNGE_COLORS.tier1};
   color: white;
-  border-radius: 8px;
+  border-radius: var(--r-xs);
   font-size: 13px;
   font-weight: 600;
   text-decoration: none;

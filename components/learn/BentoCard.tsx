@@ -1,11 +1,12 @@
+"use client";
+
 import { faClock, faPlay, faTimes } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { BadgeType } from "../../constants/badges";
-import { SupporterBadge } from "../badges/supporter-badge";
 import Link from "next/link";
 import { useState } from "react";
-import styled from "styled-components";
-import { Label } from "../blog/labels";
+import styled, { css } from "styled-components";
+import { BadgeType } from "../../constants/badges";
+import { SupporterBadge } from "../badges/supporter-badge";
 import { SkeletonImage } from "../blog/skeleton-image";
 
 // Types
@@ -36,6 +37,13 @@ export interface BentoCardProps {
   } | null;
 }
 
+/**
+ * Article cards for the bento grids (/, /learn, recommendations). Card recipe
+ * per spec §7.5: --surface with a hairline border and a static shadow; image
+ * cards carry white type on a plum shade in both modes (those layers set
+ * `data-theme="dark"` so their tokens resolve dark). Hover lifts the card,
+ * fades in a rose highlight border and eases the image in a touch.
+ */
 export function BentoCard(props: BentoCardProps) {
   const {
     bentoSize,
@@ -57,7 +65,9 @@ export function BentoCard(props: BentoCardProps) {
   const isVideo = contentType === "video";
   const isNews = contentType === "news";
   const thumbnail =
-    isVideo && youtubeId ? `https://img.youtube.com/vi/${youtubeId}/maxresdefault.jpg` : coverImage;
+    // hqdefault exists for every public video; maxresdefault is missing for most Shorts
+    isVideo && youtubeId ? `https://img.youtube.com/vi/${youtubeId}/hqdefault.jpg` : coverImage;
+  const topic = labels[0]?.replace(/-/g, " ");
 
   const handleVideoClick = (e: React.MouseEvent) => {
     if (isVideo && youtubeId) {
@@ -72,6 +82,33 @@ export function BentoCard(props: BentoCardProps) {
     setIsPlaying(false);
   };
 
+  const videoPlayer = (
+    <>
+      <VideoEmbed
+        src={`https://www.youtube.com/embed/${youtubeId}?autoplay=1`}
+        title={title}
+        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+        allowFullScreen
+      />
+      <CloseButton onClick={handleCloseVideo} aria-label="Close video">
+        <FontAwesomeIcon icon={faTimes} />
+      </CloseButton>
+    </>
+  );
+
+  const meta = (
+    <>
+      {difficulty && <DifficultyBadge $difficulty={difficulty}>{difficulty}</DifficultyBadge>}
+      {topic && <TopicPill>{topic}</TopicPill>}
+    </>
+  );
+
+  const readTime = readTimeMins ? (
+    <ReadTime>
+      <FontAwesomeIcon icon={faClock} size="xs" /> {readTimeMins} min
+    </ReadTime>
+  ) : null;
+
   // News posts always use compact news card style
   if (isNews) {
     const newsDate = publishedAt ? new Date(publishedAt) : null;
@@ -81,7 +118,7 @@ export function BentoCard(props: BentoCardProps) {
         <NewsCard $featured={isFeatured}>
           {isTierLocked && <TierBadge tier={visibility as "tier1" | "tier2"} small />}
           {thumbnail && (
-            <NewsImage $size={bentoSize}>
+            <NewsImage $size={bentoSize} data-card-media="">
               <SkeletonImage alt={title} fill style={{ objectFit: "cover" }} src={thumbnail} />
             </NewsImage>
           )}
@@ -110,7 +147,7 @@ export function BentoCard(props: BentoCardProps) {
       <OpinionWrapper href={`/learn/${slug}`} prefetch={false} $size={bentoSize}>
         <OpinionCard>
           {isTierLocked && <TierBadge tier={visibility as "tier1" | "tier2"} small />}
-          <OpinionBadge>Opinion</OpinionBadge>
+          <OpinionBadge>opinion</OpinionBadge>
           <OpinionCardTitle $size={bentoSize}>{title}</OpinionCardTitle>
           <OpinionCardDesc>{description}</OpinionCardDesc>
           {opinionDate && (
@@ -133,19 +170,9 @@ export function BentoCard(props: BentoCardProps) {
       <FeaturedWrapper href={`/learn/${slug}`} prefetch={false} onClick={handleVideoClick}>
         <FeaturedCard>
           {isTierLocked && <TierBadge tier={visibility as "tier1" | "tier2"} />}
-          <FeaturedImage>
+          <FeaturedImage data-card-media="">
             {isPlaying && youtubeId ? (
-              <>
-                <VideoEmbed
-                  src={`https://www.youtube.com/embed/${youtubeId}?autoplay=1`}
-                  title={title}
-                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                  allowFullScreen
-                />
-                <CloseButton onClick={handleCloseVideo}>
-                  <FontAwesomeIcon icon={faTimes} />
-                </CloseButton>
-              </>
+              videoPlayer
             ) : (
               <>
                 {thumbnail && (
@@ -158,27 +185,22 @@ export function BentoCard(props: BentoCardProps) {
                   />
                 )}
                 {isVideo && (
-                  <PlayButton $large>
+                  <PlayButton $large data-theme="dark">
                     <FontAwesomeIcon icon={faPlay} size="2x" />
                   </PlayButton>
                 )}
-                <FeaturedGradient />
+                <ImageShade />
               </>
             )}
           </FeaturedImage>
           {!isPlaying && (
-            <FeaturedContent>
-              <FeaturedLabel>Featured</FeaturedLabel>
-              <FeaturedTitle>{title}</FeaturedTitle>
+            <FeaturedContent data-theme="dark">
+              <FeaturedLabel>featured</FeaturedLabel>
+              <CardTitle $size="featured">{title}</CardTitle>
               <FeaturedDesc>{description}</FeaturedDesc>
               <CardMeta>
-                {difficulty && <DifficultyBadge $difficulty={difficulty}>{difficulty}</DifficultyBadge>}
-                {labels[0] && <Label>{labels[0].replace(/-/g, " ")}</Label>}
-                {readTimeMins && (
-                  <ReadTime>
-                    <FontAwesomeIcon icon={faClock} size="xs" /> {readTimeMins} min
-                  </ReadTime>
-                )}
+                {meta}
+                {readTime}
               </CardMeta>
             </FeaturedContent>
           )}
@@ -193,40 +215,25 @@ export function BentoCard(props: BentoCardProps) {
         <LargeCard>
           {isTierLocked && <TierBadge tier={visibility as "tier1" | "tier2"} />}
           {isPlaying && youtubeId ? (
-            <>
-              <VideoEmbed
-                src={`https://www.youtube.com/embed/${youtubeId}?autoplay=1`}
-                title={title}
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                allowFullScreen
-              />
-              <CloseButton onClick={handleCloseVideo}>
-                <FontAwesomeIcon icon={faTimes} />
-              </CloseButton>
-            </>
+            videoPlayer
           ) : (
             <>
-              <LargeImage>
+              <LargeImage data-card-media="">
                 {thumbnail && (
                   <SkeletonImage alt={title} fill style={{ objectFit: "cover" }} src={thumbnail} />
                 )}
                 {isVideo && (
-                  <PlayButton>
+                  <PlayButton data-theme="dark">
                     <FontAwesomeIcon icon={faPlay} />
                   </PlayButton>
                 )}
               </LargeImage>
               <LargeContent>
-                <CardTitle>{title}</CardTitle>
+                <CardTitle $size="large">{title}</CardTitle>
                 <CardDesc>{description}</CardDesc>
                 <CardMeta>
-                  {difficulty && <DifficultyBadge $difficulty={difficulty}>{difficulty}</DifficultyBadge>}
-                  {labels[0] && <Label>{labels[0].replace(/-/g, " ")}</Label>}
-                  {readTimeMins && (
-                    <ReadTime>
-                      <FontAwesomeIcon icon={faClock} size="xs" /> {readTimeMins} min
-                    </ReadTime>
-                  )}
+                  {meta}
+                  {readTime}
                 </CardMeta>
               </LargeContent>
             </>
@@ -242,40 +249,25 @@ export function BentoCard(props: BentoCardProps) {
         <BannerCard>
           {isTierLocked && <TierBadge tier={visibility as "tier1" | "tier2"} />}
           {isPlaying && youtubeId ? (
-            <>
-              <VideoEmbed
-                src={`https://www.youtube.com/embed/${youtubeId}?autoplay=1`}
-                title={title}
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                allowFullScreen
-              />
-              <CloseButton onClick={handleCloseVideo}>
-                <FontAwesomeIcon icon={faTimes} />
-              </CloseButton>
-            </>
+            videoPlayer
           ) : (
             <>
-              <BannerImage>
+              <BannerImage data-card-media="">
                 {thumbnail && (
                   <SkeletonImage alt={title} fill style={{ objectFit: "cover" }} src={thumbnail} />
                 )}
                 {isVideo && (
-                  <PlayButton>
+                  <PlayButton data-theme="dark">
                     <FontAwesomeIcon icon={faPlay} />
                   </PlayButton>
                 )}
               </BannerImage>
               <BannerContent>
-                <CardTitle>{title}</CardTitle>
+                <CardTitle $size="large">{title}</CardTitle>
                 <CardDesc>{description}</CardDesc>
                 <CardMeta>
-                  {difficulty && <DifficultyBadge $difficulty={difficulty}>{difficulty}</DifficultyBadge>}
-                  {labels[0] && <Label>{labels[0].replace(/-/g, " ")}</Label>}
-                  {readTimeMins && (
-                    <ReadTime>
-                      <FontAwesomeIcon icon={faClock} size="xs" /> {readTimeMins} min
-                    </ReadTime>
-                  )}
+                  {meta}
+                  {readTime}
                 </CardMeta>
               </BannerContent>
             </>
@@ -291,36 +283,23 @@ export function BentoCard(props: BentoCardProps) {
         <SmallCard $isPlaying={isPlaying}>
           {isTierLocked && <TierBadge tier={visibility as "tier1" | "tier2"} small />}
           {isPlaying && youtubeId ? (
-            <>
-              <VideoEmbed
-                src={`https://www.youtube.com/embed/${youtubeId}?autoplay=1`}
-                title={title}
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                allowFullScreen
-              />
-              <CloseButton onClick={handleCloseVideo}>
-                <FontAwesomeIcon icon={faTimes} />
-              </CloseButton>
-            </>
+            videoPlayer
           ) : (
             <>
-              <SmallImage>
+              <SmallImage data-card-media="">
                 {thumbnail && (
                   <SkeletonImage alt={title} fill style={{ objectFit: "cover" }} src={thumbnail} />
                 )}
                 {isVideo && (
-                  <PlayButton $small>
+                  <PlayButton $small data-theme="dark">
                     <FontAwesomeIcon icon={faPlay} />
                   </PlayButton>
                 )}
               </SmallImage>
-              <SmallOverlay>
+              <SmallOverlay data-theme="dark">
                 <SmallOverlayContent>
-                  <SmallMeta>
-                    {difficulty && <SmallDifficultyBadge $difficulty={difficulty}>{difficulty}</SmallDifficultyBadge>}
-                    {labels[0] && <SmallLabel>{labels[0].replace(/-/g, " ")}</SmallLabel>}
-                  </SmallMeta>
-                  <SmallTitle>{title}</SmallTitle>
+                  {(difficulty || topic) && <SmallMeta>{meta}</SmallMeta>}
+                  <CardTitle $size="small">{title}</CardTitle>
                 </SmallOverlayContent>
               </SmallOverlay>
             </>
@@ -336,42 +315,27 @@ export function BentoCard(props: BentoCardProps) {
       <MediumCard>
         {isTierLocked && <TierBadge tier={visibility as "tier1" | "tier2"} />}
         {isPlaying && youtubeId ? (
-          <>
-            <VideoEmbed
-              src={`https://www.youtube.com/embed/${youtubeId}?autoplay=1`}
-              title={title}
-              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-              allowFullScreen
-            />
-            <CloseButton onClick={handleCloseVideo}>
-              <FontAwesomeIcon icon={faTimes} />
-            </CloseButton>
-          </>
+          videoPlayer
         ) : (
           <>
-            <MediumImage>
+            <MediumImage data-card-media="">
               {thumbnail && (
                 <SkeletonImage alt={title} fill style={{ objectFit: "cover" }} src={thumbnail} />
               )}
               {isVideo && (
-                <PlayButton>
+                <PlayButton data-theme="dark">
                   <FontAwesomeIcon icon={faPlay} />
                 </PlayButton>
               )}
             </MediumImage>
             <MediumContent>
-              <CardTitle $small>{title}</CardTitle>
-              <CardDesc $clamp={2} $small>{description}</CardDesc>
+              <CardTitle $size="medium">{title}</CardTitle>
+              <CardDesc $clamp={2} $small>
+                {description}
+              </CardDesc>
               <MediumMeta>
-                <MediumMetaRow>
-                  {difficulty && <DifficultyBadge $difficulty={difficulty}>{difficulty}</DifficultyBadge>}
-                  {labels[0] && <Label>{labels[0].replace(/-/g, " ")}</Label>}
-                </MediumMetaRow>
-                {readTimeMins && (
-                  <ReadTime>
-                    <FontAwesomeIcon icon={faClock} size="xs" /> {readTimeMins} min
-                  </ReadTime>
-                )}
+                {(difficulty || topic) && <MediumMetaRow>{meta}</MediumMetaRow>}
+                {readTime}
               </MediumMeta>
             </MediumContent>
           </>
@@ -392,6 +356,12 @@ const VideoEmbed = styled.iframe`
   z-index: 2;
 `;
 
+/** Plum glass used for controls laid over photos and video */
+const PHOTO_CONTROL_BG = "rgba(20, 11, 23, 0.72)";
+/** Spec §7.5 image text overlay (both modes: the type on photos is white) */
+const IMAGE_SHADE =
+  "linear-gradient(to top, rgba(20, 11, 23, 0.92), rgba(20, 11, 23, 0.55) 40%, transparent 70%)";
+
 const CloseButton = styled.button`
   position: absolute;
   top: 10px;
@@ -399,47 +369,147 @@ const CloseButton = styled.button`
   width: 32px;
   height: 32px;
   border-radius: 50%;
-  background: rgba(0, 0, 0, 0.7);
+  background: ${PHOTO_CONTROL_BG};
   border: none;
-  color: white;
+  color: var(--paper);
   cursor: pointer;
   z-index: 3;
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: background 0.2s;
+  transition: background-color var(--dur-micro) var(--ease-silk);
+
+  /* sized here: FontAwesome's own CSS only arrives after hydration in the App Router */
+  svg {
+    width: 14px;
+    height: 14px;
+  }
 
   &:hover {
-    background: rgba(0, 0, 0, 0.9);
+    background: rgba(20, 11, 23, 0.9);
   }
 `;
 
 // ========== BASE STYLES ==========
+
+/** The card surface: the box that carries the radius (Magnetize's ring lands here) */
 const CardBase = styled.div`
   position: relative;
-  border-radius: 16px;
+  border-radius: var(--r-lg);
   overflow: hidden;
-  background: ${(props) => props.theme.postBackground};
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: var(--surface);
+  border: 1px solid var(--surface-border);
+  box-shadow: var(--surface-shadow);
   cursor: pointer;
-  transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
   height: 100%;
   min-height: 0;
+  isolation: isolate;
 
-  &:hover {
-    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
-    border-color: rgba(144, 116, 242, 0.4);
+  /* photo-card rim: a top-lit inner edge over the media, under the hover
+     border (::after, z 5) */
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 4;
+    border-radius: inherit;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.14),
+      inset 0 0 0 1px rgba(255, 255, 255, 0.05);
+    pointer-events: none;
+  }
+
+  /* rose highlight border, faded in on hover (box-shadow never animates) */
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    border-radius: inherit;
+    border: 1px solid color-mix(in srgb, var(--rose) 50%, transparent);
+    opacity: 0;
+    transition: opacity var(--dur-hover) var(--ease-silk);
+    pointer-events: none;
+  }
+
+  [data-card-media] img {
+    transition: transform 600ms var(--ease-silk);
+  }
+`;
+
+/** Every card's link is the grid item: it lifts, the card lights its border.
+    It settles back more slowly than it lifts, presses in briefly, and a
+    keyboard focus gets the same raised, lit state as hover. */
+const cardLink = css`
+  display: block;
+  min-width: 0;
+  text-decoration: none;
+  color: inherit;
+  border-radius: var(--r-lg);
+  /* Owns both properties, and outranks Magnetize's injected .mag-move
+     (translate only), so the lift keeps its transition while the magnet's
+     drift keeps its slower, weightier follow */
+  &,
+  &.mag-move {
+    transition:
+      transform 640ms var(--ease-silk),
+      translate 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  /* declared first so a press (below) wins over a focused lift */
+  &:focus-visible {
+    transform: translateY(-4px);
+    outline-offset: 4px;
+  }
+
+  &:focus-visible ${CardBase}::after {
+    opacity: 1;
+  }
+
+  @media (hover: hover) {
+    &:hover {
+      transform: translateY(-4px);
+      transition-duration: 420ms, 0.6s;
+    }
+
+    &:hover ${CardBase}::after {
+      opacity: 1;
+    }
+
+    &:hover [data-card-media] img {
+      transform: scale(1.03);
+    }
+
+    &:active {
+      transform: translateY(-2px) scale(0.985);
+      transition-duration: var(--dur-press), 0.6s;
+    }
+  }
+
+  @media (hover: none) {
+    &:active {
+      transform: scale(0.98);
+      transition-duration: var(--dur-press), 0.6s;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &:hover,
+    &:active,
+    &:focus-visible,
+    &:hover [data-card-media] img {
+      transform: none;
+    }
   }
 `;
 
 // ========== GRID WRAPPERS (these are the grid items) ==========
+/* Desktop is a 6-column grid in which every card spans 2 or 4 columns, so
+   rows always fill; at 4 columns and below the spans are as before. */
 const FeaturedWrapper = styled(Link)`
-  text-decoration: none;
-  display: block;
-  grid-column: span 3;
+  ${cardLink}
+  grid-column: span 4;
   grid-row: span 2;
-  min-width: 0;
-  overflow: hidden;
 
   @media (max-width: 1200px) {
     grid-column: span 2;
@@ -451,12 +521,9 @@ const FeaturedWrapper = styled(Link)`
 `;
 
 const LargeWrapper = styled(Link)`
-  text-decoration: none;
-  display: block;
+  ${cardLink}
   grid-column: span 2;
   grid-row: span 2;
-  min-width: 0;
-  overflow: hidden;
 
   @media (max-width: 600px) {
     grid-column: span 1;
@@ -464,14 +531,11 @@ const LargeWrapper = styled(Link)`
 `;
 
 const BannerWrapper = styled(Link)`
-  text-decoration: none;
-  display: block;
-  grid-column: span 3;
+  ${cardLink}
+  grid-column: span 4;
   grid-row: span 1;
-  min-width: 0;
-  overflow: hidden;
 
-  @media (max-width: 900px) {
+  @media (max-width: 1200px) {
     grid-column: span 2;
   }
 
@@ -481,12 +545,9 @@ const BannerWrapper = styled(Link)`
 `;
 
 const MediumWrapper = styled(Link)`
-  text-decoration: none;
-  display: block;
+  ${cardLink}
   grid-column: span 2;
   grid-row: span 1;
-  min-width: 0;
-  overflow: hidden;
 
   @media (max-width: 600px) {
     grid-column: span 1;
@@ -494,18 +555,19 @@ const MediumWrapper = styled(Link)`
 `;
 
 const SmallWrapper = styled(Link)`
-  text-decoration: none;
-  display: block;
-  grid-column: span 1;
+  ${cardLink}
+  grid-column: span 2;
   grid-row: span 1;
-  min-width: 0;
-  overflow: hidden;
+
+  @media (max-width: 1200px) {
+    grid-column: span 1;
+  }
 `;
 
 // ========== NEWS (COMPACT - SIZE RESPONSIVE) ==========
 const NewsWrapper = styled(Link)<{ $size: BentoSize }>`
-  text-decoration: none;
-  display: block;
+  ${cardLink}
+  border-radius: var(--r-md);
   flex-shrink: 0;
 
   ${(p) => {
@@ -536,25 +598,25 @@ const NewsCard = styled(CardBase)<{ $featured?: boolean }>`
   display: flex;
   flex-direction: row;
   height: 100%;
-  border-radius: 10px;
+  border-radius: var(--r-md);
 
   ${(p) =>
     p.$featured &&
-    `
-    background: linear-gradient(135deg, rgba(231, 76, 60, 0.15) 0%, rgba(192, 57, 43, 0.08) 100%);
-    border: 1px solid rgba(231, 76, 60, 0.4);
-    box-shadow: 0 4px 20px rgba(231, 76, 60, 0.15);
-
-    &:hover {
-      border-color: rgba(231, 76, 60, 0.6);
-      box-shadow: 0 8px 30px rgba(231, 76, 60, 0.25);
-    }
-  `}
+    css`
+      background:
+        linear-gradient(
+          color-mix(in srgb, var(--rose-fill) 10%, transparent),
+          color-mix(in srgb, var(--rose-fill) 10%, transparent)
+        ),
+        var(--surface);
+      border-color: color-mix(in srgb, var(--rose) 40%, transparent);
+    `}
 `;
 
 const NewsImage = styled.div<{ $size: BentoSize }>`
   position: relative;
   flex-shrink: 0;
+  overflow: hidden;
 
   ${(p) => {
     switch (p.$size) {
@@ -577,7 +639,7 @@ const NewsImage = styled.div<{ $size: BentoSize }>`
 `;
 
 const NewsContent = styled.div<{ $hasImage: boolean }>`
-  padding: 8px 10px;
+  padding: 8px 12px;
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -586,49 +648,48 @@ const NewsContent = styled.div<{ $hasImage: boolean }>`
   overflow: hidden;
 `;
 
-const NewsTitle = styled.h3<{ $size: BentoSize }>`
-  margin: 0;
-  color: ${(props) => props.theme.contrast};
-  line-height: 1.3;
-  font-family: var(--font-sans);
+const clampLines = (lines: number) => css`
   display: -webkit-box;
-  -webkit-line-clamp: 2;
+  -webkit-line-clamp: ${lines};
   -webkit-box-orient: vertical;
   overflow: hidden;
   text-overflow: ellipsis;
+`;
+
+const NewsTitle = styled.h3<{ $size: BentoSize }>`
+  margin: 0;
+  color: var(--ink);
+  line-height: 1.3;
+  font-family: var(--font-sans);
+  font-weight: 600;
+  letter-spacing: -0.005em;
+  ${clampLines(2)}
 
   ${(p) => {
     switch (p.$size) {
-      case "small":
-        return "font-size: 14px; font-weight: 600;";
-      case "medium":
-        return "font-size: 15px; font-weight: 600;";
       case "large":
-        return "font-size: 17px; font-weight: 600;";
+        return "font-size: 17px;";
       case "banner":
-        return "font-size: 18px; font-weight: 700;";
+        return "font-size: 18px;";
       case "featured":
-        return "font-size: 20px; font-weight: 700;";
+        return "font-size: 20px;";
+      case "medium":
+        return "font-size: 15px;";
       default:
-        return "font-size: 14px; font-weight: 600;";
+        return "font-size: 14px;";
     }
   }}
 `;
 
 const NewsDesc = styled.p<{ $size: BentoSize }>`
   margin: 4px 0 0;
-  color: ${(props) => props.theme.postDescriptionText};
+  font-family: var(--font-sans);
+  color: var(--ink-muted);
   line-height: 1.4;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  ${clampLines(2)}
 
   ${(p) => {
     switch (p.$size) {
-      case "small":
-        return "font-size: 12px;";
       case "medium":
         return "font-size: 13px;";
       case "large":
@@ -636,9 +697,9 @@ const NewsDesc = styled.p<{ $size: BentoSize }>`
       case "banner":
         return "font-size: 15px;";
       case "featured":
-        return "font-size: 17px;";
+        return "font-size: 16px;";
       default:
-        return "font-size: 12px;";
+        return "font-size: 12.5px;";
     }
   }}
 `;
@@ -646,9 +707,21 @@ const NewsDesc = styled.p<{ $size: BentoSize }>`
 const NewsDate = styled.span`
   margin-top: auto;
   padding-top: 4px;
-  font-size: 10px;
-  color: ${(props) => props.theme.textColor};
-  opacity: 0.6;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-faint);
+`;
+
+// ========== IMAGE CARDS ==========
+
+/** The plum shade under type laid over a photo */
+const ImageShade = styled.div`
+  position: absolute;
+  inset: 0;
+  background: ${IMAGE_SHADE};
+  pointer-events: none;
 `;
 
 // ========== FEATURED ==========
@@ -663,16 +736,8 @@ const FeaturedCard = styled(CardBase)`
 
 const FeaturedImage = styled.div`
   position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-`;
-
-const FeaturedGradient = styled.div`
-  position: absolute;
   inset: 0;
-  background: linear-gradient(to top, rgba(0,0,0,0.95) 0%, rgba(0,0,0,0.6) 40%, rgba(0,0,0,0) 70%);
+  overflow: hidden;
 `;
 
 const FeaturedContent = styled.div`
@@ -680,38 +745,30 @@ const FeaturedContent = styled.div`
   bottom: 0;
   left: 0;
   right: 0;
-  padding: 24px;
+  padding: 24px 26px;
   z-index: 1;
+  color: var(--ink);
 `;
 
 const FeaturedLabel = styled.span`
-  font-size: 11px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 1.5px;
-  color: #9074f2;
-  margin-bottom: 8px;
   display: block;
-`;
-
-const FeaturedTitle = styled.h2`
-  margin: 0 0 10px;
-  font-size: 32px;
-  font-weight: 700;
-  color: white;
-  line-height: 1.2;
+  margin-bottom: 8px;
   font-family: var(--font-sans);
+  font-size: 13.5px;
+  font-weight: 600;
+  letter-spacing: 0.005em;
+  text-transform: lowercase;
+  color: var(--rose);
 `;
 
 const FeaturedDesc = styled.p`
   margin: 0 0 14px;
+  max-width: 56ch;
+  font-family: var(--font-sans);
   font-size: 16px;
-  color: rgba(255, 255, 255, 0.85);
   line-height: 1.5;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
+  color: var(--ink-muted);
+  ${clampLines(2)}
 `;
 
 // ========== LARGE ==========
@@ -729,6 +786,7 @@ const LargeImage = styled.div`
   width: 100%;
   height: 60%;
   flex-shrink: 0;
+  overflow: hidden;
 
   @media (max-width: 600px) {
     height: 180px;
@@ -736,7 +794,7 @@ const LargeImage = styled.div`
 `;
 
 const LargeContent = styled.div`
-  padding: 20px;
+  padding: 20px 22px;
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -758,6 +816,7 @@ const BannerImage = styled.div`
   position: relative;
   width: 35%;
   flex-shrink: 0;
+  overflow: hidden;
 
   @media (max-width: 600px) {
     width: 100%;
@@ -789,6 +848,7 @@ const MediumImage = styled.div`
   position: relative;
   width: 35%;
   flex-shrink: 0;
+  overflow: hidden;
 
   @media (max-width: 600px) {
     width: 100%;
@@ -802,21 +862,22 @@ const MediumContent = styled.div`
   flex-direction: column;
   justify-content: center;
   flex: 1;
+  min-width: 0;
   overflow: hidden;
 `;
 
 const MediumMeta = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 6px;
   margin-top: auto;
-  padding-top: 8px;
+  padding-top: 10px;
 `;
 
 const MediumMetaRow = styled.div`
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   flex-wrap: wrap;
 `;
 
@@ -831,72 +892,112 @@ const SmallCard = styled(CardBase)<{ $isPlaying?: boolean }>`
 
 const SmallImage = styled.div`
   position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
+  inset: 0;
+  overflow: hidden;
 `;
 
 const SmallOverlay = styled.div`
   position: absolute;
   inset: 0;
-  padding: 12px;
+  z-index: 1;
   display: flex;
   align-items: flex-end;
-  background: linear-gradient(to top, rgba(0,0,0,0.95) 0%, rgba(0,0,0,0.7) 30%, rgba(0,0,0,0) 60%);
-  z-index: 1;
+  padding: 14px;
+  background: ${IMAGE_SHADE};
+  color: var(--ink);
 `;
 
-const SmallTitle = styled.h3`
-  margin: 0;
-  font-size: 20px;
-  font-weight: 700;
-  color: white;
-  line-height: 1.25;
-  font-family: var(--font-sans);
-  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
-  display: -webkit-box;
-  -webkit-line-clamp: 3;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
+const SmallOverlayContent = styled.div`
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  width: 100%;
+`;
+
+const SmallMeta = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
 `;
 
 // ========== SHARED COMPONENTS ==========
-const CardTitle = styled.h3<{ $small?: boolean }>`
+
+type TitleSize = "featured" | "large" | "medium" | "small";
+
+const TITLE_SIZE: Record<TitleSize, string> = {
+  featured: "28px",
+  large: "24px",
+  medium: "20px",
+  small: "20px",
+};
+
+/* Card title recipe (spec §7.5): Fraunces roman, SOFT 50, weight 560 */
+const CardTitle = styled.h3<{ $size: TitleSize }>`
   margin: 0 0 8px;
-  font-size: ${(props) => (props.$small ? "20px" : "24px")};
-  font-weight: 700;
-  color: ${(props) => props.theme.contrast};
-  line-height: 1.25;
-  font-family: var(--font-sans);
+  font-family: var(--font-serif-display);
+  font-variation-settings: "SOFT" 50;
+  font-size: ${(p) => TITLE_SIZE[p.$size]};
+  font-weight: 560;
+  letter-spacing: -0.015em;
+  line-height: 1.15;
+  color: var(--ink);
+  text-wrap: balance;
+
+  ${(p) =>
+    p.$size === "small" &&
+    css`
+      margin: 0;
+      text-shadow: 0 2px 6px rgba(20, 11, 23, 0.5);
+      ${clampLines(3)}
+    `}
+
+  ${(p) =>
+    p.$size === "featured" &&
+    css`
+      margin-bottom: 10px;
+      text-shadow: 0 2px 8px rgba(20, 11, 23, 0.4);
+    `}
+
+  @media (max-width: 600px) {
+    font-size: ${(p) => (p.$size === "featured" ? "24px" : TITLE_SIZE[p.$size])};
+  }
 `;
 
 const CardDesc = styled.p<{ $clamp?: number; $small?: boolean }>`
   margin: 0;
-  font-size: ${(props) => (props.$small ? "13px" : "15px")};
-  color: ${(props) => props.theme.postDescriptionText};
+  font-family: var(--font-sans);
+  font-size: ${(props) => (props.$small ? "13.5px" : "15px")};
+  color: var(--ink-muted);
   line-height: 1.45;
-  display: -webkit-box;
-  -webkit-line-clamp: ${(props) => props.$clamp || 2};
-  -webkit-box-orient: vertical;
-  overflow: hidden;
+  ${(props) => clampLines(props.$clamp || 2)}
 `;
 
 const CardMeta = styled.div`
   display: flex;
   align-items: center;
-  gap: 12px;
+  flex-wrap: wrap;
+  gap: 8px 10px;
   margin-top: auto;
-  padding-top: 10px;
+  padding-top: 12px;
 `;
 
 const ReadTime = styled.span`
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-size: 12px;
-  color: ${(props) => props.theme.textColor};
-  opacity: 0.7;
+  font-family: var(--font-sans);
+  font-size: 13.5px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-faint);
+  white-space: nowrap;
+
+  svg {
+    width: 11px;
+    height: 11px;
+  }
 `;
 
 const PlayButton = styled.div<{ $large?: boolean; $small?: boolean }>`
@@ -906,86 +1007,82 @@ const PlayButton = styled.div<{ $large?: boolean; $small?: boolean }>`
   transform: translate(-50%, -50%);
   width: ${(props) => (props.$large ? "70px" : props.$small ? "40px" : "50px")};
   height: ${(props) => (props.$large ? "70px" : props.$small ? "40px" : "50px")};
-  background: rgba(0, 0, 0, 0.7);
+  background: ${PHOTO_CONTROL_BG};
   border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
-  color: white;
+  color: var(--ink);
   z-index: 2;
-  transition: all 0.2s ease;
+  transition:
+    transform var(--dur-hover) var(--ease-silk),
+    background-color var(--dur-micro) var(--ease-silk),
+    color var(--dur-micro) var(--ease-silk);
+
+  svg {
+    width: ${(props) => (props.$large ? "26px" : props.$small ? "14px" : "18px")};
+    height: ${(props) => (props.$large ? "26px" : props.$small ? "14px" : "18px")};
+  }
 
   ${CardBase}:hover & {
-    background: rgba(144, 116, 242, 0.9);
+    background: var(--rose-fill);
+    color: var(--on-candy);
     transform: translate(-50%, -50%) scale(1.1);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    ${CardBase}:hover & {
+      transform: translate(-50%, -50%);
+    }
   }
 `;
 
-// ========== DIFFICULTY BADGE ==========
-const DIFFICULTY_STYLES: Record<string, { bg: string; border: string; color: string }> = {
-  beginner: { bg: "rgba(34, 197, 94, 0.12)", border: "rgba(34, 197, 94, 0.3)", color: "#4ade80" },
-  intermediate: { bg: "rgba(251, 191, 36, 0.12)", border: "rgba(251, 191, 36, 0.3)", color: "#fbbf24" },
-  advanced: { bg: "rgba(239, 68, 68, 0.12)", border: "rgba(239, 68, 68, 0.3)", color: "#f87171" },
+// ========== DIFFICULTY + TOPIC PILLS ==========
+
+/* Pastel pills (spec §7.5). Intermediate and advanced are the lilac and rose
+   tokens exactly; beginner's mint has no token, so it is set here per mode. */
+const DIFFICULTY_TONE: Record<string, string> = {
+  beginner: "var(--pill-mint)",
+  intermediate: "var(--lilac)",
+  advanced: "var(--rose)",
 };
+
+const pill = css`
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 8px;
+  border-radius: var(--r-pill);
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.005em;
+  line-height: 1;
+  text-transform: lowercase;
+  white-space: nowrap;
+`;
 
 const DifficultyBadge = styled.span<{ $difficulty: string }>`
-  font-size: 11px;
-  font-weight: 500;
-  text-transform: lowercase;
-  letter-spacing: 0.3px;
-  padding: 0.1em 0.6em;
-  border-radius: 4px;
-  font-family: var(--font-mono);
-  white-space: nowrap;
-  background: ${(p) => DIFFICULTY_STYLES[p.$difficulty]?.bg ?? "rgba(255,255,255,0.08)"};
-  border: 1px solid ${(p) => DIFFICULTY_STYLES[p.$difficulty]?.border ?? "rgba(255,255,255,0.15)"};
-  color: ${(p) => DIFFICULTY_STYLES[p.$difficulty]?.color ?? "rgba(255,255,255,0.7)"};
+  ${pill}
+  --pill-mint: #9fe3c7;
+  color: ${(p) => DIFFICULTY_TONE[p.$difficulty] ?? "var(--ink-muted)"};
+  background: color-mix(in srgb, currentColor 14%, transparent);
+
+  [data-theme="light"] & {
+    --pill-mint: #1e6b52;
+  }
+
+  /* pills laid over a photo always use the dark palette */
+  [data-theme="light"] [data-theme="dark"] & {
+    --pill-mint: #9fe3c7;
+  }
 `;
 
-// Solid variants for small cards (over images)
-const SOLID_DIFFICULTY_STYLES: Record<string, { bg: string; color: string }> = {
-  beginner: { bg: "#166534", color: "#fff" },
-  intermediate: { bg: "#854d0e", color: "#fef3c7" },
-  advanced: { bg: "#991b1b", color: "#fff" },
-};
-
-const SmallDifficultyBadge = styled.span<{ $difficulty: string }>`
-  font-size: 11px;
-  font-weight: 600;
-  text-transform: lowercase;
-  letter-spacing: 0.3px;
-  padding: 0.15em 0.6em;
-  border-radius: 4px;
-  font-family: var(--font-mono);
-  white-space: nowrap;
-  background: ${(p) => SOLID_DIFFICULTY_STYLES[p.$difficulty]?.bg ?? "#333"};
-  color: ${(p) => SOLID_DIFFICULTY_STYLES[p.$difficulty]?.color ?? "#fff"};
-`;
-
-const SmallLabel = styled.div`
-  background: #3730a3;
-  padding: 0.15em 0.6em;
-  font-family: var(--font-mono);
-  font-size: 11px;
-  font-weight: 600;
-  border-radius: 4px;
-  color: #e0e7ff;
-  text-transform: lowercase;
-`;
-
-const SmallOverlayContent = styled.div`
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 6px;
-  width: 100%;
-`;
-
-const SmallMeta = styled.div`
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
+const TopicPill = styled.span`
+  ${pill}
+  color: var(--ink-muted);
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
+  box-shadow: inset 0 0 0 1px var(--hairline);
 `;
 
 // ========== LEGEND BADGE ==========
@@ -1011,103 +1108,69 @@ function TierBadge({ tier, small }: { tier: "tier1" | "tier2"; small?: boolean }
 // ========== OPINION CARD ==========
 
 const OpinionWrapper = styled(Link)<{ $size: BentoSize }>`
-  text-decoration: none;
-  display: block;
+  ${cardLink}
   grid-column: span 2;
   grid-row: span 1;
-  min-width: 0;
-  overflow: hidden;
 
   @media (max-width: 600px) {
     grid-column: span 1;
   }
 `;
 
-const OpinionCard = styled.div`
-  position: relative;
-  background: #f7f5f0;
-  border: 1px solid #e0ddd5;
-  border-radius: 16px;
-  padding: 28px 24px;
-  height: 100%;
+/** A purely typographic card: no image, the headline carries it */
+const OpinionCard = styled(CardBase)`
   display: flex;
   flex-direction: column;
-  transition: all 0.25s ease;
-
-  &:hover {
-    border-color: #a8131d;
-    box-shadow: 0 8px 28px rgba(168, 19, 29, 0.08);
-    transform: translateY(-2px);
-  }
-
-  @media (prefers-color-scheme: dark) {
-    background: #13101f;
-    border-color: rgba(144, 116, 242, 0.15);
-
-    &:hover {
-      border-color: #c9434d;
-      box-shadow: 0 8px 28px rgba(168, 19, 29, 0.15);
-    }
-  }
+  padding: 24px 26px;
 `;
 
 const OpinionBadge = styled.span`
-  color: #a8131d;
-  font-family: var(--font-sans);
-  font-size: 11px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 3px;
-  margin-bottom: 12px;
+  align-self: flex-start;
+  margin-bottom: 10px;
+  font-family: var(--font-hand);
+  font-variation-settings: var(--hand-axes);
+  font-size: 15px;
+  font-weight: 450;
+  line-height: 1.2;
+  color: var(--rose);
+  rotate: -3deg;
+  transform-origin: left bottom;
 `;
 
 const OpinionCardTitle = styled.h3<{ $size: BentoSize }>`
   margin: 0 0 8px;
-  font-family: var(--font-serif);
-  font-weight: 800;
-  color: #1a1a1a;
-  line-height: 1.2;
-  letter-spacing: -0.3px;
+  font-family: var(--font-serif-display);
+  font-style: italic;
+  font-variation-settings: var(--fr-sub);
+  font-weight: 480;
+  color: var(--ink);
+  line-height: 1.15;
+  letter-spacing: -0.012em;
   font-size: ${(p) =>
-    p.$size === "large" || p.$size === "banner" || p.$size === "featured"
-      ? "22px"
-      : "18px"};
+    p.$size === "large" || p.$size === "banner" || p.$size === "featured" ? "26px" : "22px"};
 
   @media (max-width: 600px) {
-    font-size: 17px;
-  }
-
-  @media (prefers-color-scheme: dark) {
-    color: #f0ece4;
+    font-size: 20px;
   }
 `;
 
 const OpinionCardDesc = styled.p`
   margin: 0;
-  font-family: var(--font-serif-body);
-  color: #555;
+  font-family: var(--font-sans);
+  color: var(--ink-muted);
   font-size: 14px;
   line-height: 1.5;
   flex: 1;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-
-  @media (prefers-color-scheme: dark) {
-    color: #9a9590;
-  }
+  ${clampLines(2)}
 `;
 
 const OpinionCardDate = styled.span`
-  font-family: var(--font-sans);
-  font-size: 12px;
-  color: #999;
   margin-top: 12px;
-
-  @media (prefers-color-scheme: dark) {
-    color: #6b6560;
-  }
+  font-family: var(--font-sans);
+  font-size: 13.5px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-faint);
 `;
 
 export default BentoCard;

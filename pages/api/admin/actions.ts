@@ -24,6 +24,8 @@ async function getOrCreateSettings() {
     .insert(adminSettings)
     .values({ youtube: {}, discord: {}, stream: {} })
     .returning();
+  // INSERT ... RETURNING always yields the inserted row; guard for the type checker.
+  if (!created) throw new Error("Failed to create admin settings");
   return created;
 }
 
@@ -164,10 +166,11 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
               content: blogComments.content,
               postId: blogComments.postId,
               authorId: blogComments.authorId,
-              author: {
-                displayName: commentAuthors.displayName,
-                username: commentAuthors.username,
-              },
+            },
+            // Drizzle only types one level of nesting, so select the author flat and re-nest below.
+            commentAuthor: {
+              displayName: commentAuthors.displayName,
+              username: commentAuthors.username,
             },
             reporter: {
               id: users.id,
@@ -181,7 +184,15 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
           .leftJoin(commentAuthors, eq(blogComments.authorId, commentAuthors.id))
           .leftJoin(users, eq(blogCommentReports.reporterId, users.id))
           .orderBy(desc(blogCommentReports.createdAt));
-        return res.json(reports);
+        return res.json(
+          reports.map(({ commentAuthor, ...report }) => ({
+            ...report,
+            comment: report.comment && {
+              ...report.comment,
+              author: commentAuthor ?? { displayName: null, username: null },
+            },
+          })),
+        );
       }
 
       case "resolveCommentReport": {

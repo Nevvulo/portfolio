@@ -1,4 +1,4 @@
-import { m, useMotionValue, useSpring, useTransform } from "framer-motion";
+import { m, useMotionValue, useReducedMotion, useSpring, useTransform } from "framer-motion";
 import { useEffect, useState } from "react";
 import styled from "styled-components";
 
@@ -9,7 +9,9 @@ export const CircleIndicator = ({ onComplete }: Props) => {
   const [isComplete, setIsComplete] = useState(false);
   const scrollProgress = useMotionValue(0);
   const yRange = useTransform(scrollProgress, [0, 0.95], [0, 1]);
-  const pathLength = useSpring(yRange, { stiffness: 400, damping: 90 });
+  const sprung = useSpring(yRange, { stiffness: 400, damping: 90 });
+  // the ring tracks the scroll exactly under reduced motion (no spring lag)
+  const pathLength = useReducedMotion() ? yRange : sprung;
 
   useEffect(() => {
     const calculateProgress = () => {
@@ -42,7 +44,7 @@ export const CircleIndicator = ({ onComplete }: Props) => {
       <m.path
         fill="none"
         strokeWidth="5"
-        stroke="white"
+        stroke="currentColor"
         strokeDasharray="0 1"
         d="M 0, 20 a 20, 20 0 1,0 40,0 a 20, 20 0 1,0 -40,0"
         style={{
@@ -56,7 +58,7 @@ export const CircleIndicator = ({ onComplete }: Props) => {
       <m.path
         fill="none"
         strokeWidth="5"
-        stroke="white"
+        stroke="currentColor"
         d="M14,26 L 22,33 L 35,16"
         initial={false}
         strokeDasharray="0 1"
@@ -66,14 +68,17 @@ export const CircleIndicator = ({ onComplete }: Props) => {
   );
 };
 
-const Container = styled(m.svg).attrs({ viewBox: "0 -1 50 54" })`
+const Container = styled(m.svg).attrs({ viewBox: "0 -1 50 54", "aria-hidden": true })`
   z-index: 100;
   position: fixed;
   bottom: 24px;
   right: 24px;
-  background: rgba(0, 0, 0, 0.75);
+  color: var(--rose-fill);
+  background: color-mix(in srgb, var(--bg-raised) 92%, transparent);
+  border: 1px solid var(--hairline);
+  box-shadow: var(--surface-shadow);
   padding: 0.25em;
-  border-radius: 8px;
+  border-radius: var(--r-sm);
   width: 40px;
   height: 40px;
 

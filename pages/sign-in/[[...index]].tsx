@@ -18,9 +18,9 @@ export default function SignInPage() {
       </SignInContainer>
 
       <Head>
-        <title>Sign In - Nevulo</title>
+        <title>Sign In | Nevulo</title>
         <meta name="description" content="Sign in to your Nevulo account" />
-        <meta name="robots" content="noindex, nofollow" />
+        <meta name="robots" content="noindex, nofollow" key="robots" />
       </Head>
     </SignInView>
   );

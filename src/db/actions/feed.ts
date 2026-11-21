@@ -2,7 +2,7 @@
 
 import { and, eq, desc, sql, isNull, lt } from "drizzle-orm";
 import { db } from "../index";
-import { userFeedPosts, userFeedReactions, users, blogPosts } from "../schema";
+import { userFeedPosts, userFeedReactions } from "../schema";
 import { getCurrentUser, requireUser } from "../auth";
 
 /** List feed posts for a profile. */
@@ -62,7 +62,7 @@ export async function listFeedPosts(args: {
   return {
     posts: postsWithReactions,
     hasMore,
-    nextCursor: hasMore && sliced.length > 0 ? sliced[sliced.length - 1].id : null,
+    nextCursor: hasMore && sliced.length > 0 ? (sliced[sliced.length - 1]?.id ?? null) : null,
   };
 }
 

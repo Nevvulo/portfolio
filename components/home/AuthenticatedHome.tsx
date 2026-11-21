@@ -12,7 +12,6 @@ import { LOUNGE_COLORS } from "../../constants/theme";
 import { useBentoLayout } from "../../hooks/useBentoLayout";
 import { useRecommendations } from "../../hooks/useRecommendations";
 import type { DiscordWidget } from "../../types/discord";
-import { GrainOverlay } from "../backgrounds/GrainOverlay";
 import { AuthenticatedNavbar } from "../navbar/AuthenticatedNavbar";
 import { HomeFeed, HomeFeedSkeleton } from "./HomeFeed";
 import { LevelProgress } from "./LevelProgress";
@@ -94,8 +93,6 @@ export function AuthenticatedHome({ discordWidget, allWidgetPosts, featuredConte
   return (
     <>
       <AuthenticatedNavbar hideBadges />
-
-      <GrainOverlay />
 
       <PageContainer>
         {/* Welcome Header */}
@@ -199,7 +196,6 @@ export function AuthenticatedHome({ discordWidget, allWidgetPosts, featuredConte
 
 const PageContainer = styled.div`
   min-height: 100vh;
-  background: ${(props) => props.theme.background};
   padding-top: calc(60px + env(safe-area-inset-top));
   padding-bottom: 80px;
 `;
@@ -239,7 +235,7 @@ const WelcomeGreeting = styled.h1`
   margin: 0;
   font-size: 28px;
   font-weight: 700;
-  color: ${(props) => props.theme.contrast};
+  color: var(--ink);
   font-family: var(--font-sans);
   line-height: 1.2;
 
@@ -271,7 +267,7 @@ const FeedSection = styled.section`
   max-width: 1200px;
   margin: 40px auto 0;
   padding-top: 24px;
-  border-top: 1px solid rgba(255, 255, 255, 0.04);
+  border-top: 1px solid var(--hairline);
 `;
 
 const SectionHeader = styled.div`
@@ -292,7 +288,7 @@ const SectionTitle = styled.h2`
   margin: 0;
   font-size: 18px;
   font-weight: 600;
-  color: ${(props) => props.theme.contrast};
+  color: var(--ink);
   font-family: var(--font-sans);
 
   svg {
@@ -326,8 +322,8 @@ const LoadMoreTrigger = styled.div`
 const LoadingSpinner = styled.div`
   width: 24px;
   height: 24px;
-  border: 2px solid rgba(144, 116, 242, 0.2);
-  border-top-color: #9074f2;
+  border: 2px solid var(--hairline);
+  border-top-color: var(--rose-fill);
   border-radius: 50%;
   animation: spin 0.8s linear infinite;
 
@@ -353,15 +349,15 @@ const TierPromoContainer = styled(Link)`
   align-items: center;
   justify-content: space-between;
   padding: 18px 22px;
-  background: linear-gradient(135deg, rgba(144, 116, 242, 0.12) 0%, rgba(144, 116, 242, 0.04) 100%);
-  border: 1px solid rgba(144, 116, 242, 0.15);
-  border-radius: 14px;
+  background: color-mix(in srgb, var(--lilac) 8%, transparent);
+  border: 1px solid color-mix(in srgb, var(--lilac) 18%, transparent);
+  border-radius: var(--r-md);
   text-decoration: none;
   transition: all 0.2s ease;
 
   &:hover {
-    background: linear-gradient(135deg, rgba(144, 116, 242, 0.16) 0%, rgba(144, 116, 242, 0.06) 100%);
-    border-color: rgba(144, 116, 242, 0.25);
+    background: color-mix(in srgb, var(--lilac) 12%, transparent);
+    border-color: color-mix(in srgb, var(--lilac) 28%, transparent);
     transform: translateY(-1px);
   }
 `;
@@ -375,13 +371,12 @@ const TierPromoContent = styled.div`
 const TierPromoTitle = styled.span`
   font-size: 15px;
   font-weight: 600;
-  color: ${(props) => props.theme.contrast};
+  color: var(--ink);
 `;
 
 const TierPromoDescription = styled.span`
   font-size: 13px;
-  color: ${(props) => props.theme.textColor};
-  opacity: 0.6;
+  color: var(--ink-muted);
 `;
 
 const TierPromoArrow = styled.span`

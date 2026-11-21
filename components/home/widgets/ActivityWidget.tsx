@@ -97,7 +97,7 @@ const LevelBox = styled.div`
   justify-content: space-between;
   padding: 8px 12px;
   background: rgba(255, 255, 255, 0.03);
-  border-radius: 10px;
+  border-radius: var(--r-sm);
 `;
 
 const LevelLeft = styled.div`
@@ -242,7 +242,7 @@ const EmptyState = styled.div`
   margin-top: 16px;
   padding: 16px;
   background: rgba(255, 255, 255, 0.02);
-  border-radius: 10px;
+  border-radius: var(--r-sm);
   text-align: center;
 
   svg {

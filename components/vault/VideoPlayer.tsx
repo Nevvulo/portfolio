@@ -85,7 +85,7 @@ export function VideoPlayer({ url, poster }: VideoPlayerProps) {
         </ControlButton>
 
         <ProgressContainer onClick={handleSeek}>
-          <ProgressBar style={{ width: `${progress}%` }} />
+          <ProgressBar style={{ transform: `scaleX(${progress / 100})` }} />
         </ProgressContainer>
 
         <TimeDisplay>
@@ -156,6 +156,7 @@ const ProgressContainer = styled.div`
   height: 4px;
   background: rgba(255, 255, 255, 0.3);
   border-radius: 2px;
+  overflow: hidden;
   cursor: pointer;
   position: relative;
 
@@ -165,10 +166,12 @@ const ProgressContainer = styled.div`
 `;
 
 const ProgressBar = styled.div`
+  width: 100%;
   height: 100%;
-  background: #9074f2;
+  background: var(--rose-fill);
   border-radius: 2px;
-  transition: width 0.1s linear;
+  transform-origin: left center;
+  transition: transform 0.1s linear;
 `;
 
 const TimeDisplay = styled.span`

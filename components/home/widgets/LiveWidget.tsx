@@ -211,8 +211,8 @@ const LiveBadge = styled.div`
   align-items: center;
   gap: 6px;
   padding: 3px 8px;
-  background: #ef4444;
-  border-radius: 4px;
+  background: var(--danger);
+  border-radius: var(--r-xs);
   font-size: 11px;
   font-weight: 700;
   color: white;
@@ -257,7 +257,7 @@ const WatchButton = styled.div`
   margin-top: 8px;
   padding: 7px 14px;
   background: ${LOUNGE_COLORS.tier1};
-  border-radius: 6px;
+  border-radius: var(--r-xs);
   font-size: 13px;
   font-weight: 600;
   color: white;
@@ -275,7 +275,7 @@ const GaugeSection = styled.div`
 const GaugeContainer = styled.div`
   position: relative;
   height: 8px;
-  border-radius: 4px;
+  border-radius: var(--r-xs);
   overflow: hidden;
 `;
 
@@ -283,7 +283,7 @@ const GaugeBg = styled.div`
   position: absolute;
   inset: 0;
   background: rgba(255, 255, 255, 0.1);
-  border-radius: 4px;
+  border-radius: var(--r-xs);
 `;
 
 const GaugeFill = styled.div<{ $percent: number; $color: string }>`
@@ -293,7 +293,7 @@ const GaugeFill = styled.div<{ $percent: number; $color: string }>`
   height: 100%;
   width: ${(props) => props.$percent}%;
   background: ${(props) => props.$color};
-  border-radius: 4px;
+  border-radius: var(--r-xs);
   transition: width 0.5s ease, background 0.3s ease;
 `;
 
@@ -423,7 +423,7 @@ const NavButton = styled.button`
   width: 24px;
   height: 24px;
   border: none;
-  border-radius: 4px;
+  border-radius: var(--r-xs);
   background: rgba(255, 255, 255, 0.08);
   color: ${(props) => props.theme.textColor};
   cursor: pointer;
@@ -450,7 +450,7 @@ const VodCard = styled.a`
   flex-direction: column;
   gap: 6px;
   text-decoration: none;
-  border-radius: 6px;
+  border-radius: var(--r-xs);
   overflow: hidden;
   transition: opacity 0.2s;
 
@@ -462,7 +462,7 @@ const VodCard = styled.a`
 const VodThumb = styled.div`
   position: relative;
   aspect-ratio: 16 / 9;
-  border-radius: 6px;
+  border-radius: var(--r-xs);
   overflow: hidden;
   background: rgba(255, 255, 255, 0.05);
 

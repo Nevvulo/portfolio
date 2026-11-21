@@ -9,7 +9,6 @@ import type React from "react";
 import { useCallback, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import styled from "styled-components";
-import { LOUNGE_COLORS } from "@/constants/theme";
 
 interface ShareModalProps {
   isOpen: boolean;
@@ -119,7 +118,7 @@ export function ShareModal({ isOpen, onClose, postId, postSlug, postTitle }: Sha
                 <HeaderLeft>
                   <HeaderTitle>
                     <Share2 size={18} />
-                    <span>Share</span>
+                    <span>share</span>
                   </HeaderTitle>
                 </HeaderLeft>
                 <CloseButton onClick={onClose}>
@@ -139,7 +138,7 @@ export function ShareModal({ isOpen, onClose, postId, postSlug, postTitle }: Sha
                       {copied ? <Check size={18} /> : <Copy size={18} />}
                     </OptionIcon>
                     <OptionText>
-                      <OptionLabel>{copied ? "Copied!" : "Copy Link"}</OptionLabel>
+                      <OptionLabel>{copied ? "copied" : "copy link"}</OptionLabel>
                       <OptionDescription>Copy the article URL to clipboard</OptionDescription>
                     </OptionText>
                   </OptionButton>
@@ -149,7 +148,7 @@ export function ShareModal({ isOpen, onClose, postId, postSlug, postTitle }: Sha
                       <Share2 size={18} />
                     </OptionIcon>
                     <OptionText>
-                      <OptionLabel>Share</OptionLabel>
+                      <OptionLabel>share</OptionLabel>
                       <OptionDescription>
                         {canNativeShare
                           ? "Share via system dialog"
@@ -172,9 +171,7 @@ export function ShareModal({ isOpen, onClose, postId, postSlug, postTitle }: Sha
 const Overlay = styled(m.div)`
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.6);
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
+  background: color-mix(in srgb, var(--bg-deep) 72%, transparent);
   z-index: 1100;
 `;
 
@@ -189,11 +186,11 @@ const ModalWrapper = styled.div`
 `;
 
 const ModalContainer = styled(m.div)`
-  background: rgba(16, 13, 27, 0.98);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  border: 1px solid ${LOUNGE_COLORS.glassBorder};
-  border-radius: 16px;
+  background: color-mix(in srgb, var(--bg-raised) 98%, transparent);
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-lg);
+  box-shadow: var(--surface-shadow);
+  font-family: var(--font-sans);
   width: 100%;
   max-width: 420px;
   max-height: 80vh;
@@ -207,7 +204,7 @@ const ModalHeader = styled.div`
   align-items: center;
   justify-content: space-between;
   padding: 16px 20px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  border-bottom: 1px solid var(--hairline);
 `;
 
 const HeaderLeft = styled.div`
@@ -220,12 +217,12 @@ const HeaderTitle = styled.div`
   display: flex;
   align-items: center;
   gap: 8px;
-  color: white;
+  color: var(--ink);
   font-weight: 600;
   font-size: 15px;
 
   svg {
-    color: ${LOUNGE_COLORS.tier1};
+    color: var(--rose);
   }
 `;
 
@@ -237,14 +234,18 @@ const CloseButton = styled.button`
   height: 28px;
   border: none;
   background: transparent;
-  border-radius: 6px;
-  color: rgba(255, 255, 255, 0.5);
+  border-radius: var(--r-xs);
+  color: var(--ink-faint);
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition:
+    color var(--dur-micro) var(--ease-silk),
+    background-color var(--dur-micro) var(--ease-silk),
+    border-color var(--dur-micro) var(--ease-silk),
+    transform var(--dur-hover) var(--ease-silk);
 
   &:hover {
-    background: rgba(255, 255, 255, 0.1);
-    color: white;
+    background: color-mix(in srgb, var(--ink) 10%, transparent);
+    color: var(--ink);
   }
 `;
 
@@ -256,23 +257,23 @@ const ModalContent = styled.div`
 
 const ArticlePreview = styled.div`
   padding: 14px;
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 10px;
+  background: color-mix(in srgb, var(--ink) 3%, transparent);
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-sm);
   margin-bottom: 20px;
 `;
 
 const ArticleTitle = styled.div`
   font-size: 14px;
   font-weight: 600;
-  color: white;
+  color: var(--ink);
   margin-bottom: 4px;
   line-height: 1.4;
 `;
 
 const ArticleUrl = styled.div`
   font-size: 12px;
-  color: rgba(255, 255, 255, 0.4);
+  color: var(--ink-muted);
   word-break: break-all;
 `;
 
@@ -288,22 +289,26 @@ const OptionButton = styled.button<{ disabled?: boolean }>`
   gap: 12px;
   width: 100%;
   padding: 12px 14px;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 10px;
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-sm);
   cursor: ${(p) => (p.disabled ? "not-allowed" : "pointer")};
-  transition: all 0.15s ease;
+  transition:
+    color var(--dur-micro) var(--ease-silk),
+    background-color var(--dur-micro) var(--ease-silk),
+    border-color var(--dur-micro) var(--ease-silk),
+    transform var(--dur-hover) var(--ease-silk);
   text-align: left;
   opacity: ${(p) => (p.disabled ? 0.6 : 1)};
 
   &:hover:not(:disabled) {
-    background: rgba(144, 116, 242, 0.1);
-    border-color: rgba(144, 116, 242, 0.3);
+    background: color-mix(in srgb, var(--rose-fill) 10%, transparent);
+    border-color: color-mix(in srgb, var(--rose) 45%, transparent);
   }
 
   > svg:last-child {
     margin-left: auto;
-    color: rgba(255, 255, 255, 0.4);
+    color: var(--ink-faint);
     flex-shrink: 0;
   }
 `;
@@ -314,9 +319,12 @@ const OptionIcon = styled.div<{ $disabled?: boolean }>`
   justify-content: center;
   width: 36px;
   height: 36px;
-  background: ${(p) => (p.$disabled ? "rgba(255, 255, 255, 0.05)" : "rgba(144, 116, 242, 0.15)")};
-  border-radius: 8px;
-  color: ${(p) => (p.$disabled ? "rgba(255, 255, 255, 0.4)" : LOUNGE_COLORS.tier1)};
+  background: ${(p) =>
+    p.$disabled
+      ? "color-mix(in srgb, var(--ink) 5%, transparent)"
+      : "color-mix(in srgb, var(--rose-fill) 15%, transparent)"};
+  border-radius: var(--r-xs);
+  color: ${(p) => (p.$disabled ? "var(--ink-faint)" : "var(--rose)")};
   flex-shrink: 0;
 
   .spin {
@@ -337,12 +345,12 @@ const OptionText = styled.div`
 const OptionLabel = styled.div<{ $disabled?: boolean }>`
   font-size: 14px;
   font-weight: 500;
-  color: ${(p) => (p.$disabled ? "rgba(255, 255, 255, 0.5)" : "white")};
+  color: ${(p) => (p.$disabled ? "var(--ink-faint)" : "var(--ink)")};
   margin-bottom: 2px;
 `;
 
 const OptionDescription = styled.div`
   font-size: 12px;
-  color: rgba(255, 255, 255, 0.5);
+  color: var(--ink-muted);
 `;
 

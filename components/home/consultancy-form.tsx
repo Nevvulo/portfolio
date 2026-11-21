@@ -1,22 +1,45 @@
 "use client";
 
 import { useState } from "react";
-import styled from "styled-components";
-
-const EASE = "cubic-bezier(0.16, 1, 0.3, 1)";
+import styled, { keyframes } from "styled-components";
+import { Sparkle } from "@/components/decor/Sparkle";
+import { Button } from "@/components/ui/Button";
+import { glassRim } from "@/components/ui/glass-rim";
 
 const PROJECT_OPTIONS = [
+  { value: "ai-finish", label: "Finish an AI-built project" },
   { value: "website", label: "A website" },
   { value: "web-app", label: "A web app" },
   { value: "mobile-app", label: "A mobile app" },
-  { value: "discord-bot", label: "A Discord bot" },
-  { value: "game", label: "A game" },
+  { value: "audit", label: "A code or security review" },
   { value: "other", label: "Something else" },
 ];
 
+const BUDGET_OPTIONS = [
+  { value: "under-5k", label: "under $5k" },
+  { value: "5k-15k", label: "$5k–15k" },
+  { value: "15k-50k", label: "$15k–50k" },
+  { value: "50k-plus", label: "$50k+" },
+  { value: "unsure", label: "not sure yet" },
+];
+
+export type ConsultancyFormSent = { name: string; email: string; description: string };
+
+export type ConsultancyFormProps = {
+  /** Sent along so the lead shows whether a call is already on the books */
+  bookedCall?: boolean;
+  /** When set, the parent owns the success state instead of the built-in card */
+  onSent?: (details: ConsultancyFormSent) => void;
+};
+
 type SubmitState = "idle" | "sending" | "sent" | "error";
 
-export function ConsultancyForm() {
+/**
+ * Consultancy enquiry form (spec §7.7): a surface card of underline fields,
+ * the project type and (optional) budget as radiogroups of glass chips and a
+ * candy "send it" button. The honeypot is untouched.
+ */
+export function ConsultancyForm({ bookedCall = false, onSent }: ConsultancyFormProps = {}) {
   const [state, setState] = useState<SubmitState>("idle");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
@@ -36,30 +59,37 @@ export function ConsultancyForm() {
         body: JSON.stringify({
           name: data.get("name"),
           email: data.get("email"),
+          company: data.get("company"),
           projectType: data.get("projectType"),
+          budget: data.get("budget"),
           description: data.get("description"),
+          bookedCall,
           website: data.get("website"), // honeypot
         }),
       });
       const body = await res.json().catch(() => ({}));
       if (!res.ok) {
-        throw new Error(body.error ?? "Something went wrong — please try again.");
+        throw new Error(body.error ?? "Something went wrong. Please try again.");
       }
       setState("sent");
       form.reset();
+      onSent?.({
+        name: String(data.get("name") ?? "").trim(),
+        email: String(data.get("email") ?? "").trim(),
+        description: String(data.get("description") ?? "").trim(),
+      });
     } catch (error) {
       setState("error");
       setErrorMessage(error instanceof Error ? error.message : "Something went wrong.");
     }
   };
 
-  if (state === "sent") {
+  if (state === "sent" && !onSent) {
     return (
-      <SuccessCard>
-        <SuccessTitle>Got it — thanks!</SuccessTitle>
-        <SuccessText>
-          I'll look over your idea and get back to you with a quote within a few days.
-        </SuccessText>
+      <SuccessCard role="status">
+        <Sparkle size={14} tone="rose" pop />
+        <SuccessTitle>got it, thank you!</SuccessTitle>
+        <SuccessNote>i'll be in touch within 2 business days</SuccessNote>
       </SuccessCard>
     );
   }
@@ -68,103 +98,142 @@ export function ConsultancyForm() {
     <FormCard onSubmit={handleSubmit}>
       <FieldRow>
         <Field>
-          <FieldLabel htmlFor="consultancy-name">Name</FieldLabel>
-          <TextInput
-            id="consultancy-name"
-            name="name"
-            type="text"
-            required
-            minLength={2}
-            maxLength={120}
-            placeholder="Your name"
-            autoComplete="name"
-          />
+          <FieldLabel htmlFor="consultancy-name">your name</FieldLabel>
+          <Underline>
+            <TextInput
+              id="consultancy-name"
+              name="name"
+              type="text"
+              required
+              minLength={2}
+              maxLength={120}
+              placeholder="Your name"
+              autoComplete="name"
+            />
+          </Underline>
         </Field>
         <Field>
-          <FieldLabel htmlFor="consultancy-email">Email</FieldLabel>
-          <TextInput
-            id="consultancy-email"
-            name="email"
-            type="email"
-            required
-            maxLength={254}
-            placeholder="you@example.com"
-            autoComplete="email"
-          />
+          <FieldLabel htmlFor="consultancy-email">email</FieldLabel>
+          <Underline>
+            <TextInput
+              id="consultancy-email"
+              name="email"
+              type="email"
+              required
+              maxLength={254}
+              placeholder="you@example.com"
+              autoComplete="email"
+            />
+          </Underline>
         </Field>
       </FieldRow>
 
       <Field>
-        <FieldLabel htmlFor="consultancy-type">What would you like to build?</FieldLabel>
-        <SelectInput id="consultancy-type" name="projectType" required defaultValue="">
-          <option value="" disabled>
-            Pick one…
-          </option>
-          {PROJECT_OPTIONS.map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
-            </option>
-          ))}
-        </SelectInput>
+        <FieldLabel htmlFor="consultancy-company">
+          company <Optional>(optional)</Optional>
+        </FieldLabel>
+        <Underline>
+          <TextInput
+            id="consultancy-company"
+            name="company"
+            type="text"
+            maxLength={120}
+            placeholder="Where you work, if it's for a business"
+            autoComplete="organization"
+          />
+        </Underline>
       </Field>
 
       <Field>
-        <FieldLabel htmlFor="consultancy-description">Your idea</FieldLabel>
-        <TextArea
-          id="consultancy-description"
-          name="description"
-          required
-          minLength={10}
-          maxLength={5000}
-          rows={5}
-          placeholder="What are you dreaming up? Rough ideas and wireframe links are perfect."
-        />
+        <FieldLabel as="span" id="consultancy-type-label">
+          what can i help with?
+        </FieldLabel>
+        <Chips role="radiogroup" aria-labelledby="consultancy-type-label">
+          {PROJECT_OPTIONS.map((option) => (
+            <Chip key={option.value}>
+              <input
+                className="visually-hidden"
+                type="radio"
+                name="projectType"
+                value={option.value}
+                required
+              />
+              <Sparkle size={9} tone="rose" />
+              {option.label}
+            </Chip>
+          ))}
+        </Chips>
+      </Field>
+
+      <Field>
+        <FieldLabel as="span" id="consultancy-budget-label">
+          rough budget <Optional>(optional)</Optional>
+        </FieldLabel>
+        <Chips role="radiogroup" aria-labelledby="consultancy-budget-label">
+          {BUDGET_OPTIONS.map((option) => (
+            <Chip key={option.value}>
+              <input className="visually-hidden" type="radio" name="budget" value={option.value} />
+              <Sparkle size={9} tone="rose" />
+              {option.label}
+            </Chip>
+          ))}
+        </Chips>
+      </Field>
+
+      <Field>
+        <FieldLabel htmlFor="consultancy-description">tell me about it</FieldLabel>
+        <Underline>
+          <TextArea
+            id="consultancy-description"
+            name="description"
+            required
+            minLength={10}
+            maxLength={5000}
+            rows={5}
+            placeholder="What are you building, where is it at, and what's in the way? Links to repos, prototypes or wireframes are perfect."
+          />
+        </Underline>
       </Field>
 
       {/* Honeypot — hidden from real users, bots fill it in */}
       <Honeypot aria-hidden="true">
         <label htmlFor="consultancy-website">Website</label>
-        <input id="consultancy-website" name="website" type="text" tabIndex={-1} autoComplete="off" />
+        <input
+          id="consultancy-website"
+          name="website"
+          type="text"
+          tabIndex={-1}
+          autoComplete="off"
+        />
       </Honeypot>
 
       {errorMessage && <ErrorText role="alert">{errorMessage}</ErrorText>}
 
-      <SubmitButton type="submit" disabled={state === "sending"}>
-        {state === "sending" ? "Sending…" : "Send your idea →"}
+      <SubmitButton type="submit" variant="primary" disabled={state === "sending"}>
+        {state === "sending" ? "sending…" : "send it"}
       </SubmitButton>
     </FormCard>
   );
 }
 
-const glassBackground = (props: { theme: { background: string } }) =>
-  props.theme.background === "#fff" ? "rgba(20, 18, 31, 0.04)" : "rgba(255, 255, 255, 0.05)";
-
-const glassBorder = (props: { theme: { background: string } }) =>
-  props.theme.background === "#fff" ? "rgba(20, 18, 31, 0.1)" : "rgba(255, 255, 255, 0.09)";
-
 const FormCard = styled.form`
+  position: relative;
   display: flex;
   flex-direction: column;
-  gap: 1.1rem;
+  gap: 28px;
   width: 100%;
   text-align: left;
-  padding: 1.75rem;
-  border-radius: 20px;
-  background: ${glassBackground};
-  border: 1px solid ${glassBorder};
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
-  backdrop-filter: blur(16px) saturate(1.4);
-  -webkit-backdrop-filter: blur(16px) saturate(1.4);
-
-  @media (max-width: 600px) {
-    padding: 1.25rem;
-  }
+  padding: clamp(24px, 4vw, 40px);
+  border-radius: var(--r-xl);
+  background: var(--surface);
+  border: 1px solid var(--surface-border);
+  box-shadow: var(--surface-shadow);
 `;
 
 const FieldRow = styled.div`
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 1.1rem;
+  gap: 28px 24px;
 
   @media (max-width: 600px) {
     grid-template-columns: 1fr;
@@ -174,84 +243,198 @@ const FieldRow = styled.div`
 const Field = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 0.4rem;
+  gap: 6px;
   min-width: 0;
 `;
 
 const FieldLabel = styled.label`
-  font-family: var(--font-mono);
-  font-size: 11px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 1.2px;
-  color: ${(props) => props.theme.contrast}60;
+  font-family: var(--font-serif-display);
+  font-style: italic;
+  font-variation-settings: var(--fr-text);
+  font-size: 15px;
+  font-weight: 400;
+  line-height: 1.3;
+  text-transform: lowercase;
+  color: var(--ink-muted);
 `;
 
-const inputStyles = `
-  width: 100%;
+const Optional = styled.span`
   font-family: var(--font-sans);
-  font-size: 0.9375rem;
-  padding: 0.7rem 0.9rem;
-  border-radius: 10px;
+  font-style: normal;
+  font-size: 12.5px;
+  color: var(--ink-faint);
+`;
+
+/** Hairline field with a rosewater focus bar drawn in from the left */
+const Underline = styled.div`
+  position: relative;
+
+  &::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 2px;
+    border-radius: 2px;
+    background: var(--grad-rosewater);
+    transform: scaleX(0);
+    transform-origin: left center;
+    transition: transform var(--dur-hover) var(--ease-silk);
+    pointer-events: none;
+  }
+
+  &:focus-within::after {
+    transform: scaleX(1);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &::after {
+      transition: none;
+    }
+  }
+`;
+
+const fieldStyles = `
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 10px 0;
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--ink);
+  caret-color: var(--rose);
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--hairline-strong);
+  border-radius: 0;
   outline: none;
-  transition: border-color 0.3s ${EASE}, background 0.3s ${EASE};
+
+  &::placeholder {
+    color: var(--ink-faint);
+    opacity: 1;
+  }
 `;
 
 const TextInput = styled.input`
-  ${inputStyles}
-  color: ${(props) => props.theme.contrast};
-  background: ${(props) =>
-    props.theme.background === "#fff" ? "rgba(20, 18, 31, 0.03)" : "rgba(255, 255, 255, 0.04)"};
-  border: 1px solid ${glassBorder};
-
-  &::placeholder {
-    color: ${(props) => props.theme.contrast}35;
-  }
-
-  &:focus {
-    border-color: rgba(144, 116, 242, 0.55);
-    background: rgba(144, 116, 242, 0.06);
-  }
+  ${fieldStyles}
 `;
 
-const SelectInput = styled.select`
-  ${inputStyles}
-  color: ${(props) => props.theme.contrast};
-  background: ${(props) =>
-    props.theme.background === "#fff" ? "rgba(20, 18, 31, 0.03)" : "rgba(255, 255, 255, 0.04)"};
-  border: 1px solid ${glassBorder};
-  appearance: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%239074f2' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-position: right 0.9rem center;
-  cursor: pointer;
-
-  &:focus {
-    border-color: rgba(144, 116, 242, 0.55);
-  }
-
-  option {
-    background: ${(props) => (props.theme.background === "#fff" ? "#fff" : "#16121f")};
-    color: ${(props) => props.theme.contrast};
-  }
-`;
-
+/* No resize grip: the field grows with what's typed (where supported) */
 const TextArea = styled.textarea`
-  ${inputStyles}
-  color: ${(props) => props.theme.contrast};
-  background: ${(props) =>
-    props.theme.background === "#fff" ? "rgba(20, 18, 31, 0.03)" : "rgba(255, 255, 255, 0.04)"};
-  border: 1px solid ${glassBorder};
-  resize: vertical;
-  min-height: 110px;
+  ${fieldStyles}
+  min-height: 128px;
+  max-height: 360px;
+  resize: none;
+  field-sizing: content;
+`;
 
-  &::placeholder {
-    color: ${(props) => props.theme.contrast}35;
+const Chips = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 6px;
+`;
+
+const sparklePop = keyframes`
+  from {
+    scale: 0;
+    rotate: -30deg;
+  }
+  to {
+    scale: 1;
+    rotate: 0deg;
+  }
+`;
+
+const Chip = styled.label`
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 14px;
+  border-radius: var(--r-pill);
+  /* the ghost-pill glass: faint fill, transparent 1px box, top-lit rim */
+  background: var(--ghost-fill);
+  border: 1px solid transparent;
+  box-shadow: var(--ghost-shadow);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: -0.005em;
+  line-height: 1;
+  text-transform: lowercase;
+  color: var(--ink-muted);
+  cursor: pointer;
+  user-select: none;
+  transition:
+    color var(--dur-micro) var(--ease-silk),
+    border-color var(--dur-micro) var(--ease-silk),
+    background-color var(--dur-micro) var(--ease-silk),
+    transform var(--dur-micro) var(--ease-silk);
+
+  &::after {
+    ${glassRim}
+    opacity: 0.85;
+    transition: opacity var(--dur-micro) var(--ease-silk);
   }
 
-  &:focus {
-    border-color: rgba(144, 116, 242, 0.55);
-    background: rgba(144, 116, 242, 0.06);
+  /* the leading sparkle only appears on the checked chip */
+  [data-sparkle] {
+    display: none;
+  }
+
+  @media (hover: hover) {
+    &:hover {
+      color: var(--ink);
+    }
+
+    &:hover::after {
+      opacity: 1;
+    }
+  }
+
+  /* checked: the rose fill and edge take over from the glass rim */
+  &:has(input:checked) {
+    color: var(--ink);
+    background: color-mix(in srgb, var(--rose-fill) 14%, transparent);
+    border-color: var(--rose);
+  }
+
+  &:has(input:checked)::after {
+    opacity: 0;
+  }
+
+  &:has(input:checked) [data-sparkle] {
+    display: inline-block;
+    animation: ${sparklePop} var(--dur-petal) var(--ease-petal) both;
+  }
+
+  /* the radio itself is visually hidden, so the chip carries the focus ring */
+  &:has(input:focus-visible) {
+    outline: 2px solid var(--focus);
+    outline-offset: 3px;
+  }
+
+  &:active {
+    transform: scale(0.96);
+    transition-duration: var(--dur-press);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &:has(input:checked) [data-sparkle] {
+      animation: none;
+    }
+
+    &:active {
+      transform: none;
+    }
+  }
+
+  @media (forced-colors: active) {
+    border-color: ButtonText;
   }
 `;
 
@@ -265,58 +448,55 @@ const Honeypot = styled.div`
 `;
 
 const ErrorText = styled.p`
+  margin: -8px 0 0;
   font-family: var(--font-sans);
-  font-size: 0.875rem;
-  color: #f87171;
-  margin: 0;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--rose);
 `;
 
-const SubmitButton = styled.button`
+const SubmitButton = styled(Button)`
   align-self: flex-start;
-  font-family: var(--font-mono);
-  font-size: 12px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 1.2px;
-  color: #fff;
-  padding: 0.8rem 1.6rem;
-  border-radius: 999px;
-  border: 1px solid rgba(144, 116, 242, 0.5);
-  background: linear-gradient(135deg, rgba(144, 116, 242, 0.9), rgba(99, 102, 241, 0.9));
-  cursor: pointer;
-  transition: transform 0.3s ${EASE}, box-shadow 0.3s ${EASE}, opacity 0.2s ease;
 
-  &:hover:not(:disabled) {
-    transform: translateY(-1px);
-    box-shadow: 0 8px 24px rgba(144, 116, 242, 0.35);
-  }
-
-  &:disabled {
-    opacity: 0.6;
-    cursor: default;
+  @media (max-width: 599px) {
+    align-self: stretch;
+    width: 100%;
   }
 `;
 
 const SuccessCard = styled.div`
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
   width: 100%;
-  padding: 2.5rem 1.75rem;
-  border-radius: 20px;
+  padding: clamp(32px, 5vw, 56px) clamp(24px, 4vw, 40px);
+  border-radius: var(--r-xl);
   text-align: center;
-  background: rgba(16, 185, 129, 0.07);
-  border: 1px solid rgba(16, 185, 129, 0.3);
+  background: var(--surface);
+  border: 1px solid var(--surface-border);
+  box-shadow: var(--surface-shadow);
 `;
 
 const SuccessTitle = styled.h3`
-  font-family: var(--font-sans);
-  font-size: 1.25rem;
-  font-weight: 700;
-  color: ${(props) => props.theme.contrast};
-  margin: 0 0 0.4rem 0;
+  margin: 4px 0 0;
+  font-family: var(--font-serif-display);
+  font-style: italic;
+  font-variation-settings: var(--fr-title);
+  font-size: 32px;
+  font-weight: 380;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  color: var(--ink);
 `;
 
-const SuccessText = styled.p`
-  font-family: var(--font-sans);
-  font-size: 0.9375rem;
-  color: ${(props) => props.theme.contrast}75;
+const SuccessNote = styled.p`
   margin: 0;
+  font-family: var(--font-hand);
+  font-variation-settings: var(--hand-axes);
+  font-size: 17px;
+  font-weight: 450;
+  line-height: 1.3;
+  color: var(--rose);
+  rotate: -2deg;
 `;

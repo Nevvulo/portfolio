@@ -294,7 +294,7 @@ const ClaimableItem = styled.div`
   gap: 10px;
   padding: 8px 10px;
   background: rgba(255, 255, 255, 0.02);
-  border-radius: 8px;
+  border-radius: var(--r-xs);
 `;
 
 const ItemIcon = styled.div<{ $rarity: Rarity }>`
@@ -305,7 +305,7 @@ const ItemIcon = styled.div<{ $rarity: Rarity }>`
   justify-content: center;
   background: ${(p) => `${RARITY_COLORS[p.$rarity].color}15`};
   border: 1px solid ${(p) => `${RARITY_COLORS[p.$rarity].color}30`};
-  border-radius: 6px;
+  border-radius: var(--r-xs);
   color: ${(p) => RARITY_COLORS[p.$rarity].color};
 `;
 
@@ -335,7 +335,7 @@ const ClaimButton = styled.button`
   padding: 5px 12px;
   background: ${LOUNGE_COLORS.tier1}20;
   border: 1px solid ${LOUNGE_COLORS.tier1}40;
-  border-radius: 6px;
+  border-radius: var(--r-xs);
   font-size: 11px;
   font-weight: 600;
   color: ${LOUNGE_COLORS.tier1};
@@ -365,7 +365,7 @@ const ServiceItem = styled.div`
   gap: 8px;
   padding: 6px 8px;
   background: rgba(255, 255, 255, 0.02);
-  border-radius: 6px;
+  border-radius: var(--r-xs);
 `;
 
 const ServiceIcon = styled.div`
@@ -375,7 +375,7 @@ const ServiceIcon = styled.div`
   align-items: center;
   justify-content: center;
   background: rgba(255, 255, 255, 0.04);
-  border-radius: 4px;
+  border-radius: var(--r-xs);
   color: rgba(255, 255, 255, 0.5);
   flex-shrink: 0;
 `;
@@ -395,7 +395,7 @@ const ServiceName = styled.span`
 const ServiceError = styled.span`
   display: block;
   font-size: 10px;
-  color: #ef4444;
+  color: var(--danger);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -416,7 +416,7 @@ const LinkButton = styled.button`
   padding: 4px 10px;
   background: rgba(255, 255, 255, 0.05);
   border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 4px;
+  border-radius: var(--r-xs);
   font-size: 11px;
   font-weight: 500;
   color: rgba(255, 255, 255, 0.6);
@@ -437,7 +437,7 @@ const LinkedBadge = styled.div`
   padding: 4px 8px;
   background: rgba(34, 197, 94, 0.1);
   border: 1px solid rgba(34, 197, 94, 0.2);
-  border-radius: 4px;
+  border-radius: var(--r-xs);
   font-size: 10px;
   font-weight: 500;
   color: #22c55e;
@@ -460,7 +460,7 @@ const ErrorIndicator = styled.div`
   align-items: center;
   justify-content: center;
   padding: 4px;
-  color: #ef4444;
+  color: var(--danger);
 `;
 
 const EmptyState = styled.div`

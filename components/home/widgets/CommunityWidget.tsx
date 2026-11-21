@@ -138,7 +138,7 @@ const CommunityCard = styled(Link)<{ $color: string }>`
   padding: 10px 12px;
   background: rgba(255, 255, 255, 0.02);
   border: 1px solid rgba(255, 255, 255, 0.06);
-  border-radius: 10px;
+  border-radius: var(--r-sm);
   text-decoration: none;
   transition: all 0.2s ease;
 
@@ -155,7 +155,7 @@ const CardIcon = styled.div<{ $color: string }>`
   align-items: center;
   justify-content: center;
   background: ${(props) => `${props.$color}15`};
-  border-radius: 8px;
+  border-radius: var(--r-xs);
   color: ${(props) => props.$color};
 `;
 
@@ -192,7 +192,7 @@ const ProfileCta = styled(Link)`
   text-decoration: none;
   margin-left: auto;
   flex-shrink: 0;
-  border-radius: 6px;
+  border-radius: var(--r-xs);
   transition: background 0.15s ease;
 
   &:hover {

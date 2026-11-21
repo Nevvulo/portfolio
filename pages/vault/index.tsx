@@ -1,17 +1,42 @@
+import { PageFooter } from "@/components/editorial/Colophon";
 import { useMutation, useQuery as useRQ } from "@tanstack/react-query";
 import { Gift, Package, Sparkles } from "lucide-react";
 import Head from "next/head";
 import { useCallback, useEffect, useRef, useState } from "react";
-import styled from "styled-components";
-import { BlogView } from "../../components/layout/blog";
+import styled, { keyframes } from "styled-components";
 import { SimpleNavbar } from "../../components/navbar/simple";
 import { PreviewModal, VaultCard, VaultGrid, type VaultItem } from "../../components/vault";
 import { RARITY_COLORS, type Rarity } from "../../constants/rarity";
 import { getVaultContent, getAvailableClaimables, claimTierItem } from "@/src/db/client/inventory";
+import { PageHeader } from "@/components/editorial/PageHeader";
+import { FadeUp, FadeUpGroup } from "@/components/motion/FadeUp";
+import { Button } from "@/components/ui/Button";
+import { STAGGER } from "@/constants/motion";
+import { useVeil } from "@/lib/veil-store";
 
 const ITEMS_PER_PAGE = 12;
+/** The first content block follows the PageHeader entrance (spec §5.4) */
+const FIRST_BLOCK_DELAY_MS = 420;
+/** ms between claimable cards */
+const CLAIM_STAGGER_MS = 60;
+
+/**
+ * True while the page entrance plays (spec §5.4). A block that reveals by then
+ * was on screen at load, so it waits its turn behind the PageHeader; anything
+ * that mounts or scrolls in later plays straight away.
+ */
+function useEntering(): boolean {
+  const [entering, setEntering] = useState(true);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setEntering(false), FIRST_BLOCK_DELAY_MS);
+    return () => window.clearTimeout(timer);
+  }, []);
+  return entering;
+}
 
 export default function VaultPage() {
+  useVeil({ intensity: 0.7, dimTo: 0.72, motion: "live", warm: 0, heroBoost: false });
+  const entering = useEntering();
   const [offset, setOffset] = useState(0);
   const [accumulatedItems, setAccumulatedItems] = useState<VaultItem[]>([]);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
@@ -90,25 +115,36 @@ export default function VaultPage() {
   const isLoading = result === undefined;
   const hasMore = result?.hasMore ?? false;
 
-  return (
-    <BlogView>
-      <NavbarWrapper>
-        <SimpleNavbar />
-      </NavbarWrapper>
+  // Entrance timeline (spec §5.4): each block on screen at load follows the one above it
+  const claimsDelay = FIRST_BLOCK_DELAY_MS + STAGGER.block;
+  const downloadsLabelDelay = hasUnclaimed
+    ? claimsDelay + Math.min(claimables.length, STAGGER.maxSteps) * CLAIM_STAGGER_MS
+    : FIRST_BLOCK_DELAY_MS;
+  const downloadsDelay = downloadsLabelDelay + STAGGER.block;
+  const onEntrance = (ms: number) => (entering ? ms : 0);
 
-      <PageHeader>
-        <HeaderTitle>vault</HeaderTitle>
-        <HeaderDescription>instant downloadables & fun stuff for supporters</HeaderDescription>
-      </PageHeader>
+  return (
+    <PageWrapper>
+      <SimpleNavbar />
+      <PageHeader
+        title="vault"
+        annotation="legends only"
+        lede="Instant downloadables & fun stuff for supporters."
+      />
 
       <ContentContainer>
         {/* Unclaimed Tier Items */}
         {hasUnclaimed && (
           <VaultSection>
-            <SectionLabel>
-              <Gift size={18} /> Unclaimed Items
+            <SectionLabel forwardedAs="h2" size="sm" delay={onEntrance(FIRST_BLOCK_DELAY_MS)}>
+              <Gift size={18} aria-hidden="true" /> Unclaimed Items
             </SectionLabel>
-            <ClaimableScroll>
+            <ClaimableScroll
+              stagger={CLAIM_STAGGER_MS}
+              baseDelay={onEntrance(claimsDelay)}
+              size="sm"
+              variant="lift"
+            >
               {claimables!.map((claimable: any) => {
                 const item = claimable.item;
                 if (!item) return null;
@@ -127,12 +163,16 @@ export default function VaultPage() {
                     <ClaimName>{item.name}</ClaimName>
                     <ClaimRarity $color={config.color}>{config.label}</ClaimRarity>
                     {claimable.headline && <ClaimHeadline>{claimable.headline}</ClaimHeadline>}
-                    <ClaimButton
-                      onClick={() => handleClaim(claimable.id)}
-                      disabled={claimingId === claimable.id}
-                    >
-                      {claimingId === claimable.id ? "Claiming..." : "Claim"}
-                    </ClaimButton>
+                    <ClaimButtonSlot>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => handleClaim(claimable.id)}
+                        disabled={claimingId === claimable.id}
+                      >
+                        {claimingId === claimable.id ? "Claiming..." : "Claim"}
+                      </Button>
+                    </ClaimButtonSlot>
                   </ClaimCard>
                 );
               })}
@@ -142,20 +182,23 @@ export default function VaultPage() {
 
         {/* Vault Downloads (existing) */}
         <VaultSection>
-          <SectionLabel>
-            <Package size={18} /> Vault Downloads
+          <SectionLabel forwardedAs="h2" size="sm" delay={onEntrance(downloadsLabelDelay)}>
+            <Package size={18} aria-hidden="true" /> Vault Downloads
           </SectionLabel>
           {isLoading ? (
-            <LoadingSkeleton />
+            <FadeUp variant="lift" delay={onEntrance(downloadsDelay)}>
+              <LoadingSkeleton />
+            </FadeUp>
           ) : accumulatedItems.length === 0 ? (
-            <EmptyState>
-              <Package size={48} />
-              <p>The vault is empty</p>
-              <p>Check back soon for exclusive content!</p>
-            </EmptyState>
+            <FadeUp delay={onEntrance(downloadsDelay)}>
+              <EmptyState>
+                <EmptyTitle>The vault is empty</EmptyTitle>
+                <EmptyNote>Check back soon for exclusive content!</EmptyNote>
+              </EmptyState>
+            </FadeUp>
           ) : (
             <>
-              <VaultGrid>
+              <VaultGrid revealDelay={onEntrance(downloadsDelay)}>
                 {accumulatedItems.map((item) => (
                   <VaultCard key={item.id} item={item} onPreview={(item) => setPreviewItem(item)} />
                 ))}
@@ -177,36 +220,31 @@ export default function VaultPage() {
       {/* Modals */}
       {previewItem && <PreviewModal item={previewItem} onClose={() => setPreviewItem(null)} />}
 
+      <PageFooter />
+
       <Head key="vault">
-        <title>nevulo - Vault</title>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link
-          href="https://fonts.googleapis.com/css2?family=Protest+Revolution&display=swap"
-          rel="stylesheet"
-        />
+        <title>Vault | Nevulo</title>
         <meta name="description" content="Access exclusive downloads, resources, and tier-restricted content in the vault." />
-        <meta property="og:title" content="nevulo - Vault" />
+        <meta property="og:title" content="Vault | Nevulo" />
         <meta property="og:description" content="Access exclusive downloads, resources, and tier-restricted content." />
         <meta property="og:url" content="https://nev.so/vault" />
         <meta property="og:image" content="https://nev.so/api/og?title=Vault&subtitle=Exclusive%20Content" />
         <meta property="og:image:width" content="1200" />
         <meta property="og:image:height" content="630" />
-        <meta property="og:site_name" content="nevulo" />
+        <meta property="og:site_name" content="Nevulo" />
         <meta property="og:type" content="website" />
         <meta name="twitter:card" content="summary_large_image" />
-        <meta name="twitter:title" content="nevulo - Vault" />
+        <meta name="twitter:title" content="Vault | Nevulo" />
         <meta name="twitter:description" content="Access exclusive downloads, resources, and tier-restricted content." />
         <meta name="twitter:image" content="https://nev.so/api/og?title=Vault&subtitle=Exclusive%20Content" />
-        <link rel="canonical" href="https://nev.so/vault" />
       </Head>
-    </BlogView>
+    </PageWrapper>
   );
 }
 
 function LoadingSkeleton() {
   return (
-    <SkeletonGrid>
+    <SkeletonGrid aria-hidden="true">
       {Array.from({ length: 6 }).map((_, i) => (
         <SkeletonCard key={i}>
           <SkeletonThumbnail />
@@ -223,101 +261,94 @@ function LoadingSkeleton() {
 
 // Styled components
 
-const NavbarWrapper = styled.div`
-  & > header > div:first-child {
-    max-width: 1400px;
-    justify-content: flex-start;
-    padding: 0 48px;
-    @media (max-width: 900px) { padding: 0 16px; }
-    & > div:first-child { display: none; }
-    & > div:nth-child(2) { align-items: flex-start; }
-    & > div:last-child { display: none; }
-  }
-`;
-
-const PageHeader = styled.div`
-  padding: 0 48px;
-  max-width: 1400px;
-  margin: 0 auto;
-  margin-top: -30px;
-  margin-bottom: 32px;
-  @media (max-width: 900px) { padding: 0 16px; margin-bottom: 24px; }
-`;
-
-const HeaderTitle = styled.h1`
-  font-size: 80px;
-  position: relative;
-  font-weight: 900;
-  margin-left: auto;
-  margin-right: auto;
-  color: ${(p) => p.theme.contrast};
-  font-family: 'Protest Revolution', cursive;
-  letter-spacing: 2px;
-  transform: rotate(-3deg);
-  width: fit-content;
-  @media (max-width: 640px) { font-size: 56px; }
-`;
-
-const HeaderDescription = styled.p`
-  margin: 0;
-  padding-left: 24px;
-  font-size: 16px;
-  color: ${(p) => p.theme.textColor};
-  opacity: 0.7;
-  @media (max-width: 640px) { font-size: 14px; padding-left: 16px; }
-`;
-
-const ContentContainer = styled.div`
+const PageWrapper = styled.div`
+  min-height: 100vh;
   width: 100%;
-  padding-bottom: 60px;
+  display: flex;
+  flex-direction: column;
+`;
+
+const ContentContainer = styled.main`
+  flex: 1;
+  width: min(100% - 2 * var(--gutter), var(--col-wide));
+  margin: 0 auto;
+  /* the page footer brings its own gap */
 `;
 
 const VaultSection = styled.section`
-  margin-bottom: 40px;
-  padding: 0 48px;
-  max-width: 1400px;
-  margin-left: auto;
-  margin-right: auto;
-  @media (max-width: 900px) { padding: 0 16px; }
+  & + & {
+    margin-top: clamp(56px, 7vw, 88px);
+  }
 `;
 
-const SectionLabel = styled.h2`
+/* the H3 recipe (spec §3.3) in --ink-muted, on a semantic h2 */
+const SectionLabel = styled(FadeUp)`
   display: flex;
   align-items: center;
-  gap: 8px;
-  font-size: 18px;
-  font-weight: 600;
-  color: ${(p) => p.theme.contrast};
-  margin: 0 0 16px;
+  gap: 10px;
+  margin: 0 0 24px;
+  font-family: var(--font-serif-display);
+  font-style: italic;
+  font-variation-settings: var(--fr-sub);
+  font-size: clamp(24px, 1vw + 18px, 30px);
+  font-weight: 480;
+  letter-spacing: -0.012em;
+  line-height: 1.15;
+  text-transform: lowercase;
+  color: var(--ink-muted);
+
+  svg {
+    flex: none;
+    color: var(--rose-fill);
+  }
 `;
 
 // Claimable items
-const ClaimableScroll = styled.div`
+const ClaimableScroll = styled(FadeUpGroup)`
   display: flex;
   gap: 16px;
   overflow-x: auto;
-  padding-bottom: 8px;
+  /* the cards' reveal travel stays inside the bottom padding, never a scrollbar */
+  overflow-y: hidden;
+  padding: 4px 2px 12px;
   scrollbar-width: thin;
 `;
 
 const ClaimCard = styled.div<{ $glowColor: string }>`
   flex-shrink: 0;
-  width: 200px;
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 16px;
-  padding: 20px;
+  width: 208px;
+  background: var(--surface);
+  border: 1px solid var(--surface-border);
+  border-radius: var(--r-lg);
+  padding: 22px 18px 18px;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 8px;
   position: relative;
   overflow: hidden;
-  transition: all 0.3s ease;
+  transition: border-color var(--dur-micro) var(--ease-silk);
 
-  &:hover {
-    border-color: ${(p) => p.$glowColor}66;
-    box-shadow: 0 4px 24px ${(p) => p.$glowColor}22;
+  /* rarity glow, pre-painted; only its opacity animates */
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    box-shadow: inset 0 0 28px ${(p) => p.$glowColor}22;
+    opacity: 0;
+    transition: opacity var(--dur-hover) var(--ease-silk);
+    pointer-events: none;
+  }
+
+  @media (hover: hover) {
+    &:hover {
+      border-color: ${(p) => p.$glowColor}66;
+    }
+
+    &:hover::after {
+      opacity: 1;
+    }
   }
 `;
 
@@ -333,14 +364,14 @@ const ClaimCardGlow = styled.div<{ $gradient: string }>`
 const ClaimIcon = styled.img`
   width: 56px;
   height: 56px;
-  border-radius: 10px;
+  border-radius: var(--r-sm);
   object-fit: cover;
 `;
 
 const ClaimIconPlaceholder = styled.div<{ $color: string }>`
   width: 56px;
   height: 56px;
-  border-radius: 10px;
+  border-radius: var(--r-sm);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -349,52 +380,73 @@ const ClaimIconPlaceholder = styled.div<{ $color: string }>`
 `;
 
 const ClaimName = styled.div`
-  font-size: 14px;
-  font-weight: 600;
-  color: ${(p) => p.theme.contrast};
+  font-family: var(--font-serif-display);
+  font-variation-settings: "SOFT" 50;
+  font-size: 18px;
+  font-weight: 560;
+  line-height: 1.2;
+  color: var(--ink);
   text-align: center;
 `;
 
 const ClaimRarity = styled.div<{ $color: string }>`
-  font-size: 10px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: lowercase;
   color: ${(p) => p.$color};
 `;
 
 const ClaimHeadline = styled.div`
-  font-size: 11px;
-  color: #f59e0b;
-  font-style: italic;
+  font-family: var(--font-hand);
+  font-variation-settings: var(--hand-axes);
+  font-size: 14px;
+  font-weight: 450;
+  line-height: 1.25;
+  color: var(--honey);
   text-align: center;
 `;
 
-const ClaimButton = styled.button`
+const ClaimButtonSlot = styled.div`
+  display: flex;
+  justify-content: center;
   width: 100%;
-  padding: 8px 16px;
-  background: linear-gradient(135deg, #9074f2 0%, #6366f1 100%);
-  border: none;
-  border-radius: 8px;
-  color: white;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.2s;
-  margin-top: 4px;
-  &:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(144, 116, 242, 0.4); }
-  &:disabled { opacity: 0.5; cursor: not-allowed; }
+  margin-top: 6px;
 `;
 
 const EmptyState = styled.div`
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  padding: 80px 24px;
-  color: ${(p) => p.theme.textColor};
-  svg { margin-bottom: 16px; opacity: 0.3; }
-  p { margin: 4px 0; opacity: 0.6; &:first-of-type { font-size: 18px; font-weight: 500; } }
+  gap: 10px;
+  padding: 72px 24px;
+  border-radius: var(--r-lg);
+  border: 1px dashed var(--hairline-strong);
+  text-align: center;
+`;
+
+const EmptyTitle = styled.p`
+  margin: 0;
+  font-family: var(--font-serif-display);
+  font-style: italic;
+  font-variation-settings: var(--fr-sub);
+  font-size: 28px;
+  font-weight: 400;
+  line-height: 1.2;
+  text-transform: lowercase;
+  color: var(--ink);
+`;
+
+const EmptyNote = styled.p`
+  margin: 0;
+  font-family: var(--font-hand);
+  font-variation-settings: var(--hand-axes);
+  font-size: 17px;
+  font-weight: 450;
+  line-height: 1.2;
+  text-transform: lowercase;
+  color: var(--rose);
+  rotate: -2deg;
 `;
 
 const LoadMoreTrigger = styled.div`
@@ -411,60 +463,77 @@ const LoadingIndicator = styled.div`
   align-items: center;
 `;
 
+const bounce = keyframes`
+  0%, 100% { transform: translateY(0); opacity: 0.6; }
+  50% { transform: translateY(-8px); opacity: 1; }
+`;
+
 const LoadingDot = styled.div<{ $delay: number }>`
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  background: rgba(144, 116, 242, 0.6);
-  animation: bounce 0.6s ease-in-out infinite;
+  background: var(--rose-fill);
+  opacity: 0.6;
+  animation: ${bounce} 0.6s var(--ease-sway) infinite;
   animation-delay: ${(p) => p.$delay}s;
-  @keyframes bounce {
-    0%, 100% { transform: translateY(0); opacity: 0.6; }
-    50% { transform: translateY(-8px); opacity: 1; }
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
   }
+`;
+
+/* skeletons breathe (opacity only) instead of sweeping a gradient */
+const breathe = keyframes`
+  from { opacity: 1; }
+  to { opacity: 0.45; }
+`;
+
+const skeletonFill = `
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
 `;
 
 const SkeletonGrid = styled.div`
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 20px;
-  @media (max-width: 1100px) { grid-template-columns: repeat(2, 1fr); gap: 16px; }
-  @media (max-width: 640px) { grid-template-columns: 1fr; gap: 14px; }
+  animation: ${breathe} 1.1s var(--ease-sway) infinite alternate;
+  @media (max-width: 1100px) { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  @media (max-width: 640px) { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  @media (prefers-reduced-motion: reduce) { animation: none; }
 `;
 
 const SkeletonCard = styled.div`
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 16px;
+  padding: 10px;
+  background: var(--surface);
+  border: 1px solid var(--surface-border);
+  border-radius: var(--r-lg);
   overflow: hidden;
 `;
 
 const SkeletonThumbnail = styled.div`
   aspect-ratio: 16 / 9;
-  background: linear-gradient(90deg, rgba(255, 255, 255, 0.05) 0%, rgba(255, 255, 255, 0.1) 50%, rgba(255, 255, 255, 0.05) 100%);
-  background-size: 200% 100%;
-  animation: shimmer 1.5s infinite;
-  @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+  border-radius: var(--r-md);
+  ${skeletonFill}
 `;
 
 const SkeletonContent = styled.div`
-  padding: 16px;
+  padding: 14px 6px 6px;
 `;
 
 const SkeletonTitle = styled.div`
   height: 20px;
   width: 80%;
-  background: rgba(255, 255, 255, 0.1);
-  border-radius: 4px;
-  margin-bottom: 8px;
+  border-radius: var(--r-xs);
+  margin-bottom: 10px;
+  ${skeletonFill}
 `;
 
 const SkeletonDescription = styled.div`
   height: 14px;
   width: 100%;
-  background: rgba(255, 255, 255, 0.05);
-  border-radius: 4px;
-  margin-bottom: 12px;
+  border-radius: var(--r-xs);
+  margin-bottom: 14px;
+  ${skeletonFill}
 `;
 
 const SkeletonMeta = styled.div`
@@ -474,7 +543,7 @@ const SkeletonMeta = styled.div`
     content: "";
     height: 22px;
     width: 60px;
-    background: rgba(255, 255, 255, 0.05);
-    border-radius: 4px;
+    border-radius: var(--r-pill);
+    ${skeletonFill}
   }
 `;

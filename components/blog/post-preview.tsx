@@ -1,7 +1,7 @@
 import { faClock } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import Link from "next/link";
-import styled, { type DefaultTheme, useTheme } from "styled-components";
+import styled from "styled-components";
 import useMediaQuery from "../../hooks/useMediaQuery";
 import { Container } from "../container";
 import { Skeleton } from "../generics/skeleton";
@@ -9,20 +9,15 @@ import { Title } from "../generics/title";
 import { Label, Labels } from "./labels";
 import { SkeletonImage } from "./skeleton-image";
 
-function getDifficultyBackground(difficulty: Difficulty | undefined, theme: DefaultTheme) {
-  const {
-    difficultyAdvancedBackground,
-    difficultyIntermediateBackground,
-    difficultyBeginnerBackground,
-  } = theme;
-
+/** Difficulty tints as tokens, so they are right in both modes before hydration */
+function getDifficultyBackground(difficulty: Difficulty | undefined) {
   switch (difficulty) {
     case "Beginner":
-      return difficultyBeginnerBackground;
+      return "var(--theme-difficulty-beginner)";
     case "Intermediate":
-      return difficultyIntermediateBackground;
+      return "var(--theme-difficulty-intermediate)";
     case "Advanced":
-      return difficultyAdvancedBackground;
+      return "var(--theme-difficulty-advanced)";
     default:
       return undefined;
   }
@@ -52,9 +47,8 @@ export function PostPreview({
   readTimeMins,
   difficulty,
 }: PreviewProps) {
-  const theme = useTheme();
   const isSmallDisplay = useMediaQuery("(max-width: 460px)");
-  const difficultyBackground = getDifficultyBackground(difficulty as Difficulty, theme);
+  const difficultyBackground = getDifficultyBackground(difficulty as Difficulty);
 
   return (
     <Link href={`/blog/${slug}`} scroll={false} style={{ textDecoration: "none" }}>
@@ -110,10 +104,10 @@ export function PostPreview({
 const Post = styled.div`
   display: flex;
   flex-direction: row;
-  background: ${(props) => props.theme.postBackground};
+  background: var(--surface);
   color: black;
   border-radius: 8px 0 0 8px;
-  box-shadow: 1px 5px 8px rgba(0, 0, 0, 0.3);
+  box-shadow: var(--surface-shadow);
   align-items: stretch;
   text-decoration: none;
   width: 100%;
@@ -134,7 +128,7 @@ const Post = styled.div`
 const PreviewText = styled(Container)`
   margin: 0;
   padding: 1.5rem 1.5rem 1rem 1.5rem;
-  color: ${(props) => props.theme.contrast};
+  color: var(--ink);
   flex: 1;
   justify-content: flex-start;
   gap: 0.25em;
@@ -160,7 +154,7 @@ const ReadTimeContainer = styled.div`
   font-size: 12px;
   font-weight: 500;
   font-family: var(--font-sans);
-  color: ${(props) => props.theme.textColor};
+  color: var(--ink-muted);
 `;
 
 const PreviewDescription = styled.p`
@@ -168,7 +162,7 @@ const PreviewDescription = styled.p`
   font-weight: 500;
   font-family: var(--font-sans);
   letter-spacing: -0.5px;
-  color: ${(props) => props.theme.postDescriptionText};
+  color: var(--ink-muted);
 `;
 
 const PreviewContainer = styled.div`
@@ -199,6 +193,6 @@ const DifficultyIndicator = styled.div<{ color: string }>`
   font-family: var(--font-mono);
   font-size: 11px;
   letter-spacing: -0.3px;
-  border-radius: 4px;
+  border-radius: var(--r-xs);
   color: white;
 `;

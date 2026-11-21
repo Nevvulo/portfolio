@@ -1,87 +1,125 @@
+import { PageFooter } from "@/components/editorial/Colophon";
 import Head from "next/head";
 import Image from "next/image";
+import { useEffect, useState } from "react";
 import styled from "styled-components";
+import GolfquestBanner from "../../../assets/img/games/golfquest.png";
 import RobloxLogo from "../../../assets/svg/roblox.svg";
-import { AnimatedContainer, FadeAnimatedContainer } from "../../../components/container";
+import { AnimatedContainer } from "../../../components/container";
 import { SimpleNavbar } from "../../../components/navbar/simple";
-import {
-  ProjectContainer,
-  ProjectContentContainer,
-  ProjectContentHeader,
-  ProjectContentText,
-  ProjectSubtitle,
-  ProjectTitleContainer,
-} from "../../../components/project";
+import { ProjectSubtitle } from "../../../components/project";
 import Colors from "../../../constants/colors";
+import { PageHeader } from "@/components/editorial/PageHeader";
+import { FadeUp, FadeUpGroup } from "@/components/motion/FadeUp";
+import { STAGGER } from "@/constants/motion";
+import { useVeil } from "@/lib/veil-store";
 
 const id = "golfquest";
 const shortDescription = "A golf adventure game on Roblox";
 
+/** The banner follows the PageHeader entrance (spec §5.4) */
+const FIRST_BLOCK_DELAY_MS = 420;
+/** ms between a section's heading and its text */
+const CONTENT_STAGGER_MS = 90;
+/** On tall screens the sections are on screen at load: they queue behind the banner */
+const ABOUT_DELAY_MS = FIRST_BLOCK_DELAY_MS + STAGGER.block;
+const FEATURES_DELAY_MS = ABOUT_DELAY_MS + 2 * CONTENT_STAGGER_MS;
+
+/**
+ * True while the page entrance plays (spec §5.4). A block that reveals by then
+ * was on screen at load, so it waits its turn behind the PageHeader.
+ */
+function useEntering(): boolean {
+  const [entering, setEntering] = useState(true);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setEntering(false), FIRST_BLOCK_DELAY_MS);
+    return () => window.clearTimeout(timer);
+  }, []);
+  return entering;
+}
+
 const Golfquest: React.FC = () => {
+  useVeil({ intensity: 0.85, dimTo: 0.72, motion: "live", warm: 0.2, heroBoost: false });
+  const entering = useEntering();
+
   return (
-    <>
+    <PageWrapper>
       <SimpleNavbar backRoute="/games" />
-      <ProjectContainer style={{ position: "relative" }}>
-        <DevBanner>
-          <DevBannerIcon>🚧</DevBannerIcon>
-          <DevBannerText>In Development</DevBannerText>
-        </DevBanner>
-        <ProjectTitleContainer>
-          <TitleRow>
-            <GameTitle>Golfquest</GameTitle>
-            <RobloxLogoWrapper>
-              <Image
-                src={RobloxLogo}
-                alt="Roblox"
-                width={100}
-                height={28}
-                style={{ filter: "brightness(0) invert(1)" }}
-              />
-            </RobloxLogoWrapper>
-          </TitleRow>
-        </ProjectTitleContainer>
-        <ProjectSubtitle>{shortDescription}</ProjectSubtitle>
-        <FadeAnimatedContainer direction="column">
-          <BadgeContainer>
-            <GameBadge $color="#10b981">Golf</GameBadge>
-            <GameBadge $color="#f59e0b">Adventure</GameBadge>
-          </BadgeContainer>
-        </FadeAnimatedContainer>
+      <PageHeader
+        title="Golfquest"
+        annotation="in development"
+        lede={`${shortDescription}.`}
+        actions={
+          <>
+            <RobloxMark
+              role="img"
+              aria-label="Roblox"
+              style={{
+                WebkitMaskImage: `url(${RobloxLogo.src})`,
+                maskImage: `url(${RobloxLogo.src})`,
+              }}
+            />
+            <GameBadge $tone="mint">Golf</GameBadge>
+            <GameBadge $tone="rose">Adventure</GameBadge>
+          </>
+        }
+      />
 
-        <ProjectContentContainer direction="column">
-          <FadeAnimatedContainer direction="column" layoutId={`header-${id}-1`}>
-            <ProjectContentHeader>⛳ Golf meets adventure</ProjectContentHeader>
-            <ProjectContentText>
-              Golfquest is an exciting golf adventure game built on Roblox. Combining the precision
-              of golf with the thrill of exploration, players embark on a journey through
-              beautifully crafted courses filled with challenges and hidden secrets.
-            </ProjectContentText>
-          </FadeAnimatedContainer>
+      <MainContent id={id}>
+        <FadeUp immediate delay={FIRST_BLOCK_DELAY_MS} variant="lift">
+          <Banner>
+            <Image
+              src={GolfquestBanner}
+              alt="Golfquest"
+              fill
+              sizes="(max-width: 1100px) 100vw, 1100px"
+              style={{ objectFit: "cover" }}
+              priority
+            />
+          </Banner>
+        </FadeUp>
 
-          <FadeAnimatedContainer direction="column" layoutId={`header-${id}-2`}>
-            <ProjectContentHeader>🎮 Features</ProjectContentHeader>
-            <ProjectContentText>
-              Refined physics and controls for an authentic golf experience. Explore diverse
-              environments, play with friends, compete on leaderboards, and unlock cosmetics to
-              personalize your player.
-            </ProjectContentText>
-          </FadeAnimatedContainer>
-        </ProjectContentContainer>
-      </ProjectContainer>
+        <ContentGroup
+          forwardedAs="section"
+          stagger={CONTENT_STAGGER_MS}
+          baseDelay={entering ? ABOUT_DELAY_MS : 0}
+        >
+          <ContentHeader>Golf meets adventure</ContentHeader>
+          <ContentText>
+            Golfquest is a golf adventure I&apos;m building on Roblox: precise shots, wide courses
+            and a few secrets tucked into the rough.
+          </ContentText>
+        </ContentGroup>
+
+        <ContentGroup
+          forwardedAs="section"
+          stagger={CONTENT_STAGGER_MS}
+          baseDelay={entering ? FEATURES_DELAY_MS : 0}
+        >
+          <ContentHeader>Features</ContentHeader>
+          <ContentText>
+            Refined physics and controls for an authentic golf experience. Explore diverse
+            environments, play with friends, compete on leaderboards, and unlock cosmetics to
+            personalize your player.
+          </ContentText>
+        </ContentGroup>
+      </MainContent>
+
+      <PageFooter />
 
       <Head>
-        <title>Golfquest - nevulo</title>
+        <title>Golfquest | Nevulo</title>
         <meta
           name="description"
           content="Golfquest is an exciting golf adventure game on Roblox. Explore unique courses, master golf mechanics, and compete with friends!"
         />
-        <meta property="og:title" content="Golfquest - nevulo" />
+        <meta property="og:title" content="Golfquest | Nevulo" />
         <meta
           property="og:description"
           content="An exciting golf adventure game on Roblox combining precision golf with exploration and multiplayer fun."
         />
         <meta property="og:type" content="website" />
-        <meta property="og:site_name" content="nevulo" />
+        <meta property="og:site_name" content="Nevulo" />
         <meta
           property="og:image"
           content="https://nev.so/api/og?title=Golfquest&subtitle=Roblox%20Golf%20Adventure%20Game"
@@ -89,14 +127,14 @@ const Golfquest: React.FC = () => {
         <meta property="og:image:width" content="1200" />
         <meta property="og:image:height" content="630" />
         <meta name="twitter:card" content="summary_large_image" />
-        <meta name="twitter:title" content="Golfquest - nevulo" />
+        <meta name="twitter:title" content="Golfquest | Nevulo" />
         <meta name="twitter:description" content="An exciting golf adventure game on Roblox." />
         <meta
           name="twitter:image"
           content="https://nev.so/api/og?title=Golfquest&subtitle=Roblox%20Golf%20Adventure%20Game"
         />
       </Head>
-    </>
+    </PageWrapper>
   );
 };
 
@@ -124,80 +162,113 @@ export const GolfquestPreview = () => {
 };
 
 // Styled Components
-const DevBanner = styled.div`
-  position: absolute;
-  top: 1rem;
-  right: 0;
+const PageWrapper = styled.div`
+  min-height: 100vh;
+  width: 100%;
   display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.4rem 0.75rem;
-  background: rgba(245, 158, 11, 0.1);
-  border: 1px solid rgba(245, 158, 11, 0.25);
-  border-radius: 6px;
+  flex-direction: column;
+`;
 
-  @media (max-width: 768px) {
-    position: static;
-    margin-left: auto;
-    margin-bottom: 0.5rem;
+const MainContent = styled.main`
+  flex: 1;
+  width: min(100% - 2 * var(--gutter), var(--col-wide));
+  margin: 0 auto;
+  /* the page footer brings its own gap */
+`;
+
+/** The Roblox wordmark as a mask, so it takes the ink colour in both modes */
+const RobloxMark = styled.span`
+  display: inline-block;
+  width: 92px;
+  height: 17px;
+  margin-right: 6px;
+  background: var(--ink-muted);
+  -webkit-mask-position: center;
+  mask-position: center;
+  -webkit-mask-size: contain;
+  mask-size: contain;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+
+  @media (forced-colors: active) {
+    background: CanvasText;
   }
 `;
 
-const DevBannerIcon = styled.span`
-  font-size: 16px;
-`;
+type BadgeTone = "mint" | "rose";
 
-const DevBannerText = styled.span`
-  font-family: var(--font-mono);
-  font-size: 12px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 1.5px;
-  color: #f59e0b;
-`;
-
-const TitleRow = styled.div`
-  display: flex;
+/* §7.5 pastel pills; mint has no token, so its two spec values live here */
+const GameBadge = styled.span<{ $tone: BadgeTone }>`
+  display: inline-flex;
   align-items: center;
-  gap: 1rem;
-`;
-
-const RobloxLogoWrapper = styled.div`
-  display: flex;
-  align-items: center;
-  opacity: 0.9;
-`;
-
-const GameTitle = styled.h1`
+  height: 24px;
+  padding: 0 10px;
+  border-radius: var(--r-pill);
   font-family: var(--font-sans);
-  font-weight: 800;
-  font-size: 48px;
-  color: ${(props) => props.theme.contrast};
-  margin: 0;
-
-  @media (max-width: 768px) {
-    font-size: 36px;
-  }
-`;
-
-const BadgeContainer = styled.div`
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  margin-top: 0.5rem;
-`;
-
-const GameBadge = styled.span<{ $color: string }>`
-  background: ${(props) => props.$color}22;
-  border: 1.5px solid ${(props) => props.$color};
-  color: ${(props) => props.$color};
-  padding: 6px 14px;
-  border-radius: 20px;
-  font-family: var(--font-mono);
   font-size: 11px;
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 1px;
+  line-height: 1;
+  text-transform: lowercase;
+
+  ${(p) =>
+    p.$tone === "mint"
+      ? `
+    color: var(--mint);
+    background: rgba(159, 227, 199, 0.14);
+
+    [data-theme="light"] & {
+      color: var(--mint);
+      background: rgba(30, 107, 82, 0.1);
+    }
+  `
+      : `
+    color: var(--rose);
+    background: color-mix(in srgb, var(--rose-fill) 14%, transparent);
+  `}
+`;
+
+const Banner = styled.div`
+  position: relative;
+  width: 100%;
+  aspect-ratio: 21 / 9;
+  border-radius: var(--r-lg);
+  overflow: hidden;
+  background: var(--bg-deep);
+  border: 1px solid var(--surface-border);
+  box-shadow: var(--surface-shadow);
+
+  @media (max-width: 640px) {
+    aspect-ratio: 16 / 10;
+    border-radius: var(--r-md);
+  }
+`;
+
+const ContentGroup = styled(FadeUpGroup)`
+  max-width: var(--col-prose);
+  margin-top: clamp(48px, 6vw, 72px);
+`;
+
+/* the H3 recipe (spec §3.3) on a semantic h2 */
+const ContentHeader = styled.h2`
+  margin: 0 0 14px;
+  font-family: var(--font-serif-display);
+  font-style: italic;
+  font-variation-settings: var(--fr-sub);
+  font-size: clamp(24px, 1vw + 18px, 30px);
+  font-weight: 480;
+  letter-spacing: -0.012em;
+  line-height: 1.15;
+  text-transform: lowercase;
+  color: var(--ink);
+`;
+
+const ContentText = styled.p`
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: clamp(16px, 0.2vw + 15.3px, 17.5px);
+  letter-spacing: -0.003em;
+  line-height: 1.65;
+  color: var(--ink-muted);
 `;
 
 const PreviewTitle = styled.h3`

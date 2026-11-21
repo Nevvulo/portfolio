@@ -301,7 +301,7 @@ export function FeedComposer({
 const ComposerContainer = styled.div<{ $compact?: boolean }>`
   background: rgba(255, 255, 255, 0.03);
   border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 12px;
+  border-radius: var(--r-sm);
   padding: ${(p) => (p.$compact ? "12px" : "16px")};
   margin-bottom: 20px;
 `;
@@ -311,7 +311,7 @@ const TextArea = styled.textarea`
   padding: 12px;
   background: rgba(255, 255, 255, 0.05);
   border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 8px;
+  border-radius: var(--r-xs);
   color: white;
   font-size: 14px;
   font-family: inherit;
@@ -348,7 +348,7 @@ const AttachmentItem = styled.div`
   position: relative;
   width: 80px;
   height: 80px;
-  border-radius: 8px;
+  border-radius: var(--r-xs);
   overflow: hidden;
 `;
 
@@ -381,18 +381,18 @@ const RemoveButton = styled.button`
   transition: all 0.15s ease;
 
   &:hover {
-    background: rgba(255, 107, 107, 0.9);
+    background: color-mix(in srgb, var(--danger) 90%, transparent);
   }
 `;
 
 const ErrorMessage = styled.div`
   margin-top: 8px;
   padding: 8px 12px;
-  background: rgba(255, 107, 107, 0.1);
-  border: 1px solid rgba(255, 107, 107, 0.2);
-  border-radius: 6px;
+  background: color-mix(in srgb, var(--danger) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--danger) 20%, transparent);
+  border-radius: var(--r-xs);
   font-size: 13px;
-  color: #ff6b6b;
+  color: var(--danger);
 `;
 
 const ComposerFooter = styled.div`
@@ -416,13 +416,13 @@ const AttachButton = styled.button`
   height: 36px;
   border: none;
   background: rgba(255, 255, 255, 0.05);
-  border-radius: 8px;
+  border-radius: var(--r-xs);
   color: rgba(255, 255, 255, 0.6);
   cursor: pointer;
   transition: all 0.15s ease;
 
   &:hover:not(:disabled) {
-    background: rgba(144, 116, 242, 0.15);
+    background: color-mix(in srgb, var(--lilac) 15%, transparent);
     color: ${LOUNGE_COLORS.tier1};
   }
 
@@ -447,7 +447,7 @@ const CancelButton = styled.button`
   padding: 8px 16px;
   border: 1px solid rgba(255, 255, 255, 0.2);
   background: transparent;
-  border-radius: 8px;
+  border-radius: var(--r-xs);
   color: rgba(255, 255, 255, 0.7);
   font-size: 13px;
   font-weight: 500;
@@ -471,7 +471,7 @@ const SubmitButton = styled.button`
   padding: 8px 16px;
   border: none;
   background: ${LOUNGE_COLORS.tier1};
-  border-radius: 8px;
+  border-radius: var(--r-xs);
   color: white;
   font-size: 13px;
   font-weight: 600;
@@ -504,9 +504,9 @@ const SubmitButton = styled.button`
 const ApprovalNotice = styled.div`
   margin-top: 12px;
   padding: 8px 12px;
-  background: rgba(144, 116, 242, 0.1);
-  border: 1px solid rgba(144, 116, 242, 0.2);
-  border-radius: 6px;
+  background: color-mix(in srgb, var(--lilac) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--lilac) 20%, transparent);
+  border-radius: var(--r-xs);
   font-size: 12px;
   color: rgba(255, 255, 255, 0.7);
 `;

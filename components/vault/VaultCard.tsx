@@ -1,6 +1,7 @@
 import { Download, Eye, File, FileText, Film, Image, Lock, Package, Play } from "lucide-react";
 import Link from "next/link";
 import styled from "styled-components";
+import { Button } from "@/components/ui/Button";
 import { SupporterBadge } from "../badges/supporter-badge";
 import { BadgeType } from "../../constants/badges";
 
@@ -106,7 +107,7 @@ export function VaultCard({ item, onPreview }: VaultCardProps) {
             )}
             {isVideo && (
               <PlayOverlay>
-                <Play size={32} fill="white" />
+                <Play size={28} fill="currentColor" />
               </PlayOverlay>
             )}
             {!item.hasAccess && (
@@ -147,7 +148,7 @@ export function VaultCard({ item, onPreview }: VaultCardProps) {
         )}
         {isVideo && (
           <PlayOverlay>
-            <Play size={32} fill="white" />
+            <Play size={28} fill="currentColor" />
           </PlayOverlay>
         )}
         {!item.hasAccess && (
@@ -173,21 +174,26 @@ export function VaultCard({ item, onPreview }: VaultCardProps) {
 
         {item.hasAccess && (
           <CardActions>
+            {/* the click bubbles to the card, which opens the preview */}
             {(isPdf || isVideo || isPreviewableDoc(item.mimeType)) && (
-              <ActionButton title="Preview">
-                <Eye size={16} /> Preview
-              </ActionButton>
+              <Button variant="ghost" size="sm" title="Preview" icon={<Eye />}>
+                Preview
+              </Button>
             )}
-            <ActionButton
-              as="a"
-              href={item.fileUrl}
-              download
-              target="_blank"
-              title="Download"
-              onClick={(e: React.MouseEvent) => e.stopPropagation()}
-            >
-              <Download size={16} /> Download
-            </ActionButton>
+            {item.fileUrl && (
+              <Button
+                variant="ghost"
+                size="sm"
+                href={item.fileUrl}
+                download
+                target="_blank"
+                title="Download"
+                icon={<Download />}
+                onClick={(e) => e.stopPropagation()}
+              >
+                Download
+              </Button>
+            )}
           </CardActions>
         )}
       </CardContent>
@@ -202,46 +208,27 @@ function formatFileSize(bytes: number): string {
 }
 
 const CardLink = styled(Link)`
-  text-decoration: none;
   display: block;
-`;
-
-const Card = styled.div<{ $hasAccess: boolean; $clickable?: boolean }>`
-  background: ${(p) => p.theme.postBackground};
-  border: 1px solid rgba(255, 255, 255, 0.06);
-  border-radius: 16px;
-  overflow: hidden;
-  transition: all 0.2s;
-  cursor: ${(p) => (p.$clickable ? "pointer" : "default")};
-  opacity: ${(p) => (p.$hasAccess ? 1 : 0.8)};
-
-  &:hover {
-    border-color: rgba(144, 116, 242, 0.3);
-    transform: translateY(-2px);
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
-  }
+  height: 100%;
+  text-decoration: none;
+  color: inherit;
 `;
 
 const CardThumbnail = styled.div`
   position: relative;
   aspect-ratio: 16 / 9;
+  border-radius: var(--r-md);
   overflow: hidden;
+  isolation: isolate;
+  background: var(--bg-deep);
 `;
 
 const ThumbnailImage = styled.img`
+  display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
-`;
-
-const ThumbnailPlaceholder = styled.div`
-  width: 100%;
-  height: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: linear-gradient(135deg, rgba(144, 116, 242, 0.12) 0%, rgba(144, 116, 242, 0.04) 100%);
-  color: rgba(144, 116, 242, 0.5);
+  transition: transform 600ms var(--ease-silk);
 `;
 
 const PlayOverlay = styled.div`
@@ -250,16 +237,77 @@ const PlayOverlay = styled.div`
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(0, 0, 0, 0.3);
-  color: white;
+  background: rgba(20, 11, 23, 0.32);
+  color: var(--paper);
   opacity: 0;
-  transition: opacity 0.2s;
+  transition: opacity var(--dur-micro) var(--ease-silk);
+`;
 
-  ${Card}:hover & {
+/* the card recipe (spec §7.5): surface, hairline, static shadow, no backdrop-filter */
+const Card = styled.div<{ $hasAccess: boolean; $clickable?: boolean }>`
+  position: relative;
+  height: 100%;
+  padding: 10px;
+  background: var(--surface);
+  border: 1px solid var(--surface-border);
+  border-radius: var(--r-lg);
+  box-shadow: var(--surface-shadow);
+  transition: transform 420ms var(--ease-silk);
+  cursor: ${(p) => (p.$clickable ? "pointer" : "default")};
+  opacity: ${(p) => (p.$hasAccess ? 1 : 0.8)};
+
+  /* highlight border, pre-painted; only its opacity animates */
+  &::after {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    border-radius: inherit;
+    border: 1px solid color-mix(in srgb, var(--rose) 45%, transparent);
+    box-shadow: 0 22px 44px -26px var(--glow-rose);
+    opacity: 0;
+    transition: opacity var(--dur-hover) var(--ease-silk);
+    pointer-events: none;
+  }
+
+  ${CardLink}:focus-visible &::after {
     opacity: 1;
+  }
+
+  @media (hover: hover) {
+    &:hover {
+      transform: translateY(-4px);
+    }
+
+    &:hover::after,
+    &:hover ${PlayOverlay} {
+      opacity: 1;
+    }
+
+    &:hover ${ThumbnailImage} {
+      transform: scale(1.03);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &,
+    &:hover,
+    &:hover ${ThumbnailImage} {
+      transform: none;
+    }
   }
 `;
 
+const ThumbnailPlaceholder = styled.div`
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: color-mix(in srgb, var(--lilac) 12%, transparent);
+  color: color-mix(in srgb, var(--lilac) 70%, transparent);
+`;
+
+/* sits on the thumbnail, so it keeps the photo-overlay colours in both modes */
 const LockedOverlay = styled.div`
   position: absolute;
   inset: 0;
@@ -268,25 +316,30 @@ const LockedOverlay = styled.div`
   align-items: center;
   justify-content: center;
   gap: 8px;
-  background: rgba(0, 0, 0, 0.6);
-  color: white;
-  backdrop-filter: blur(4px);
+  background: rgba(20, 11, 23, 0.72);
+  color: var(--paper);
 
   span {
-    font-size: 12px;
-    opacity: 0.8;
+    font-family: var(--font-sans);
+    font-size: 13px;
+    font-weight: 500;
+    opacity: 0.86;
   }
 `;
 
 const CardContent = styled.div`
-  padding: 16px;
+  padding: 14px 6px 6px;
 `;
 
 const CardTitle = styled.h3`
-  margin: 0 0 8px;
-  font-size: 16px;
-  font-weight: 600;
-  color: ${(props) => props.theme.contrast};
+  margin: 0 0 6px;
+  font-family: var(--font-serif-display);
+  font-variation-settings: "SOFT" 50;
+  font-size: 20px;
+  font-weight: 560;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+  color: var(--ink);
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
@@ -295,9 +348,10 @@ const CardTitle = styled.h3`
 
 const CardDescription = styled.p`
   margin: 0 0 12px;
-  font-size: 13px;
-  color: ${(props) => props.theme.textColor};
-  opacity: 0.7;
+  font-family: var(--font-sans);
+  font-size: 14.5px;
+  line-height: 1.5;
+  color: var(--ink-muted);
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
@@ -311,93 +365,75 @@ const CardMeta = styled.div`
   align-items: center;
 `;
 
-const TypeBadge = styled.span<{ $type: string }>`
+const pill = `
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 0.1em 0.6em;
+  height: 22px;
+  padding: 0 9px;
+  border-radius: var(--r-pill);
+  font-family: var(--font-sans);
   font-size: 11px;
-  font-weight: 500;
+  font-weight: 600;
+  line-height: 1;
   text-transform: lowercase;
-  letter-spacing: 0.3px;
-  font-family: var(--font-mono);
-  border-radius: 4px;
-  background: ${(p) => {
-    switch (p.$type) {
-      case "article":
-      case "document":
-      case "pdf":
-        return "rgba(79,77,193,0.15)";
-      case "video":
-        return "rgba(193,77,120,0.15)";
-      case "image":
-        return "rgba(77,193,120,0.15)";
-      case "archive":
-        return "rgba(193,160,77,0.15)";
-      default:
-        return "rgba(79,77,193,0.15)";
+`;
+
+/* §7.5 pastel pills by file type; mint has no token, so its spec values live here */
+const TYPE_TONES: Record<string, string> = {
+  lilac: `
+    color: var(--lilac);
+    background: color-mix(in srgb, var(--lilac) 14%, transparent);
+  `,
+  rose: `
+    color: var(--rose);
+    background: color-mix(in srgb, var(--rose-fill) 14%, transparent);
+  `,
+  mint: `
+    color: var(--mint);
+    background: rgba(159, 227, 199, 0.14);
+
+    [data-theme="light"] & {
+      color: var(--mint);
+      background: rgba(30, 107, 82, 0.1);
     }
-  }};
-  border: 1px solid ${(p) => {
-    switch (p.$type) {
-      case "article":
-      case "document":
-      case "pdf":
-        return "rgba(79,77,193,0.3)";
-      case "video":
-        return "rgba(193,77,120,0.3)";
-      case "image":
-        return "rgba(77,193,120,0.3)";
-      case "archive":
-        return "rgba(193,160,77,0.3)";
-      default:
-        return "rgba(79,77,193,0.3)";
-    }
-  }};
-  color: ${(p) => {
-    switch (p.$type) {
-      case "article":
-      case "document":
-      case "pdf":
-        return "#a5a3f5";
-      case "video":
-        return "#f5a3bf";
-      case "image":
-        return "#a3f5bf";
-      case "archive":
-        return "#f5dba3";
-      default:
-        return "#a5a3f5";
-    }
-  }};
+  `,
+  honey: `
+    color: var(--honey);
+    background: color-mix(in srgb, var(--honey-fill) 18%, transparent);
+  `,
+};
+
+const toneForType = (type: string) => {
+  switch (type) {
+    case "video":
+      return TYPE_TONES.rose;
+    case "image":
+      return TYPE_TONES.mint;
+    case "archive":
+      return TYPE_TONES.honey;
+    default:
+      return TYPE_TONES.lilac;
+  }
+};
+
+const TypeBadge = styled.span<{ $type: string }>`
+  ${pill}
+  ${(p) => toneForType(p.$type)}
 `;
 
 const SizeBadge = styled.span`
-  padding: 0.1em 0.6em;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.06);
-  border-radius: 4px;
-  font-size: 11px;
-  font-family: var(--font-mono);
-  color: ${(props) => props.theme.textColor};
-  opacity: 0.6;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-muted);
 `;
 
 const MutedBadge = styled.span`
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 2px 6px;
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 4px;
-  font-size: 10px;
-  font-weight: 500;
-  font-family: var(--font-mono);
-  text-transform: lowercase;
-  letter-spacing: 0.3px;
-  color: ${(props) => props.theme.textColor};
-  opacity: 0.6;
+  ${pill}
+  color: var(--ink-muted);
+  border: 1px solid var(--hairline-strong);
 `;
 
 const VisibilityWrapper = styled.div`
@@ -407,27 +443,7 @@ const VisibilityWrapper = styled.div`
 const CardActions = styled.div`
   display: flex;
   gap: 8px;
-  margin-top: 12px;
-  padding-top: 12px;
-  border-top: 1px solid rgba(255, 255, 255, 0.06);
-`;
-
-const ActionButton = styled.button`
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 10px;
-  background: rgba(144, 116, 242, 0.1);
-  border: 1px solid rgba(144, 116, 242, 0.2);
-  border-radius: 6px;
-  color: ${(props) => props.theme.contrast};
-  font-size: 12px;
-  cursor: pointer;
-  transition: all 0.2s;
-  text-decoration: none;
-
-  &:hover {
-    background: rgba(144, 116, 242, 0.2);
-    border-color: rgba(144, 116, 242, 0.4);
-  }
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--hairline);
 `;

@@ -1,22 +1,32 @@
 import styled from "styled-components";
 import { AnimatedButton } from "../generics/button";
 
+/* The ghost pill (spec §7.1): hairline border, no backdrop-filter, lowercase */
 export const ProjectButton = styled(AnimatedButton)`
   position: relative;
   width: auto;
-  background: black;
-  opacity: 0.75;
+  background: transparent;
   cursor: pointer;
-  padding: 0.5em;
-  font-family: "Space Grotesk", sans-serif;
+  padding: 0 16px;
+  min-height: 38px;
+  display: inline-flex;
+  align-items: center;
+  font-family: var(--font-sans);
   font-weight: 600;
-  font-size: 16px;
+  font-size: 13.5px;
+  letter-spacing: -0.005em;
   margin: 0.25em;
-  border: 0;
-  outline: 0;
-  color: white;
-  border-radius: 6px;
+  border: 1px solid var(--hairline-strong);
+  color: var(--ink);
+  border-radius: var(--r-pill);
   text-decoration: none;
-  text-transform: uppercase;
+  text-transform: lowercase;
   z-index: 1;
+  transition: border-color var(--dur-micro) var(--ease-silk);
+
+  @media (hover: hover) {
+    &:hover {
+      border-color: color-mix(in srgb, var(--rose) 60%, transparent);
+    }
+  }
 `;

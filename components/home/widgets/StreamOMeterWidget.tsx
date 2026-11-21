@@ -88,7 +88,7 @@ const GaugeSection = styled.div`
 const GaugeContainer = styled.div`
   position: relative;
   height: 8px;
-  border-radius: 4px;
+  border-radius: var(--r-xs);
   overflow: hidden;
 `;
 
@@ -96,7 +96,7 @@ const GaugeBg = styled.div`
   position: absolute;
   inset: 0;
   background: rgba(255, 255, 255, 0.1);
-  border-radius: 4px;
+  border-radius: var(--r-xs);
 `;
 
 const GaugeFill = styled.div<{ $percent: number; $color: string }>`
@@ -106,7 +106,7 @@ const GaugeFill = styled.div<{ $percent: number; $color: string }>`
   height: 100%;
   width: ${(props) => props.$percent}%;
   background: ${(props) => props.$color};
-  border-radius: 4px;
+  border-radius: var(--r-xs);
   transition: width 0.5s ease, background 0.3s ease;
 `;
 

@@ -1,6 +1,6 @@
 "use server";
 
-import { and, count, eq, sql } from "drizzle-orm";
+import { and, count, eq } from "drizzle-orm";
 import { db } from "../index";
 import { blogReactions, contentHighlights } from "../schema";
 import { getCurrentUser, requireUser } from "../auth";

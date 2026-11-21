@@ -27,7 +27,7 @@ const Container = styled.div`
   height: 70vh;
   min-height: 400px;
   position: relative;
-  background: rgba(0, 0, 0, 0.2);
+  background: var(--bg-deep);
 `;
 
 const PdfEmbed = styled.iframe`
@@ -47,21 +47,25 @@ const Fallback = styled.div`
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  color: ${(props) => props.theme.textColor};
+  font-family: var(--font-sans);
+  color: var(--ink-muted);
   text-align: center;
   gap: 16px;
 
   p {
     margin: 0;
-    opacity: 0.6;
   }
 
   a {
-    color: #9074f2;
-    text-decoration: none;
+    color: var(--rose);
+    font-weight: 500;
+    text-decoration: underline wavy 1.5px;
+    text-underline-offset: 4px;
+    text-decoration-color: color-mix(in srgb, var(--rose-fill) 50%, transparent);
+    transition: text-decoration-color var(--dur-micro) var(--ease-silk);
 
     &:hover {
-      text-decoration: underline;
+      text-decoration-color: var(--rose-fill);
     }
   }
 `;

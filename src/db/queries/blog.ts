@@ -2,13 +2,10 @@ import { and, count, desc, eq, inArray, sql } from "drizzle-orm";
 import { db } from "../index";
 import {
   articleWatchTime,
-  blogCommentReactions,
   blogComments,
   blogPosts,
   blogReactions,
-  blogViews,
   contentHighlights,
-  users,
 } from "../schema";
 
 /** All published posts, sorted by bento order (for homepage grid). */

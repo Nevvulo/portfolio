@@ -3,6 +3,7 @@ import { X } from "lucide-react";
 import { useCallback, useState } from "react";
 import styled, { keyframes } from "styled-components";
 import { RARITY_COLORS, type Rarity } from "../../constants/rarity";
+import { Button } from "@/components/ui/Button";
 import { openLootbox } from "@/src/db/client/inventory";
 
 interface LootboxOpenModalProps {
@@ -86,7 +87,9 @@ export function LootboxOpenModal({ lootbox, onClose, onOpened }: LootboxOpenModa
               <BoxEmoji>{BOX_EMOJIS[lootbox.boxStyle] || "🎁"}</BoxEmoji>
               <Title>{lootbox.displayName}</Title>
               <Subtitle>Ready to open?</Subtitle>
-              <OpenButton onClick={handleOpen}>Open Lootbox</OpenButton>
+              <OpenSlot>
+                <Button onClick={handleOpen}>Open Lootbox</Button>
+              </OpenSlot>
             </>
           )}
 
@@ -178,22 +181,8 @@ const Subtitle = styled.p`
   color: rgba(255, 255, 255, 0.6);
 `;
 
-const OpenButton = styled.button`
-  padding: 14px 40px;
-  background: linear-gradient(135deg, #9074f2 0%, #6366f1 100%);
-  border: none;
-  border-radius: 12px;
-  color: white;
-  font-size: 18px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.2s;
+const OpenSlot = styled.div`
   margin-top: 8px;
-
-  &:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 8px 24px rgba(144, 116, 242, 0.5);
-  }
 `;
 
 const shake = keyframes`
@@ -231,7 +220,7 @@ const OpeningBox = styled.div`
 const FlashOverlay = styled.div`
   position: fixed;
   inset: 0;
-  background: radial-gradient(circle, rgba(144, 116, 242, 0.5) 0%, transparent 70%);
+  background: radial-gradient(circle, color-mix(in srgb, var(--lilac) 50%, transparent) 0%, transparent 70%);
   animation: ${flash} 0.8s ease-out;
   pointer-events: none;
 `;
@@ -255,13 +244,13 @@ const DoneButton = styled.button`
   padding: 12px 32px;
   background: rgba(255, 255, 255, 0.1);
   border: 1px solid rgba(255, 255, 255, 0.2);
-  border-radius: 10px;
+  border-radius: var(--r-sm);
   color: white;
   font-size: 16px;
   font-weight: 500;
   cursor: pointer;
   margin-top: 16px;
-  transition: all 0.2s;
+  transition: background-color var(--dur-micro) var(--ease-silk);
 
   &:hover {
     background: rgba(255, 255, 255, 0.15);

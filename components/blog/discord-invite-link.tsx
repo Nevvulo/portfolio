@@ -18,7 +18,9 @@ const InviteContainer = styled.a`
   color: #7289da;
   font-weight: 500;
   font-size: 0.75em;
-  transition: all 0.2s ease;
+  transition:
+    color var(--dur-micro) var(--ease-silk),
+    border-color var(--dur-micro) var(--ease-silk);
   vertical-align: middle;
   white-space: nowrap;
 

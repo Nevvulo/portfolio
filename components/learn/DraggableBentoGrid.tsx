@@ -335,7 +335,7 @@ const StatusBadge = styled.span<{ $status?: string }>`
   text-transform: uppercase;
   letter-spacing: 0.5px;
   padding: 4px 8px;
-  border-radius: 4px;
+  border-radius: var(--r-xs);
   backdrop-filter: blur(4px);
 
   ${(p) => {
@@ -369,7 +369,7 @@ const ActionButtons = styled.div`
   gap: 4px;
   background: rgba(0, 0, 0, 0.7);
   padding: 4px;
-  border-radius: 6px;
+  border-radius: var(--r-xs);
   backdrop-filter: blur(4px);
 `;
 
@@ -377,10 +377,10 @@ const ActionButton = styled.button<{ $danger?: boolean; $success?: boolean }>`
   width: 28px;
   height: 28px;
   border: none;
-  border-radius: 4px;
+  border-radius: var(--r-xs);
   background: ${(p) =>
     p.$danger
-      ? "rgba(239, 68, 68, 0.8)"
+      ? "color-mix(in srgb, var(--danger) 80%, transparent)"
       : p.$success
         ? "rgba(16, 185, 129, 0.8)"
         : "rgba(255, 255, 255, 0.1)"};
@@ -394,7 +394,7 @@ const ActionButton = styled.button<{ $danger?: boolean; $success?: boolean }>`
   &:hover {
     background: ${(p) =>
       p.$danger
-        ? "rgba(239, 68, 68, 1)"
+        ? "color-mix(in srgb, var(--danger) 100%, transparent)"
         : p.$success
           ? "rgba(16, 185, 129, 1)"
           : "rgba(255, 255, 255, 0.2)"};
@@ -406,7 +406,7 @@ const DragHandle = styled.div`
   cursor: grab;
   padding: 6px;
   background: rgba(0, 0, 0, 0.7);
-  border-radius: 6px;
+  border-radius: var(--r-xs);
   color: white;
   display: flex;
   align-items: center;
@@ -427,25 +427,26 @@ const SizeSelector = styled.div`
   gap: 4px;
   background: rgba(0, 0, 0, 0.7);
   padding: 4px;
-  border-radius: 6px;
+  border-radius: var(--r-xs);
   backdrop-filter: blur(4px);
 `;
 
 const SizeButton = styled.button<{ $active?: boolean }>`
   width: 26px;
   height: 26px;
-  border: 1px solid ${(p) => (p.$active ? "#9074f2" : "rgba(255,255,255,0.3)")};
-  border-radius: 4px;
-  background: ${(p) => (p.$active ? "#9074f2" : "transparent")};
-  color: white;
+  border: 1px solid ${(p) => (p.$active ? "var(--rose-fill)" : "rgba(255,255,255,0.3)")};
+  border-radius: var(--r-xs);
+  background: ${(p) => (p.$active ? "var(--rose-fill)" : "transparent")};
+  color: ${(p) => (p.$active ? "var(--on-candy)" : "white")};
   font-size: 11px;
   font-weight: 600;
   cursor: pointer;
   transition: all 0.15s ease;
 
   &:hover {
-    border-color: #9074f2;
-    background: ${(p) => (p.$active ? "#9074f2" : "rgba(144, 116, 242, 0.3)")};
+    border-color: var(--rose-fill);
+    background: ${(p) =>
+      p.$active ? "var(--rose-fill)" : "color-mix(in srgb, var(--rose-fill) 30%, transparent)"};
   }
 `;
 

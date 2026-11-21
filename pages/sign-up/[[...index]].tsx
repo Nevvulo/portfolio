@@ -18,9 +18,9 @@ export default function SignUpPage() {
       </SignUpContainer>
 
       <Head>
-        <title>Sign Up - Nevulo</title>
+        <title>Sign Up | Nevulo</title>
         <meta name="description" content="Create your Nevulo account" />
-        <meta name="robots" content="noindex, nofollow" />
+        <meta name="robots" content="noindex, nofollow" key="robots" />
       </Head>
     </SignUpView>
   );

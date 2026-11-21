@@ -1,8 +1,10 @@
 "use client";
 
+import { PageFooter } from "@/components/editorial/Colophon";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
-import styled from "styled-components";
+import styled, { keyframes } from "styled-components";
+import { PageHeader } from "@/components/editorial/PageHeader";
 import { Skeleton } from "@/components/generics/skeleton";
 import { BlogView } from "@/components/layout/blog";
 import {
@@ -15,9 +17,13 @@ import {
   UserInfoCard,
   useTimeTracking,
 } from "@/components/learn";
+import { FadeUp, FadeUpGroup } from "@/components/motion/FadeUp";
 import { SimpleNavbar } from "@/components/navbar/simple";
+import { Button } from "@/components/ui/Button";
+import { STAGGER } from "@/constants/motion";
 import { useDebounce } from "@/hooks/useDebounce";
 import type { SearchResult } from "@/hooks/useBlogSearch";
+import { useVeil } from "@/lib/veil-store";
 import type { getPostsForBento } from "@/src/db/queries/blog";
 
 // ---------------------------------------------------------------------------
@@ -33,13 +39,25 @@ interface LearnIndexProps {
 const POSTS_PER_PAGE = 20;
 
 // ---------------------------------------------------------------------------
+// Page entrance (spec §5.4): the PageHeader plays 0–340ms, then the first
+// content block follows at 420ms, one stagger step per block.
+//
+// The blocks below the header reveal on the shared observer, not `immediate`:
+// whatever is on screen at load plays on the observer's first pass (t≈0), so
+// its entrance delay slots it in after the header; anything below the fold
+// waits to scroll in rather than playing out of sight. The delays only hold
+// while the page is entering — after that, a block plays as it scrolls in.
+// ---------------------------------------------------------------------------
+
+const FIRST_BLOCK_MS = 420;
+
+// ---------------------------------------------------------------------------
 // Helpers: map Postgres rows -> BentoCardProps
 // ---------------------------------------------------------------------------
 
 function toBentoCard(post: ServerPost): BentoCardProps {
   return {
-    // BentoGrid/BentoCard uses _id only as a React key, so cast is safe
-    _id: post.id as unknown as BentoCardProps["_id"],
+    id: post.id,
     slug: post.slug,
     title: post.title,
     description: post.description ?? "",
@@ -64,6 +82,9 @@ export default function LearnIndex({ posts }: LearnIndexProps) {
   // ---- Time tracking (Server Action heartbeat) ----
   useTimeTracking();
 
+  // ---- Background: calm, live lava (spec §10.2 "/learn") ----
+  useVeil({ intensity: 0.75, dimTo: 0.7, motion: "live", warm: 0, heroBoost: false });
+
   // ---- Client-side split: news vs articles ----
   const allBentoPosts = useMemo(() => posts.map(toBentoCard), [posts]);
 
@@ -72,10 +93,15 @@ export default function LearnIndex({ posts }: LearnIndexProps) {
     [allBentoPosts],
   );
 
-  const allArticles = useMemo(
-    () => allBentoPosts.filter((p) => p.contentType !== "news"),
-    [allBentoPosts],
-  );
+  // Newest first as they arrive, except that anything marked "featured" leads
+  // the page instead of sitting wherever its date happens to put it
+  const allArticles = useMemo(() => {
+    const articles = allBentoPosts.filter((p) => p.contentType !== "news");
+    return [
+      ...articles.filter((p) => p.bentoSize === "featured"),
+      ...articles.filter((p) => p.bentoSize !== "featured"),
+    ];
+  }, [allBentoPosts]);
 
   // ---- Client-side pagination ----
   const [visibleCount, setVisibleCount] = useState(POSTS_PER_PAGE);
@@ -86,30 +112,16 @@ export default function LearnIndex({ posts }: LearnIndexProps) {
   const hasMore = visibleCount < allArticles.length;
   const isLoadingMore = useRef(false);
 
-  // Infinite-scroll observer
-  const loadMoreRef = useRef<HTMLDivElement | null>(null);
-
-  useEffect(() => {
-    const el = loadMoreRef.current;
-    if (!el) return;
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries[0]?.isIntersecting && hasMore && !isLoadingMore.current) {
-          isLoadingMore.current = true;
-          setVisibleCount((prev) => prev + POSTS_PER_PAGE);
-          // Reset after a tick so the observer can fire again
-          requestAnimationFrame(() => {
-            isLoadingMore.current = false;
-          });
-        }
-      },
-      { rootMargin: "200px" },
-    );
-
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [hasMore]);
+  // One grid per loaded page, so each page that infinite scroll appends gets
+  // its own reveal as it scrolls in (a grid that has already revealed would
+  // show new cards with no entrance)
+  const articlePages = useMemo(() => {
+    const pages: BentoCardProps[][] = [];
+    for (let i = 0; i < articlePosts.length; i += POSTS_PER_PAGE) {
+      pages.push(articlePosts.slice(i, i + POSTS_PER_PAGE));
+    }
+    return pages;
+  }, [articlePosts]);
 
   // ---- Search / label filter (inline, no Convex) ----
   const searchParams = useSearchParams();
@@ -126,20 +138,53 @@ export default function LearnIndex({ posts }: LearnIndexProps) {
 
   // Derive all labels from the passed posts array
   const allLabels = useMemo(() => {
-    const set = new Set<string>();
+    // Keyed by how a label reads ("code-quality" and "code quality" are one
+    // chip), keeping the first spelling seen
+    const byName = new Map<string, string>();
     for (const p of posts) {
       if (Array.isArray(p.labels)) {
         for (const l of p.labels as string[]) {
-          set.add(l);
+          const name = l.replace(/-/g, " ").trim().toLowerCase();
+          if (name && !byName.has(name)) byName.set(name, l);
         }
       }
     }
-    return Array.from(set).sort();
+    return Array.from(byName.values()).sort();
   }, [posts]);
 
   const debouncedQuery = useDebounce(query, 300);
 
   const isSearchActive = query.length > 0 || selectedLabels.length > 0;
+  const showGrid = !isSearchActive && articlePosts.length > 0;
+
+  // Infinite-scroll observer. The trigger unmounts while a search is showing
+  // (and on a ?label= load it is never mounted at first), so the observer is
+  // re-attached whenever it comes back. Re-observing after each page also
+  // fires once straight away, so a trigger still in view loads the next page.
+  const loadMoreRef = useRef<HTMLDivElement | null>(null);
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: showGrid (the trigger remounting) and visibleCount (each new page) are the triggers
+  useEffect(() => {
+    const el = loadMoreRef.current;
+    if (!el || !hasMore) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting && !isLoadingMore.current) {
+          isLoadingMore.current = true;
+          setVisibleCount((prev) => prev + POSTS_PER_PAGE);
+          // Reset after a tick so the observer can fire again
+          requestAnimationFrame(() => {
+            isLoadingMore.current = false;
+          });
+        }
+      },
+      { rootMargin: "200px" },
+    );
+
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [hasMore, showGrid, visibleCount]);
 
   // Sync selected labels -> URL (only on user-initiated label changes)
   const isInitialMount = useRef(true);
@@ -232,301 +277,310 @@ export default function LearnIndex({ posts }: LearnIndexProps) {
   // (skeleton only shows when JS hasn't hydrated yet, which is handled by Suspense in page.tsx)
   const isLoading = false;
 
+  // ---- Entrance choreography ----
+  // news label → its bubbles (one step each) → the articles header and
+  // filters → the grid (or the search results)
+  const [entering, setEntering] = useState(true);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setEntering(false), FIRST_BLOCK_MS);
+    return () => window.clearTimeout(timer);
+  }, []);
+  const entranceDelay = (ms: number) => (entering ? ms : 0);
+
+  const hasNews = newsPosts.length > 0;
+  const newsSteps = hasNews ? 1 + Math.min(newsPosts.length, STAGGER.maxSteps) : 0;
+  const articlesDelay = FIRST_BLOCK_MS + newsSteps * STAGGER.block;
+  const headSteps = allLabels.length > 0 ? 2 : 1;
+  const gridDelay = entranceDelay(articlesDelay + headSteps * STAGGER.block);
+
+  // ---- Search status ----
+  // Results stay mounted (dimmed) while a new search runs, so typing or
+  // toggling a topic never blanks the list and replays its reveal
+  const hasResults = !searchError && !!results && results.length > 0;
+  const noResults = !isSearching && !searchError && !!results && results.length === 0;
+  const statusText = isSearching
+    ? "Searching…"
+    : (searchError ?? (noResults ? "No articles found matching your search." : null));
+  const announcement = !isSearchActive
+    ? ""
+    : isSearching
+      ? "Searching…"
+      : (searchError ??
+        (results
+          ? results.length === 0
+            ? "No articles found matching your search."
+            : `${results.length} ${results.length === 1 ? "article" : "articles"} found`
+          : ""));
+
   return (
     <BlogView>
-      <NavbarWrapper>
-        <SimpleNavbar />
-      </NavbarWrapper>
+      <SimpleNavbar />
 
-      <PageHeader>
-        <HeaderTitle>explore</HeaderTitle>
-      </PageHeader>
+      <PageHeader
+        title="explore"
+        lede="Articles, tutorials, videos and clips. Mostly web dev, with some games and music."
+      />
 
-      <ContentContainer>
+      <Content>
         {isLoading ? (
-          <LoadingSkeleton />
+          <Column>
+            <LoadingSkeleton />
+          </Column>
         ) : (
           <>
-            {/* Top row: News */}
-            {newsPosts.length > 0 && (
-              <TopRow>
-                <NewsColumn>
-                  <SectionHeader $align="right">
-                    <SectionTitle>news</SectionTitle>
-                  </SectionHeader>
-                  <NewsBubbles posts={newsPosts as BentoCardProps[]} />
-                </NewsColumn>
-              </TopRow>
+            {/* News: short notes from Blake, set as chat bubbles */}
+            {hasNews && (
+              <Column>
+                <NewsSection aria-labelledby="learn-news">
+                  <FadeUp size="sm" delay={entranceDelay(FIRST_BLOCK_MS)}>
+                    <SectionLabel id="learn-news">news</SectionLabel>
+                  </FadeUp>
+                  <NewsBubbles
+                    posts={newsPosts as BentoCardProps[]}
+                    revealDelay={entranceDelay(FIRST_BLOCK_MS + STAGGER.block)}
+                  />
+                </NewsSection>
+              </Column>
             )}
 
-            {/* Articles section */}
-            <Section>
-              <SectionHeader>
-                <ArticlesHeaderRow>
-                  <UserInfoCard />
-                  <SearchBar value={query} onChange={setQuery} />
-                </ArticlesHeaderRow>
-              </SectionHeader>
+            {/* Articles: the header and results sit in the page column; the
+                bento grid lays itself out in the same column from full width */}
+            <ArticlesSection aria-labelledby="learn-articles">
+              <Column>
+                <ArticlesHead baseDelay={entranceDelay(articlesDelay)} size="sm" blur={false}>
+                  <ArticlesHeaderRow>
+                    <SectionLabel id="learn-articles">latest</SectionLabel>
+                    <ArticlesTools>
+                      <UserInfoCard />
+                      <SearchBar value={query} onChange={setQuery} />
+                    </ArticlesTools>
+                  </ArticlesHeaderRow>
 
-              {/* Label filter */}
-              {allLabels.length > 0 && (
-                <FilterContainer>
-                  <LabelFilter
-                    labels={allLabels}
-                    selectedLabels={selectedLabels}
-                    onToggle={toggleLabel}
-                    onClear={selectedLabels.length > 0 ? clearLabels : undefined}
-                    isLoading={false}
-                  />
-                </FilterContainer>
-              )}
+                  {/* Label filter */}
+                  {allLabels.length > 0 && (
+                    <FilterContainer>
+                      <LabelFilter
+                        labels={allLabels}
+                        selectedLabels={selectedLabels}
+                        onToggle={toggleLabel}
+                        onClear={selectedLabels.length > 0 ? clearLabels : undefined}
+                        isLoading={false}
+                      />
+                    </FilterContainer>
+                  )}
+                </ArticlesHead>
 
-              {/* Search results or BentoGrid */}
-              {isSearchActive ? (
-                <SearchResultsContainer>
-                  {isSearching && <SearchStatus>Searching...</SearchStatus>}
-                  {!isSearching && searchError && (
-                    <SearchStatus>
-                      <NoResultsText>{searchError}</NoResultsText>
-                      <ClearSearchButton onClick={clearAll}>Clear search</ClearSearchButton>
-                    </SearchStatus>
-                  )}
-                  {!isSearching && !searchError && results && results.length === 0 && (
-                    <SearchStatus>
-                      <NoResultsText>No articles found matching your search.</NoResultsText>
-                      <ClearSearchButton onClick={clearAll}>Clear search</ClearSearchButton>
-                    </SearchStatus>
-                  )}
-                  {!isSearching && !searchError && results && results.length > 0 && (
-                    <ResultsList>
-                      {results.map((result, i) => (
-                        <SearchResultCard
-                          key={result.slug}
-                          result={result}
-                          prioritizeImage={i < 3}
-                        />
-                      ))}
-                    </ResultsList>
-                  )}
-                </SearchResultsContainer>
-              ) : articlePosts.length > 0 ? (
+                {/* Screen readers hear a one-line summary, not every result
+                    (<output> is a polite live region) */}
+                <output className="visually-hidden">{announcement}</output>
+
+                {/* Search results */}
+                {isSearchActive && (
+                  <SearchResultsContainer>
+                    {/* One status block that swaps its text: searching, then
+                        the error or the empty result */}
+                    {!hasResults && statusText && (
+                      <SearchStatus delay={gridDelay}>
+                        <StatusText>{statusText}</StatusText>
+                        {(searchError || noResults) && (
+                          <Button variant="ghost" size="sm" onClick={clearAll}>
+                            clear search
+                          </Button>
+                        )}
+                      </SearchStatus>
+                    )}
+                    {hasResults && results && (
+                      <ResultsList
+                        variant="lift"
+                        size="sm"
+                        stagger={STAGGER.block}
+                        baseDelay={gridDelay}
+                        aria-busy={isSearching}
+                        $busy={isSearching}
+                      >
+                        {results.map((result, i) => (
+                          <SearchResultCard
+                            key={result.slug}
+                            result={result}
+                            prioritizeImage={i < 3}
+                          />
+                        ))}
+                      </ResultsList>
+                    )}
+                  </SearchResultsContainer>
+                )}
+
+                {/* Nothing published yet (the grid reveals its own empty state) */}
+                {!isSearchActive && articlePosts.length === 0 && (
+                  <BentoGrid posts={[]} baseDelay={gridDelay} />
+                )}
+              </Column>
+
+              {showGrid && (
                 <>
-                  <BentoGrid posts={articlePosts as BentoCardProps[]} />
+                  {/* Each page reveals its cards on a diagonal as it scrolls in */}
+                  <ArticlePages>
+                    {articlePages.map((page, i) => (
+                      // biome-ignore lint/suspicious/noArrayIndexKey: pages only ever append, so the index is a page's identity
+                      <BentoGrid key={i} posts={page} baseDelay={gridDelay} />
+                    ))}
+                  </ArticlePages>
 
                   {/* Infinite scroll trigger */}
                   <LoadMoreTrigger ref={loadMoreRef}>
                     {hasMore && (
-                      <LoadingIndicator>
+                      <LoadingIndicator role="status" aria-label="Loading more articles">
                         <LoadingDot $delay={0} />
-                        <LoadingDot $delay={0.1} />
-                        <LoadingDot $delay={0.2} />
+                        <LoadingDot $delay={0.16} />
+                        <LoadingDot $delay={0.32} />
                       </LoadingIndicator>
                     )}
                   </LoadMoreTrigger>
                 </>
-              ) : (
-                <BentoGrid posts={[]} />
               )}
-            </Section>
+            </ArticlesSection>
           </>
         )}
-      </ContentContainer>
+      </Content>
+
+      <PageFooter />
     </BlogView>
   );
 }
 
 // ===========================================================================
-// Styled Components (copied from pages/learn/index.tsx)
+// Styled Components
 // ===========================================================================
 
-// Override SimpleNavbar to left-align for learn page
-const NavbarWrapper = styled.div`
-  /* Override center alignment for nevulo logo */
-  & > header > div:first-child {
-    max-width: 1400px;
-    justify-content: flex-start;
-    padding: 0 48px;
-
-    @media (max-width: 900px) {
-      padding: 0 16px;
-    }
-
-    & > div:first-child {
-      display: none; /* Hide left spacer */
-    }
-
-    & > div:nth-child(2) {
-      align-items: flex-start;
-    }
-
-    & > div:last-child {
-      display: none; /* Hide right spacer */
-    }
-  }
+const Content = styled.div`
+  width: 100%;
+  /* the page footer brings its own gap */
 `;
 
-const PageHeader = styled.div`
-  padding: 0 48px;
-  max-width: 1400px;
+/** The page column, aligned with SiteNav and PageHeader */
+const Column = styled.div`
+  width: min(100% - 2 * var(--gutter), var(--col-wide));
   margin: 0 auto;
-  margin-top: -30px;
-  margin-bottom: 0;
-  display: flex;
-  justify-content: flex-start;
-
-  @media (max-width: 900px) {
-    padding: 0 16px;
-  }
 `;
 
-const HeaderTitle = styled.h1`
+/** H3 recipe (spec §3.3) in --ink-muted: these label the page's two streams */
+const SectionLabel = styled.h2`
   margin: 0;
-  font-size: 40px;
-  position: relative;
-  left: 20px;
-  font-weight: 900;
-  color: ${(props) => props.theme.contrast};
-  font-family: 'Protest Revolution', cursive;
-  letter-spacing: 2px;
-  transform: rotate(-3deg);
-  width: fit-content;
-
-  @media (max-width: 640px) {
-    font-size: 28px;
-  }
+  font-family: var(--font-serif-display);
+  font-style: italic;
+  font-variation-settings: var(--fr-sub);
+  font-size: clamp(24px, 1vw + 18px, 30px);
+  font-weight: 480;
+  letter-spacing: -0.012em;
+  line-height: 1.15;
+  text-transform: lowercase;
+  color: var(--ink-muted);
 `;
 
-const ContentContainer = styled.div`
-  padding-bottom: 60px;
-`;
-
-const TopRow = styled.div`
+/* News reads as a short thread from Blake, hung off the right of the column */
+const NewsSection = styled.section`
   display: flex;
-  align-items: flex-start;
-  gap: 20px;
-  padding: 0 48px;
-  max-width: 1400px;
-  margin: 0 auto 16px;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 14px;
+  width: min(100%, 460px);
+  margin: 0 0 clamp(56px, 7vw, 96px) auto;
+  text-align: right;
 
-  @media (max-width: 1100px) {
-    flex-direction: column;
-    gap: 16px;
+  /* the label lines up with the bubbles, not the avatar gutter */
+  & > :first-child {
+    padding-right: 48px;
   }
 
-  @media (max-width: 900px) {
-    padding: 0 16px;
-  }
-`;
-
-const NewsColumn = styled.div`
-  flex: 1;
-  min-width: 0;
-  margin-left: auto;
-
-  @media (max-width: 900px) {
+  @media (max-width: 600px) {
     width: 100%;
   }
 `;
 
-const Section = styled.div`
-  max-width: 1400px;
-  margin: 0 auto 24px;
-
-  &:last-child {
-    margin-bottom: 0;
-  }
+const ArticlesSection = styled.section`
+  display: flex;
+  flex-direction: column;
 `;
 
-const SectionHeader = styled.div<{ $align?: "left" | "right" }>`
-  padding: 0 48px 8px;
-  max-width: 1400px;
-  margin: 0 auto;
-  text-align: ${(p) => p.$align || "left"};
-
-  @media (max-width: 900px) {
-    padding: 0 16px 6px;
-  }
-`;
-
-const SectionTitle = styled.h2`
-  margin: 0;
-  font-size: 32px;
-  font-weight: 900;
-  color: ${(props) => props.theme.contrast};
-  font-family: 'Protest Revolution', cursive;
-  letter-spacing: 1px;
-  opacity: 0.6;
-
-  @media (max-width: 640px) {
-    font-size: 26px;
-  }
+const ArticlesHead = styled(FadeUpGroup)`
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  margin-bottom: 32px;
 `;
 
 const ArticlesHeaderRow = styled.div`
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   justify-content: space-between;
-  gap: 16px;
+  flex-wrap: wrap;
+  gap: 16px 32px;
+`;
+
+/* One row beside the "articles" label, so the search field keeps its baseline */
+const ArticlesTools = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: nowrap;
+  gap: 12px 24px;
+  min-width: 0;
+
+  @media (max-width: 640px) {
+    width: 100%;
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
 `;
 
 const FilterContainer = styled.div`
-  padding: 0 48px 16px;
-  max-width: 1400px;
-  margin: 0 auto;
-
-  @media (max-width: 900px) {
-    padding: 0 16px 12px;
-  }
+  min-width: 0;
 `;
 
 const SearchResultsContainer = styled.div`
-  padding: 0 48px;
-  max-width: 1400px;
-  margin: 0 auto;
-
-  @media (max-width: 900px) {
-    padding: 0 16px;
-  }
+  width: 100%;
 `;
 
-const SearchStatus = styled.div`
+const SearchStatus = styled(FadeUp).attrs({ size: "sm" })`
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 48px 24px;
-  color: ${(props) => props.theme.textColor};
+  align-items: flex-start;
+  gap: 16px;
+  padding: 24px 0 48px;
 `;
 
-const NoResultsText = styled.p`
-  margin: 0 0 16px;
-  font-size: 16px;
+const StatusText = styled.p`
+  margin: 0;
+  font-family: var(--font-serif-display);
+  font-style: italic;
+  font-variation-settings: var(--fr-text);
+  font-size: clamp(20px, 0.9vw + 16px, 26px);
+  font-weight: 360;
+  line-height: 1.38;
+  color: var(--ink-muted);
 `;
 
-const ClearSearchButton = styled.button`
-  background: rgba(144, 116, 242, 0.2);
-  border: 1px solid rgba(144, 116, 242, 0.4);
-  color: ${(props) => props.theme.contrast};
-  padding: 8px 16px;
-  border-radius: 8px;
-  font-size: 14px;
-  font-family: var(--font-sans);
-  cursor: pointer;
-  transition: all 0.2s;
-
-  &:hover {
-    background: rgba(144, 116, 242, 0.3);
-  }
-`;
-
-const ResultsList = styled.div`
+/* Dims (rather than unmounts) while a new search runs */
+const ResultsList = styled(FadeUpGroup)<{ $busy: boolean }>`
   display: flex;
   flex-direction: column;
   gap: 16px;
-  padding: 0 6em;
+  opacity: ${(p) => (p.$busy ? 0.55 : 1)};
+  transition: opacity var(--dur-micro) var(--ease-silk);
+`;
+
+/* The loaded pages stack with the grid's own gap between them */
+const ArticlePages = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
 
   @media (max-width: 900px) {
-    padding: 0;
+    gap: 14px;
+  }
+
+  @media (max-width: 600px) {
+    gap: 16px;
   }
 `;
 
@@ -545,23 +599,22 @@ const LoadingIndicator = styled.div`
   align-items: center;
 `;
 
-const LoadingDot = styled.div<{ $delay: number }>`
-  width: 10px;
-  height: 10px;
+const breathe = keyframes`
+  0%, 100% { opacity: 0.35; transform: scale(0.8); }
+  50% { opacity: 1; transform: scale(1); }
+`;
+
+const LoadingDot = styled.span<{ $delay: number }>`
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
-  background: rgba(144, 116, 242, 0.6);
-  animation: bounce 0.6s ease-in-out infinite;
+  background: var(--rose-fill);
+  animation: ${breathe} 1.1s var(--ease-sway) infinite;
   animation-delay: ${(p) => p.$delay}s;
 
-  @keyframes bounce {
-    0%, 100% {
-      transform: translateY(0);
-      opacity: 0.6;
-    }
-    50% {
-      transform: translateY(-8px);
-      opacity: 1;
-    }
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+    opacity: 0.6;
   }
 `;
 
@@ -572,39 +625,34 @@ const SKELETON_LABEL_WIDTHS = [52, 78, 64, 45, 88, 56, 72, 94, 48, 82, 60, 75, 6
 function LoadingSkeleton() {
   return (
     <>
-      {/* Top row: News skeleton */}
-      <TopRow>
-        <NewsColumn>
-          <SectionHeader $align="right">
-            <SectionTitle>news</SectionTitle>
-          </SectionHeader>
-          <SkeletonNewsBubbles>
-            <SkeletonBubble />
-            <SkeletonNewsAvatar />
-          </SkeletonNewsBubbles>
-        </NewsColumn>
-      </TopRow>
+      {/* News skeleton */}
+      <NewsSection>
+        <SectionLabel as="p">news</SectionLabel>
+        <SkeletonNewsBubbles>
+          <SkeletonBubble />
+          <SkeletonNewsAvatar />
+        </SkeletonNewsBubbles>
+      </NewsSection>
 
-      {/* Articles section skeleton */}
-      <SkeletonContentSection>
-        <SectionHeader>
+      {/* Articles skeleton */}
+      <ArticlesSection>
+        <SkeletonHead>
           <ArticlesHeaderRow>
+            <SectionLabel as="p">latest</SectionLabel>
             <UserCardSkeleton>
               <SkeletonAvatar />
               <SkeletonName />
               <SkeletonXpBadge />
             </UserCardSkeleton>
           </ArticlesHeaderRow>
-        </SectionHeader>
 
-        {/* Label filter skeleton */}
-        <SkeletonFilterContainer>
+          {/* Label filter skeleton */}
           <SkeletonLabelsRow>
             {SKELETON_LABEL_WIDTHS.map((width, i) => (
               <SkeletonLabelPill key={i} $width={width} />
             ))}
           </SkeletonLabelsRow>
-        </SkeletonFilterContainer>
+        </SkeletonHead>
 
         <SkeletonBentoGrid>
           <SkeletonBentoCard $cols={3} $rows={2} />
@@ -613,17 +661,23 @@ function LoadingSkeleton() {
           <SkeletonBentoCard $cols={2} $rows={1} />
           <SkeletonBentoCard $cols={1} $rows={1} />
         </SkeletonBentoGrid>
-      </SkeletonContentSection>
+      </ArticlesSection>
     </>
   );
 }
 
-// User card skeleton styles - matches UserInfoCard exactly
+const SkeletonHead = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  margin-bottom: 32px;
+`;
+
+// User card skeleton styles - matches UserInfoCard's signed-in pill
 const UserCardSkeleton = styled.div`
-  background: linear-gradient(135deg, rgba(144, 116, 242, 0.15) 0%, rgba(144, 116, 242, 0.05) 100%);
-  border: 1px solid rgba(144, 116, 242, 0.3);
-  border-radius: 12px;
-  padding: 12px 16px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-pill);
+  padding: 6px 14px 6px 6px;
   display: flex;
   align-items: center;
   gap: 12px;
@@ -632,8 +686,8 @@ const UserCardSkeleton = styled.div`
 `;
 
 const SkeletonAvatar = styled(Skeleton)`
-  width: 48px;
-  height: 48px;
+  width: 40px;
+  height: 40px;
   border-radius: 50%;
   flex-shrink: 0;
 `;
@@ -641,52 +695,30 @@ const SkeletonAvatar = styled(Skeleton)`
 const SkeletonName = styled(Skeleton)`
   width: 60px;
   height: 15px;
-  border-radius: 4px;
+  border-radius: var(--r-xs);
 `;
 
 const SkeletonXpBadge = styled(Skeleton)`
   width: 90px;
-  height: 28px;
-  border-radius: 6px;
+  height: 24px;
+  border-radius: var(--r-pill);
 `;
 
-const SkeletonNotificationBtn = styled(Skeleton)`
-  width: 28px;
-  height: 28px;
-  border-radius: 6px;
-  margin-left: auto;
-`;
-
-const SkeletonSectionTitle = styled(Skeleton)`
-  width: 80px;
-  height: 28px;
-  border-radius: 6px;
-`;
-
-// News bubbles skeleton - matches NewsBubbles layout EXACTLY
+// News bubbles skeleton - matches NewsBubbles layout
 const SkeletonNewsBubbles = styled.div`
   display: flex;
   flex-direction: column;
   align-items: flex-end;
   gap: 6px;
-  max-width: 50%;
-  min-width: 45vw;
-  margin-left: auto;
   width: 100%;
   padding-right: 48px;
   position: relative;
 `;
 
 const SkeletonBubble = styled(Skeleton)`
-  max-width: 380px;
   width: 100%;
-  height: 110px;
-  border-radius: 16px 16px 4px 16px;
-
-  @media (max-width: 900px) {
-    max-width: 100%;
-    width: 100%;
-  }
+  height: 104px;
+  border-radius: var(--r-md) var(--r-md) 4px var(--r-md);
 `;
 
 const SkeletonNewsAvatar = styled(Skeleton)`
@@ -698,25 +730,12 @@ const SkeletonNewsAvatar = styled(Skeleton)`
   right: 0;
 `;
 
-// Skeleton content section with proper spacing to match loaded state
-const SkeletonContentSection = styled.div`
-  max-width: 1400px;
-  margin: 0 auto 24px;
-
-  &:last-child {
-    margin-bottom: 0;
-  }
-`;
-
 // Bento grid skeleton - matches the 5-column layout
 const SkeletonBentoGrid = styled.div`
   display: grid;
   grid-template-columns: repeat(5, 1fr);
   grid-auto-rows: 200px;
   gap: 16px;
-  padding: 0 48px;
-  max-width: 1200px;
-  margin: 0 auto;
   box-sizing: border-box;
   contain: layout style;
   overflow: hidden;
@@ -730,19 +749,17 @@ const SkeletonBentoGrid = styled.div`
     grid-template-columns: repeat(2, 1fr);
     grid-auto-rows: 180px;
     gap: 14px;
-    padding: 0 16px;
   }
 
   @media (max-width: 600px) {
     grid-template-columns: 1fr;
     grid-auto-rows: auto;
     gap: 16px;
-    padding: 0 16px;
   }
 `;
 
 const SkeletonBentoCard = styled(Skeleton)<{ $cols: number; $rows: number }>`
-  border-radius: 16px;
+  border-radius: var(--r-lg);
   grid-column: span ${(p) => p.$cols};
   grid-row: span ${(p) => p.$rows};
 
@@ -757,26 +774,15 @@ const SkeletonBentoCard = styled(Skeleton)<{ $cols: number; $rows: number }>`
   }
 `;
 
-// Label filter skeleton styles
-const SkeletonFilterContainer = styled.div`
-  padding: 0 48px 16px;
-  max-width: 1400px;
-  margin: 0 auto;
-
-  @media (max-width: 900px) {
-    padding: 0 16px 12px;
-  }
-`;
-
 const SkeletonLabelsRow = styled.div`
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 8px;
 `;
 
 const SkeletonLabelPill = styled(Skeleton)<{ $width: number }>`
-  width: ${(p) => p.$width}px;
-  height: 22px;
-  border-radius: 4px;
+  width: ${(p) => p.$width + 28}px;
+  height: 34px;
+  border-radius: var(--r-pill);
   flex-shrink: 0;
 `;

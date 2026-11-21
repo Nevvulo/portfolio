@@ -1,5 +1,6 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Suspense } from "react";
+import { GOOGLE_FONTS_URL, NOSCRIPT_REVEAL_STYLE, THEME_BOOT_SCRIPT } from "@/lib/theme-boot";
 import StyledComponentsRegistry from "./registry";
 import Providers from "./providers";
 import { NavigationProgress } from "./NavigationProgress";
@@ -7,7 +8,14 @@ import "@/styles/globals.css";
 import "@/pages/nprogress.css";
 
 const SITE_DESCRIPTION =
-  "Nevulo is Blake — a Melbourne-based software engineer, producer and artist building exceptional digital experiences. Software, games, articles, music and a community to match.";
+  "Nevulo is Blake: a Melbourne software engineer and drum & bass producer making software, games, articles and music, with a community to match.";
+
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: dark)", color: "#140b17" },
+    { media: "(prefers-color-scheme: light)", color: "#fbf6f3" },
+  ],
+};
 
 export const metadata: Metadata = {
   title: {
@@ -32,9 +40,7 @@ export const metadata: Metadata = {
     "developer community",
   ],
   robots: { index: true, follow: true },
-  alternates: {
-    canonical: "https://nev.so",
-  },
+  // no site-wide canonical: each page declares its own (see lib/seo.ts)
   openGraph: {
     type: "website",
     locale: "en_US",
@@ -47,7 +53,7 @@ export const metadata: Metadata = {
         url: "/api/og",
         width: 1200,
         height: 630,
-        alt: "Nevulo — skull mark",
+        alt: "Nevulo skull mark",
       },
     ],
   },
@@ -65,22 +71,19 @@ export const metadata: Metadata = {
     ],
     apple: "/apple-touch-icon.png",
   },
-  other: {
-    "theme-color": "#100d1b",
-  },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
+        {/* Theme + reveal/intro classes before first paint — must stay first */}
+        <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
+        <noscript dangerouslySetInnerHTML={{ __html: NOSCRIPT_REVEAL_STYLE }} />
         {/* Google Fonts */}
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link
-          href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&family=Fraunces:ital,opsz,wght@0,9..144,300..700;1,9..144,300..700&family=Inter:wght@300;400;500;600;700;800&family=Playfair+Display:wght@400;700;800;900&family=Stack+Sans+Text:wght@200..700&family=Roboto+Condensed:wght@700&family=Work+Sans:wght@800&family=Protest+Revolution&family=Sixtyfour:BLED,SCAN@0..100,0..100&display=swap"
-          rel="stylesheet"
-        />
+        <link href={GOOGLE_FONTS_URL} rel="stylesheet" />
         <link rel="me" href="https://lounge.nev.so/@nevulo" />
         <link rel="me" href="https://github.com/Nevvulo" />
       </head>

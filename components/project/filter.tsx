@@ -1,23 +1,31 @@
 import type React from "react";
 import type { HTMLAttributes } from "react";
 import styled from "styled-components";
-import Colors from "../../constants/colors";
 import { FilterNames, type Filters } from "../../constants/filters";
 import { Container } from "../container";
 
 type TabProps = { selected?: boolean };
+/* The chip recipe (spec §7.7) */
 export const Tab = styled.div<TabProps & HTMLAttributes<HTMLDivElement>>`
-  padding: 0.35em 1em;
-  background: ${(props) => (props.selected ? Colors.TAB_SELECTED : Colors.TAB_UNFOCUSED)};
-  margin: 0.5em 0.65em;
+  display: inline-flex;
+  align-items: center;
+  height: 34px;
+  padding: 0 15px;
+  margin: 0.5em 0.5em;
   margin-left: 0;
-  color: ${(props) => (!props.selected ? Colors.BLACK : Colors.WHITE)};
-  border-radius: 4px;
+  border-radius: var(--r-pill);
+  border: 1px solid ${(props) => (props.selected ? "var(--rose)" : "var(--hairline-strong)")};
+  background: ${(props) =>
+    props.selected ? "color-mix(in srgb, var(--rose-fill) 14%, transparent)" : "transparent"};
+  color: ${(props) => (props.selected ? "var(--ink)" : "var(--ink-muted)")};
   font-size: 14px;
-  box-shadow: 1px 2px 3px rgba(0, 0, 0, 0.3);
+  font-weight: 500;
   font-family: var(--font-sans);
+  text-transform: lowercase;
   cursor: pointer;
-  transition: 0.2s;
+  transition:
+    color var(--dur-micro) var(--ease-silk),
+    border-color var(--dur-micro) var(--ease-silk);
 `;
 
 const ProjectFilterContainer = styled(Container)`

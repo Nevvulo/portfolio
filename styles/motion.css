@@ -1,0 +1,376 @@
+/* =========================================================================
+   Motion primitives (spec §5, §7.4, §7.9, §11.2): FadeUp, RiseWords,
+   draw-on decor, sparkles, highlight, intro visibility classes.
+
+   - Every hidden state applies only under `html.reveal-ready`, which the
+     head boot script adds before first paint. No JS = everything at rest.
+   - Reveals animate the individual `translate` / `scale` / `rotate`
+     properties (plus opacity and filter), never `transform`, so component
+     hover transforms compose with them.
+   - The reveal transition is declared only while `.is-in:not(.reveal-done)`;
+     `.reveal-done` hands `transition` back to the component.
+   - "Pending scope" = any FadeUp / FadeUpGroup / RiseWords / data-reveal-scope
+     ancestor that has not revealed yet; draw-on decor waits for all of them.
+   ========================================================================= */
+
+/* ---- FadeUp parameters (set on the element / group; children inherit) ---- */
+
+[data-reveal],
+[data-reveal-group] {
+  --rv-y: 16px;
+  --rv-s: 0.985;
+  --rv-blur: 8px;
+  --rv-o: 650ms;
+  --rv-t: 900ms;
+  --rv-f: 750ms;
+}
+
+[data-reveal-variant="bloom"] {
+  --rv-y: 10px;
+  --rv-s: 1.02;
+  --rv-blur: 14px;
+  --rv-o: 800ms;
+  --rv-t: 1200ms;
+  --rv-f: 1000ms;
+}
+
+[data-reveal-variant="lift"] {
+  --rv-y: 28px;
+  --rv-s: 0.97;
+  --rv-o: 700ms;
+  --rv-t: 1000ms;
+}
+
+[data-reveal-size="sm"] {
+  --rv-y: 10px;
+  --rv-blur: 4px;
+  --rv-o: 520ms;
+  --rv-t: 720ms;
+  --rv-f: 600ms;
+}
+
+/* ---- FadeUp hidden state ------------------------------------------------ */
+
+html.reveal-ready [data-reveal]:not(.is-in),
+html.reveal-ready [data-reveal-group]:not(.is-in) > :not(.mag-wrap),
+html.reveal-ready [data-reveal-group]:not(.is-in) > .mag-wrap > * {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html.reveal-ready [data-reveal]:not(.is-in),
+  html.reveal-ready [data-reveal-group]:not(.is-in) > :not(.mag-wrap),
+  html.reveal-ready [data-reveal-group]:not(.is-in) > .mag-wrap > * {
+    translate: 0 var(--rv-y);
+    scale: var(--rv-s);
+  }
+
+  /* blur only where it is wanted: never on lift, never with blur={false} */
+  html.reveal-ready
+    [data-reveal]:not(.is-in):not([data-reveal-variant="lift"], [data-reveal-blur="false"]),
+  html.reveal-ready
+    [data-reveal-group]:not(.is-in):not([data-reveal-variant="lift"], [data-reveal-blur="false"])
+    > :not(.mag-wrap),
+  html.reveal-ready
+    [data-reveal-group]:not(.is-in):not([data-reveal-variant="lift"], [data-reveal-blur="false"])
+    > .mag-wrap
+    > * {
+    filter: blur(var(--rv-blur));
+  }
+
+  /* ---- FadeUp playing ---- */
+  html.reveal-ready [data-reveal].is-in:not(.reveal-done),
+  html.reveal-ready [data-reveal-group].is-in:not(.reveal-done) > :not(.mag-wrap):not(.reveal-done),
+  html.reveal-ready [data-reveal-group].is-in:not(.reveal-done) > .mag-wrap:not(.reveal-done) > * {
+    transition-property: opacity, translate, scale, filter;
+    transition-duration: var(--rv-o), var(--rv-t), var(--rv-t), var(--rv-f);
+    transition-timing-function: var(--ease-silk, cubic-bezier(0.16, 1, 0.3, 1));
+    transition-delay: var(--rdel, 0ms);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* opacity only, 400ms linear */
+  html.reveal-ready [data-reveal].is-in:not(.reveal-done),
+  html.reveal-ready [data-reveal-group].is-in:not(.reveal-done) > :not(.mag-wrap):not(.reveal-done),
+  html.reveal-ready [data-reveal-group].is-in:not(.reveal-done) > .mag-wrap:not(.reveal-done) > * {
+    transition: opacity 400ms linear var(--rdel, 0ms);
+  }
+}
+
+/* ---- Annotation: tilt settles from rest − 5deg on the petal curve ---- */
+
+[data-annotation] {
+  rotate: var(--anno-rot, -3deg);
+  transform-origin: left bottom;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html.reveal-ready [data-annotation]:not(.is-in) {
+    rotate: calc(var(--anno-rot, -3deg) - 5deg);
+  }
+
+  html.reveal-ready [data-annotation].is-in:not(.reveal-done) {
+    transition-property: opacity, translate, scale, filter, rotate;
+    transition-duration: var(--rv-o), var(--rv-t), var(--rv-t), var(--rv-f), var(--dur-petal, 520ms);
+    transition-timing-function:
+      var(--ease-silk, cubic-bezier(0.16, 1, 0.3, 1)), var(--ease-silk, cubic-bezier(0.16, 1, 0.3, 1)),
+      var(--ease-silk, cubic-bezier(0.16, 1, 0.3, 1)), var(--ease-silk, cubic-bezier(0.16, 1, 0.3, 1)),
+      var(--ease-petal, cubic-bezier(0.34, 1.36, 0.64, 1));
+  }
+}
+
+/* ---- RiseWords (H1s) ---------------------------------------------------- */
+
+[data-rise-word] {
+  display: inline-block;
+}
+
+html.reveal-ready [data-rise]:not(.is-in) [data-rise-word] {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html.reveal-ready [data-rise]:not(.is-in) [data-rise-word] {
+    translate: 0 0.4em;
+    filter: blur(6px);
+  }
+
+  html.reveal-ready [data-rise].is-in:not(.reveal-done) [data-rise-word] {
+    transition-property: opacity, translate, filter;
+    transition-duration: var(--dur-title, 1100ms);
+    transition-timing-function: var(--ease-silk, cubic-bezier(0.16, 1, 0.3, 1));
+    transition-delay: calc(var(--rdel, 0ms) + var(--wi, 0) * var(--stagger-tight, 45ms));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.reveal-ready [data-rise].is-in:not(.reveal-done) [data-rise-word] {
+    transition: opacity 400ms linear var(--rdel, 0ms);
+  }
+}
+
+/* ---- Draw-on: DrawOnPath (stroke) --------------------------------------- */
+
+[data-draw="path"] {
+  stroke-dasharray: 1 1;
+  stroke-dashoffset: 0;
+}
+
+/* once drawn, drop the dashes so the stroke is always complete */
+[data-draw="path"][data-draw-done] {
+  stroke-dasharray: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html.reveal-ready [data-draw="path"] {
+    transition: stroke-dashoffset var(--draw-dur, 800ms) var(--ease-silk, cubic-bezier(0.16, 1, 0.3, 1))
+      calc(var(--rdel, 0ms) + var(--draw-delay, 0ms));
+  }
+
+  html.reveal-ready [data-draw="path"]:not(.is-in),
+  html.reveal-ready
+    :is([data-reveal], [data-reveal-group], [data-rise], [data-reveal-scope]):not(.is-in)
+    [data-draw="path"] {
+    stroke-dasharray: 1 1;
+    stroke-dashoffset: 1;
+  }
+}
+
+/* ---- Draw-on: DrawOnLine / WashiTape (scale 0 1 → 1) --------------------- */
+
+:where([data-draw="line"]) {
+  display: block;
+  height: 1px;
+  background: currentColor;
+}
+
+[data-draw="line"] {
+  transform-origin: left center;
+}
+
+[data-draw="line"][data-draw-origin="center"] {
+  transform-origin: center;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html.reveal-ready [data-draw="line"] {
+    transition: scale var(--draw-dur, 700ms) var(--ease-silk, cubic-bezier(0.16, 1, 0.3, 1))
+      calc(var(--rdel, 0ms) + var(--draw-delay, 0ms));
+  }
+
+  html.reveal-ready [data-draw="line"]:not(.is-in),
+  html.reveal-ready
+    :is([data-reveal], [data-reveal-group], [data-rise], [data-reveal-scope]):not(.is-in)
+    [data-draw="line"] {
+    scale: 0 1;
+  }
+}
+
+/* ---- Highlight swipe ---------------------------------------------------- */
+
+[data-highlight] {
+  position: relative;
+  isolation: isolate;
+  white-space: nowrap;
+}
+
+[data-highlight]::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0.12em -0.14em 0.02em;
+  background: var(--highlight);
+  border-radius: calc(var(--r-sm, 12px) / 2);
+  transform: skewX(-8deg) rotate(-1deg);
+  transform-origin: left center;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html.reveal-ready [data-highlight]::before {
+    transition: scale 700ms var(--ease-silk, cubic-bezier(0.16, 1, 0.3, 1)) calc(var(--rdel, 0ms) + 300ms);
+  }
+
+  html.reveal-ready [data-highlight]:not(.is-in)::before,
+  html.reveal-ready
+    :is([data-reveal], [data-reveal-group], [data-rise], [data-reveal-scope]):not(.is-in)
+    [data-highlight]::before {
+    scale: 0 1;
+  }
+}
+
+/* ---- Sparkle: pop + twinkle --------------------------------------------- */
+
+[data-sparkle] {
+  display: inline-block;
+  flex: none;
+  line-height: 0;
+  vertical-align: baseline;
+  transform-origin: 50% 50%;
+}
+
+[data-sparkle] > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  overflow: visible;
+  transform-origin: 50% 50%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* 8.4s loop: 4.2s each way, alternating — in step with the star field, a
+     glint rather than a blink */
+  [data-sparkle][data-twinkle] > svg {
+    animation: nev-sparkle-twinkle 4.2s var(--ease-sway, cubic-bezier(0.37, 0, 0.63, 1)) infinite alternate;
+  }
+
+  html.reveal-ready [data-sparkle][data-pop] {
+    transition:
+      scale var(--dur-petal, 520ms) var(--ease-petal, cubic-bezier(0.34, 1.36, 0.64, 1))
+        calc(var(--rdel, 0ms) + var(--pop-delay, 0ms)),
+      rotate var(--dur-petal, 520ms) var(--ease-petal, cubic-bezier(0.34, 1.36, 0.64, 1))
+        calc(var(--rdel, 0ms) + var(--pop-delay, 0ms));
+  }
+
+  html.reveal-ready [data-sparkle][data-pop]:not(.is-in),
+  html.reveal-ready
+    :is([data-reveal], [data-reveal-group], [data-rise], [data-reveal-scope]):not(.is-in)
+    [data-sparkle][data-pop] {
+    scale: 0;
+    rotate: -30deg;
+  }
+}
+
+@keyframes nev-sparkle-twinkle {
+  from {
+    opacity: 1;
+    scale: 1;
+    rotate: 0deg;
+  }
+  to {
+    opacity: 0.55;
+    scale: 0.88;
+    rotate: 12deg;
+  }
+}
+
+/* ---- Final-state overrides when reveals are not armed (no JS / failsafe) - */
+/* Hidden states above only exist under html.reveal-ready, so the base rules
+   are already the drawn/at-rest state; these pin the draw-on decor there. */
+
+html:not(.reveal-ready) [data-draw="path"] {
+  stroke-dasharray: none;
+  stroke-dashoffset: 0;
+}
+
+html:not(.reveal-ready) [data-draw="line"],
+html:not(.reveal-ready) [data-highlight]::before,
+html:not(.reveal-ready) [data-sparkle][data-pop] {
+  scale: none;
+}
+
+/* ---- Homepage intro visibility (spec §6.1) ------------------------------ */
+
+html.intro-pending [data-ripple],
+html.intro-pending [data-nav-glass] {
+  opacity: 0;
+}
+
+html.intro-soft [data-hero-mark] {
+  opacity: 0;
+}
+
+/* ---- Reduced motion: nothing hides, nothing draws, nothing loops -------- */
+/* (pop, draw and twinkle states above are all no-preference only) */
+
+@media (prefers-reduced-motion: reduce) {
+  html.intro-pending [data-ripple],
+  html.intro-pending [data-nav-glass],
+  html.intro-soft [data-hero-mark] {
+    opacity: 1;
+  }
+
+  [data-draw="path"] {
+    stroke-dasharray: none;
+    stroke-dashoffset: 0;
+  }
+}
+
+/* ---- Print: everything at rest ------------------------------------------ */
+
+@media print {
+  [data-reveal],
+  [data-reveal-group] > *,
+  [data-reveal-group] > .mag-wrap > *,
+  [data-rise-word],
+  [data-ripple],
+  [data-nav-glass],
+  [data-hero-mark] {
+    opacity: 1 !important;
+    translate: none !important;
+    scale: none !important;
+    filter: none !important;
+  }
+}
+
+/* ---- Reduced motion: no animation, no transition, anywhere ------------- */
+/* The final word on motion: with prefers-reduced-motion every CSS animation
+   and transition resolves at once to its end state, loops play a single
+   instant pass, and nothing scrolls smoothly. Reveal-on-scroll never arms
+   (lib/theme-boot.ts) and framer animations are skipped (MotionGate), so the
+   page is simply shown at rest. */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    transition-delay: 0s !important;
+    scroll-behavior: auto !important;
+  }
+}

@@ -1,12 +1,41 @@
-import { AnimatePresence, m } from "framer-motion";
+import { scrollBehavior } from "@/lib/motion";
+import { AnimatePresence, m, useReducedMotion } from "framer-motion";
 import { ChevronDown, ChevronUp, MoreVertical, X } from "lucide-react";
-import Image from "next/image";
-import Link from "next/link";
 import { type ReactNode, type RefObject, useCallback, useEffect, useRef, useState } from "react";
 import styled from "styled-components";
-import NevuloLogo from "@/assets/svg/nevulo-huge-bold-svg.svg";
-import { LOUNGE_COLORS } from "@/constants/theme";
+import { NevuloLockup } from "@/components/brand/NevuloLockup";
+import { DUR, EASE_ARRAY } from "@/constants/motion";
 import type { TOCItem } from "./TableOfContents";
+
+const ENTER = { duration: DUR.hover / 1000, ease: EASE_ARRAY.silk };
+const EXIT = { duration: DUR.exit / 1000, ease: EASE_ARRAY.exit };
+/** Reduced motion: opacity only (spec §5.2) */
+const FADE = { duration: DUR.micro / 1000, ease: "linear" as const };
+
+/**
+ * Enter/exit props for a piece of the bar: `offset` (y, scale) slides in on the
+ * house curves, or the piece only fades under reduced motion
+ */
+function presence(reduceMotion: boolean, offset: { y?: number; scale?: number } = {}) {
+  if (reduceMotion) {
+    return {
+      initial: { opacity: 0 },
+      animate: { opacity: 1, transition: FADE },
+      exit: { opacity: 0, transition: FADE },
+    };
+  }
+  const tucked = { opacity: 0, ...offset };
+  const rest = {
+    opacity: 1,
+    ...(offset.y !== undefined && { y: 0 }),
+    ...(offset.scale !== undefined && { scale: 1 }),
+  };
+  return {
+    initial: tucked,
+    animate: { ...rest, transition: ENTER },
+    exit: { ...tucked, transition: EXIT },
+  };
+}
 
 interface MobileTOCBarProps {
   articleTitle: string;
@@ -29,6 +58,7 @@ export function MobileTOCBar({
   onHeadingClick,
   toolbarContent,
 }: MobileTOCBarProps) {
+  const reduceMotion = useReducedMotion() ?? false;
   const [isExpanded, setIsExpanded] = useState(false);
   const [toolbarOpen, setToolbarOpen] = useState(false);
   const tocListRef = useRef<HTMLDivElement>(null);
@@ -69,7 +99,7 @@ export function MobileTOCBar({
     if (isExpanded && tocListRef.current && activeHeading) {
       const activeItem = tocListRef.current.querySelector(`[data-heading-id="${activeHeading}"]`);
       if (activeItem) {
-        activeItem.scrollIntoView({ block: "nearest", behavior: "smooth" });
+        activeItem.scrollIntoView({ block: "nearest", behavior: scrollBehavior() });
       }
     }
   }, [isExpanded, activeHeading]);
@@ -77,20 +107,10 @@ export function MobileTOCBar({
   return (
     <AnimatePresence>
       {isVisible && (
-        <BarContainer
-          initial={{ opacity: 0, y: -20 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -20 }}
-          transition={{ duration: 0.2, ease: "easeOut" }}
-        >
+        <BarContainer {...presence(reduceMotion, { y: -20 })}>
           {/* Header row with logo */}
           <HeaderRow>
-            <Link href="/" style={{ textDecoration: "none" }}>
-              <LogoContainer>
-                <Image src={NevuloLogo} alt="Nevulo" width={20} height={20} />
-                <LogoText>nevulo</LogoText>
-              </LogoContainer>
-            </Link>
+            <NevuloLockup size={14} href="/" />
           </HeaderRow>
 
           {/* Section row */}
@@ -107,23 +127,11 @@ export function MobileTOCBar({
               <SectionTextContainer>
                 <AnimatePresence mode="wait" initial={false}>
                   {isExpanded ? (
-                    <SectionText
-                      key="title"
-                      initial={{ opacity: 0, y: -8 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: -8 }}
-                      transition={{ duration: 0.15 }}
-                    >
+                    <SectionText key="title" {...presence(reduceMotion, { y: -8 })}>
                       {articleTitle}
                     </SectionText>
                   ) : (
-                    <SectionText
-                      key="section"
-                      initial={{ opacity: 0, y: 8 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: 8 }}
-                      transition={{ duration: 0.15 }}
-                    >
+                    <SectionText key="section" {...presence(reduceMotion, { y: 8 })}>
                       {currentSectionText}
                     </SectionText>
                   )}
@@ -151,13 +159,7 @@ export function MobileTOCBar({
           {/* Expanded TOC list */}
           <AnimatePresence>
             {isExpanded && (
-              <TOCListContainer
-                ref={tocListRef}
-                initial={{ height: 0, opacity: 0 }}
-                animate={{ height: "auto", opacity: 1 }}
-                exit={{ height: 0, opacity: 0 }}
-                transition={{ duration: 0.2, ease: "easeOut" }}
-              >
+              <TOCListContainer ref={tocListRef} {...presence(reduceMotion, { y: -8 })}>
                 <TOCList>
                   {headings.map((heading) => (
                     <TOCItemButton
@@ -180,18 +182,10 @@ export function MobileTOCBar({
             {toolbarOpen && (
               <>
                 <ToolbarOverlay
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  exit={{ opacity: 0 }}
-                  transition={{ duration: 0.15 }}
+                  {...presence(reduceMotion)}
                   onClick={() => setToolbarOpen(false)}
                 />
-                <ToolbarDropdown
-                  initial={{ opacity: 0, y: -8, scale: 0.95 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={{ opacity: 0, y: -8, scale: 0.95 }}
-                  transition={{ duration: 0.15, ease: "easeOut" }}
-                >
+                <ToolbarDropdown {...presence(reduceMotion, { y: -8, scale: 0.95 })}>
                   {toolbarContent}
                 </ToolbarDropdown>
               </>
@@ -218,8 +212,8 @@ function ProgressRing({ progress, ringRef }: { progress: number; ringRef?: RefOb
         cy={size / 2}
         r={radius}
         fill="none"
-        stroke="rgba(255, 255, 255, 0.1)"
         strokeWidth={strokeWidth}
+        style={{ stroke: "var(--hairline-strong)" }}
       />
       <circle
         ref={ringRef}
@@ -227,12 +221,12 @@ function ProgressRing({ progress, ringRef }: { progress: number; ringRef?: RefOb
         cy={size / 2}
         r={radius}
         fill="none"
-        stroke={LOUNGE_COLORS.tier1}
         strokeWidth={strokeWidth}
         strokeLinecap="round"
         strokeDasharray={circumference}
         strokeDashoffset={offset}
         style={{
+          stroke: "var(--rose-fill)",
           transform: "rotate(-90deg)",
           transformOrigin: "50% 50%",
           transition: "stroke-dashoffset 0.3s ease",
@@ -243,16 +237,17 @@ function ProgressRing({ progress, ringRef }: { progress: number; ringRef?: RefOb
 }
 
 // Styled components
+
+/* While reading on smaller screens this bar stands in for the site nav (it
+   carries the lockup home link), so it stacks above it */
 const BarContainer = styled(m.div)`
   position: fixed;
   top: 0;
   left: 0;
   right: 0;
-  z-index: 100;
-  background: rgba(16, 13, 27, 0.92);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  z-index: 1000;
+  background: color-mix(in srgb, var(--bg-raised) 94%, transparent);
+  border-bottom: 1px solid var(--hairline);
   padding-top: env(safe-area-inset-top);
 
   /* Only show on mobile */
@@ -265,26 +260,7 @@ const HeaderRow = styled.div`
   display: flex;
   align-items: center;
   padding: 8px 16px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
-`;
-
-const LogoContainer = styled.div`
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  cursor: pointer;
-  transition: opacity 0.15s ease;
-
-  &:hover {
-    opacity: 0.8;
-  }
-`;
-
-const LogoText = styled.span`
-  font-family: var(--font-display);
-  font-size: 14px;
-  color: white;
-  letter-spacing: -0.5px;
+  border-bottom: 1px solid var(--hairline);
 `;
 
 const SectionRow = styled.div`
@@ -318,7 +294,7 @@ const SectionText = styled(m.span)`
   display: block;
   font-size: 14px;
   font-weight: 500;
-  color: white;
+  color: var(--ink);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -329,7 +305,7 @@ const ChevronButton = styled.span`
   display: flex;
   align-items: center;
   justify-content: center;
-  color: rgba(255, 255, 255, 0.5);
+  color: var(--ink-faint);
   flex-shrink: 0;
 `;
 
@@ -340,17 +316,20 @@ const ToolbarToggle = styled.button<{ $isOpen: boolean }>`
   width: 36px;
   height: 36px;
   border: none;
-  border-radius: 8px;
-  background: ${(props) => (props.$isOpen ? "rgba(144, 116, 242, 0.2)" : "transparent")};
-  color: ${(props) => (props.$isOpen ? LOUNGE_COLORS.tier1 : "rgba(255, 255, 255, 0.7)")};
+  border-radius: var(--r-pill);
+  background: ${(props) =>
+    props.$isOpen ? "color-mix(in srgb, var(--rose-fill) 20%, transparent)" : "transparent"};
+  color: ${(props) => (props.$isOpen ? "var(--rose)" : "var(--ink-muted)")};
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition:
+    color var(--dur-micro) var(--ease-silk),
+    background-color var(--dur-micro) var(--ease-silk);
   flex-shrink: 0;
   margin-left: 8px;
 
   &:hover {
-    background: rgba(144, 116, 242, 0.15);
-    color: ${LOUNGE_COLORS.tier1};
+    background: color-mix(in srgb, var(--rose-fill) 15%, transparent);
+    color: var(--rose);
   }
 `;
 
@@ -366,11 +345,11 @@ const TOCList = styled.div`
   max-height: 60vh;
   overflow-y: auto;
   padding: 8px 0;
-  border-top: 1px solid rgba(255, 255, 255, 0.05);
+  border-top: 1px solid var(--hairline);
 
   /* Custom scrollbar */
   scrollbar-width: thin;
-  scrollbar-color: rgba(144, 116, 242, 0.3) transparent;
+  scrollbar-color: var(--scrollbar) transparent;
 
   &::-webkit-scrollbar {
     width: 4px;
@@ -381,7 +360,7 @@ const TOCList = styled.div`
   }
 
   &::-webkit-scrollbar-thumb {
-    background: rgba(144, 116, 242, 0.3);
+    background: color-mix(in srgb, var(--rose-fill) 30%, transparent);
     border-radius: 2px;
   }
 `;
@@ -393,28 +372,30 @@ const TOCItemButton = styled.button<{ $level: 2 | 3; $isActive: boolean }>`
   padding-left: ${(props) => (props.$level === 3 ? "32px" : "16px")};
   background: none;
   border: none;
-  border-left: 2px solid ${(props) => (props.$isActive ? LOUNGE_COLORS.tier1 : "transparent")};
+  border-left: 2px solid ${(props) => (props.$isActive ? "var(--rose-fill)" : "transparent")};
   text-align: left;
   font-size: 14px;
   font-weight: ${(props) => (props.$level === 2 ? 500 : 400)};
   color: ${(props) =>
     props.$isActive
-      ? LOUNGE_COLORS.tier1
+      ? "var(--rose)"
       : props.$level === 2
-        ? "rgba(255, 255, 255, 0.9)"
-        : "rgba(255, 255, 255, 0.6)"};
+        ? "var(--ink-muted)"
+        : "var(--ink-faint)"};
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition:
+    color var(--dur-micro) var(--ease-silk),
+    background-color var(--dur-micro) var(--ease-silk);
   font-family: var(--font-sans);
   line-height: 1.4;
 
   &:hover {
-    background: rgba(144, 116, 242, 0.1);
-    color: ${(props) => (props.$isActive ? LOUNGE_COLORS.tier1 : "rgba(255, 255, 255, 0.95)")};
+    background: color-mix(in srgb, var(--rose-fill) 10%, transparent);
+    color: ${(props) => (props.$isActive ? "var(--rose)" : "var(--ink)")};
   }
 
   &:active {
-    background: rgba(144, 116, 242, 0.15);
+    background: color-mix(in srgb, var(--rose-fill) 15%, transparent);
   }
 `;
 
@@ -433,10 +414,8 @@ const ToolbarDropdown = styled(m.div)`
   flex-direction: column;
   gap: 8px;
   padding: 8px;
-  background: rgba(16, 13, 27, 0.95);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  border: 1px solid ${LOUNGE_COLORS.glassBorder};
-  border-radius: 14px;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+  background: color-mix(in srgb, var(--bg-raised) 95%, transparent);
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-md);
+  box-shadow: var(--surface-shadow);
 `;

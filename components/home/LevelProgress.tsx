@@ -163,7 +163,7 @@ const CompactSkeleton = styled.div`
   width: 280px;
   height: 26px;
   background: rgba(255, 255, 255, 0.08);
-  border-radius: 6px;
+  border-radius: var(--r-xs);
   animation: pulse 1.5s ease-in-out infinite;
 
   @keyframes pulse {
@@ -184,7 +184,7 @@ const Container = styled.div`
   gap: 8px;
   padding: 16px 20px;
   background: rgba(255, 255, 255, 0.02);
-  border-radius: 16px;
+  border-radius: var(--r-md);
   border: 1px solid rgba(255, 255, 255, 0.06);
 `;
 
@@ -218,7 +218,7 @@ const LevelBadge = styled.div<{ $color: string }>`
   color: ${(p) => p.$color};
   background: ${(p) => p.$color}15;
   padding: 4px 10px;
-  border-radius: 6px;
+  border-radius: var(--r-xs);
 `;
 
 const XpText = styled.span`

@@ -1,3 +1,6 @@
+"use client";
+
+import type { IconDefinition } from "@fortawesome/fontawesome-svg-core";
 import {
   faGithub,
   faLinkedin,
@@ -9,54 +12,34 @@ import {
 } from "@fortawesome/free-brands-svg-icons";
 import { faEnvelope } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { m } from "framer-motion";
 import type React from "react";
-import styled from "styled-components";
+import type { CSSProperties } from "react";
+import styled, { css } from "styled-components";
+import { FadeUpGroup } from "@/components/motion/FadeUp";
 import Socials from "../../constants/socials";
+import type { ContainerProps } from "../container";
 import { Magnetize } from "../effects/Magnetize";
-import { AnimatedContainer, type ContainerProps } from "../container";
 
-const IconContainer = styled(m.a).attrs(() => ({
-  target: "_blank",
-  rel: "me noreferrer",
-}))`
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-`;
+export type SocialPlatform =
+  | "github"
+  | "linkedin"
+  | "twitch"
+  | "youtube"
+  | "mastodon"
+  | "reddit"
+  | "email"
+  | "tiktok";
 
-const Icon = styled(FontAwesomeIcon).attrs((props) => ({
-  size: "2x",
-  color: props.color || props.theme.contrast,
-}))`
-  margin: 0.45em;
-  width: min(7.5vw, 38px) !important;
-  height: min(7.5vh, 38px) !important;
-`;
-
-const SocialLinksContainer = styled(AnimatedContainer)`
-  width: 100%;
-  display: flex;
-  justify-content: flex-start;
-  padding: 0;
-  margin-top: 1rem;
-
-  /* Remove left margin on first icon (Magnetize wrappers are display: contents) */
-  & > a:first-child svg,
-  & > .mag-wrap:first-child svg {
-    margin-left: 0;
-  }
-
-  @media (max-width: 768px) {
-    display: flex;
-    flex-direction: row;
-    padding: 0;
-    justify-content: center;
-    width: 100%;
-    margin-top: 1em;
-  }
-`;
+const PLATFORMS: Record<SocialPlatform, { label: string; href: string; icon: IconDefinition }> = {
+  github: { label: "GitHub", href: Socials.GitHub, icon: faGithub },
+  linkedin: { label: "LinkedIn", href: Socials.LinkedIn, icon: faLinkedin },
+  twitch: { label: "Twitch", href: Socials.Twitch, icon: faTwitch },
+  youtube: { label: "YouTube", href: Socials.YouTube, icon: faYoutube },
+  mastodon: { label: "Mastodon", href: Socials.Mastodon, icon: faMastodon },
+  reddit: { label: "Reddit", href: Socials.Reddit, icon: faReddit },
+  email: { label: "E-mail", href: `mailto:${Socials.Email}`, icon: faEnvelope },
+  tiktok: { label: "TikTok", href: Socials.TikTok, icon: faTiktok },
+};
 
 interface ExtraSocialLinks {
   linkedIn?: boolean;
@@ -65,140 +48,164 @@ interface ExtraSocialLinks {
   mastodon?: boolean;
 }
 
-export const SocialLinks: React.FC<
-  ContainerProps & { include?: ExtraSocialLinks } & {
-    color?: string;
-    hideTwitch?: boolean;
-    /** Magnetise each icon: cursor glow snaps onto it and the icon fills purple */
-    magnetize?: boolean;
-    onHoverChange?: (isHovered: boolean) => void;
-  }
-> = ({
+export type SocialLinksProps = ContainerProps & {
+  include?: ExtraSocialLinks;
+  /** Overrides the icon colour (default: --ink-muted, --rose on hover) */
+  color?: string;
+  hideTwitch?: boolean;
+  /** Magnetise each icon: cursor glow snaps onto it and the icon fills rose */
+  magnetize?: boolean;
+  onHoverChange?: (isHovered: boolean) => void;
+  /** Exactly these platforms, in this order (takes precedence over `include` / `hideTwitch`) */
+  platforms?: SocialPlatform[];
+  /** Icon size in px (default 20) */
+  size?: number;
+  /** Reveal the icons one by one as a FadeUp sm group (spec §9.2) */
+  reveal?: { immediate?: boolean; baseDelay?: number; stagger?: number };
+};
+
+/** The original set and order, for callers that only pass `include` / `hideTwitch` */
+function legacyPlatforms(include: ExtraSocialLinks, hideTwitch: boolean): SocialPlatform[] {
+  const list: SocialPlatform[] = [];
+  if (!hideTwitch) list.push("twitch");
+  list.push("youtube");
+  if (include.tiktok) list.push("tiktok");
+  list.push("reddit", "github");
+  if (include.email) list.push("email");
+  if (include.linkedIn) list.push("linkedin");
+  if (include.mastodon) list.push("mastodon");
+  return list;
+}
+
+/**
+ * A row (or column) of social icons. Quiet by default: --ink-muted glyphs
+ * that turn --rose on hover, 14px apart, with a generous hit area that keeps
+ * the visual spacing.
+ */
+export const SocialLinks: React.FC<SocialLinksProps> = ({
   direction = "column",
+  className,
   include = {},
   color,
   hideTwitch = false,
   magnetize = false,
   onHoverChange,
+  platforms,
+  size = 20,
+  reveal,
 }) => {
-  const handleHover = (isHovered: boolean, platform: string) => {
+  const list = platforms ?? legacyPlatforms(include, hideTwitch);
+
+  const handleHover = (isHovered: boolean, platform: SocialPlatform) => {
     // Don't trigger the extra "v" animation for Reddit
-    if (platform === "reddit") {
-      return;
-    }
+    if (platform === "reddit") return;
     onHoverChange?.(isHovered);
   };
 
-  // Icons stay put on hover — the page glow shrinks and snaps onto them instead
-  const wrap = (node: React.ReactElement, key: string) =>
-    magnetize ? (
-      <Magnetize key={key} move={false} fill glow="snap">
-        {node}
-      </Magnetize>
-    ) : (
-      node
+  const items = list.map((platform) => {
+    const { label, href, icon } = PLATFORMS[platform];
+    const isMail = href.startsWith("mailto:");
+    const link = (
+      <IconLink
+        aria-label={label}
+        href={href}
+        target={isMail ? undefined : "_blank"}
+        rel={isMail ? undefined : "me noreferrer"}
+        $color={color}
+        onMouseEnter={() => handleHover(true, platform)}
+        onMouseLeave={() => handleHover(false, platform)}
+      >
+        <FontAwesomeIcon icon={icon} aria-hidden="true" />
+      </IconLink>
     );
+    return (
+      <li key={platform}>
+        {magnetize ? (
+          <Magnetize move={false} fill glow="snap">
+            {link}
+          </Magnetize>
+        ) : (
+          link
+        )}
+      </li>
+    );
+  });
+
+  const style = { "--social-size": `${size}px` } as CSSProperties;
+
+  if (reveal) {
+    return (
+      <RevealList
+        forwardedAs="ul"
+        className={className}
+        style={style}
+        $direction={direction}
+        size="sm"
+        immediate={reveal.immediate}
+        baseDelay={reveal.baseDelay}
+        stagger={reveal.stagger ?? 50}
+      >
+        {items}
+      </RevealList>
+    );
+  }
 
   return (
-    <SocialLinksContainer direction={direction}>
-      {!hideTwitch &&
-        wrap(
-          <IconContainer
-            aria-label="Twitch"
-            target="_blank"
-            href={Socials.Twitch}
-            onMouseEnter={() => handleHover(true, "twitch")}
-            onMouseLeave={() => handleHover(false, "twitch")}
-          >
-            <Icon color={color} icon={faTwitch} />
-          </IconContainer>,
-          "twitch",
-        )}
-      {wrap(
-        <IconContainer
-          aria-label="YouTube"
-          target="_blank"
-          href={Socials.YouTube}
-          onMouseEnter={() => handleHover(true, "youtube")}
-          onMouseLeave={() => handleHover(false, "youtube")}
-        >
-          <Icon color={color} icon={faYoutube} />
-        </IconContainer>,
-        "youtube",
-      )}
-      {include.tiktok &&
-        wrap(
-          <IconContainer
-            aria-label="TikTok"
-            target="_blank"
-            href={Socials.TikTok}
-            onMouseEnter={() => handleHover(true, "tiktok")}
-            onMouseLeave={() => handleHover(false, "tiktok")}
-          >
-            <Icon color={color} icon={faTiktok} />
-          </IconContainer>,
-          "tiktok",
-        )}
-      {wrap(
-        <IconContainer
-          aria-label="Reddit"
-          target="_blank"
-          href={Socials.Reddit}
-          onMouseEnter={() => handleHover(true, "reddit")}
-          onMouseLeave={() => handleHover(false, "reddit")}
-        >
-          <Icon color={color} icon={faReddit} />
-        </IconContainer>,
-        "reddit",
-      )}
-      {wrap(
-        <IconContainer
-          aria-label="GitHub"
-          target="_blank"
-          href={Socials.GitHub}
-          onMouseEnter={() => handleHover(true, "github")}
-          onMouseLeave={() => handleHover(false, "github")}
-        >
-          <Icon color={color} icon={faGithub} />
-        </IconContainer>,
-        "github",
-      )}
-      {include.email &&
-        wrap(
-          <IconContainer
-            aria-label="E-mail"
-            href={`mailto:${Socials.Email}`}
-            onMouseEnter={() => handleHover(true, "email")}
-            onMouseLeave={() => handleHover(false, "email")}
-          >
-            <Icon color={color} icon={faEnvelope} />
-          </IconContainer>,
-          "email",
-        )}
-      {include.linkedIn &&
-        wrap(
-          <IconContainer
-            aria-label="LinkedIn"
-            href={Socials.LinkedIn}
-            onMouseEnter={() => handleHover(true, "linkedin")}
-            onMouseLeave={() => handleHover(false, "linkedin")}
-          >
-            <Icon color={color} icon={faLinkedin} />
-          </IconContainer>,
-          "linkedin",
-        )}
-      {include.mastodon &&
-        wrap(
-          <IconContainer
-            aria-label="Mastodon"
-            href={Socials.Mastodon}
-            onMouseEnter={() => handleHover(true, "mastodon")}
-            onMouseLeave={() => handleHover(false, "mastodon")}
-          >
-            <Icon color={color} icon={faMastodon} />
-          </IconContainer>,
-          "mastodon",
-        )}
-    </SocialLinksContainer>
+    <PlainList className={className} style={style} $direction={direction}>
+      {items}
+    </PlainList>
   );
 };
+
+type ListStyling = { $direction: ContainerProps["direction"] };
+
+const listStyles = css<ListStyling>`
+  display: flex;
+  flex-direction: ${(p) => p.$direction ?? "column"};
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+  }
+`;
+
+const PlainList = styled.ul<ListStyling>`
+  ${listStyles}
+`;
+
+const RevealList = styled(FadeUpGroup)<ListStyling>`
+  ${listStyles}
+`;
+
+const IconLink = styled.a<{ $color?: string }>`
+  /* an 8px pad on every side, pulled back so the icons sit 14px apart */
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px;
+  margin: -8px;
+  border-radius: var(--r-pill);
+  color: ${(p) => p.$color ?? "var(--ink-muted)"};
+  transition: color var(--dur-micro) var(--ease-silk);
+
+  svg {
+    display: block;
+    width: var(--social-size, 20px);
+    height: var(--social-size, 20px);
+  }
+
+  @media (hover: hover) {
+    &:hover {
+      color: var(--rose);
+    }
+  }
+
+  &:focus-visible {
+    color: var(--rose);
+  }
+`;

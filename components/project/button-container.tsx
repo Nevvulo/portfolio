@@ -34,9 +34,9 @@ const Buttons: React.FC<ButtonsProps> = ({ website, github }) => (
 export const StyledButtons = styled(Buttons)`
   position: sticky;
   bottom: 0;
-  background: rgba(10, 15, 10, 0.75);
+  background: color-mix(in srgb, var(--bg-raised) 85%, transparent);
   padding: 0.3em;
-  border-radius: 8px;
+  border-radius: var(--r-pill);
   margin-bottom: 12px;
 `;
 

@@ -1,3 +1,4 @@
+import { scrollBehavior } from "@/lib/motion";
 import { useQuery as useRQ } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight, Play, Video } from "lucide-react";
 import Image from "next/image";
@@ -42,7 +43,7 @@ export function VideosWidget({ posts: externalPosts }: VideosWidgetProps = {}) {
     const scrollAmount = 280;
     carouselRef.current.scrollBy({
       left: direction === "left" ? -scrollAmount : scrollAmount,
-      behavior: "smooth",
+      behavior: scrollBehavior(),
     });
   };
 
@@ -172,7 +173,7 @@ const ThumbnailContainer = styled.div<{ $isShort?: boolean }>`
   position: relative;
   width: 100%;
   aspect-ratio: ${(props) => (props.$isShort ? "9 / 16" : "16 / 14")};
-  border-radius: 10px;
+  border-radius: var(--r-sm);
   overflow: hidden;
   background: rgba(255, 255, 255, 0.03);
   border: 1px solid rgba(255, 255, 255, 0.06);
@@ -183,7 +184,7 @@ const EmbedContainer = styled.div<{ $isShort?: boolean }>`
   position: relative;
   width: 100%;
   aspect-ratio: ${(props) => (props.$isShort ? "9 / 16" : "16 / 14")};
-  border-radius: 10px;
+  border-radius: var(--r-sm);
   overflow: hidden;
   background: #000;
 `;

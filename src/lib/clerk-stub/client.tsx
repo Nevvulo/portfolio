@@ -35,22 +35,46 @@ export const RedirectToSignIn = RenderNothing;
 export const RedirectToSignUp = RenderNothing;
 
 // Full-page sign-in / sign-up widgets — show a notice instead of the form.
+// Inline styles on tokens (no styled-components here), so it matches the site
+// in both themes.
 const DisabledNotice = ({ label }: { label: string }) => (
   <div
     style={{
-      maxWidth: 420,
+      maxWidth: 440,
       margin: "0 auto",
-      padding: "2rem",
+      padding: "36px 32px",
       textAlign: "center",
-      color: "#fff",
-      border: "1px solid rgba(79, 77, 193, 0.3)",
-      borderRadius: 8,
-      background: "rgba(30, 30, 40, 0.9)",
+      color: "var(--ink)",
+      border: "1px solid var(--surface-border)",
+      borderRadius: "var(--r-xl)",
+      background: "var(--surface)",
+      boxShadow: "var(--surface-shadow)",
     }}
   >
-    <h2 style={{ margin: "0 0 0.5rem" }}>{label} is temporarily unavailable</h2>
-    <p style={{ margin: 0, color: "#bdbdbd" }}>
-      Accounts are disabled right now — please check back later.
+    <h2
+      style={{
+        margin: "0 0 10px",
+        fontFamily: "var(--font-serif-display)",
+        fontStyle: "italic",
+        fontWeight: 380,
+        fontSize: 30,
+        letterSpacing: "-0.02em",
+        lineHeight: 1.1,
+        textTransform: "lowercase",
+      }}
+    >
+      {label} is paused
+    </h2>
+    <p
+      style={{
+        margin: 0,
+        fontFamily: "var(--font-sans)",
+        fontSize: 15,
+        lineHeight: 1.55,
+        color: "var(--ink-muted)",
+      }}
+    >
+      Accounts are switched off for now. Everything else on the site works without one.
     </p>
   </div>
 );

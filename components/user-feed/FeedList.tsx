@@ -354,7 +354,7 @@ const BackButton = styled.button`
   padding: 8px 14px;
   border: none;
   background: rgba(255, 255, 255, 0.08);
-  border-radius: 8px;
+  border-radius: var(--r-xs);
   font-size: 13px;
   font-weight: 500;
   color: rgba(255, 255, 255, 0.8);
@@ -371,7 +371,7 @@ const BackToRootButton = styled.button`
   padding: 8px 14px;
   border: 1px solid rgba(255, 255, 255, 0.15);
   background: transparent;
-  border-radius: 8px;
+  border-radius: var(--r-xs);
   font-size: 12px;
   color: rgba(255, 255, 255, 0.5);
   cursor: pointer;

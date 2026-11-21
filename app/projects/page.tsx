@@ -1,16 +1,13 @@
+import { pageMeta } from "@/lib/seo";
 import type { Metadata } from "next";
 import { getAllPublicSoftware } from "@/src/db/queries/software";
 import ProjectsPage from "./ProjectsPage";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMeta({
   title: "Projects",
-  description: "Games, tools, apps, and libraries built by Blake (Nevulo).",
-  openGraph: {
-    title: "Projects | Nevulo",
-    description: "Games, tools, apps, and libraries built by Blake.",
-    url: "https://nev.so/projects",
-  },
-};
+  description: "Games, bots, apps and open-source tools built by Blake (Nevulo).",
+  path: "/projects",
+});
 
 export const revalidate = 120;
 

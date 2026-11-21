@@ -3,7 +3,6 @@ import { ChevronDown, Highlighter, MessageSquare, Smile } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import styled from "styled-components";
-import { LOUNGE_COLORS } from "@/constants/theme";
 import type { TextAnchor } from "./textAnchor";
 
 // Reaction emojis for inline reactions
@@ -246,25 +245,23 @@ const ToolbarContainer = styled(m.div)`
   align-items: center;
   gap: 2px;
   padding: 6px 8px;
-  border-radius: 10px;
+  border-radius: var(--r-sm);
 
   /* Glass effect */
-  background: rgba(16, 13, 27, 0.92);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid ${LOUNGE_COLORS.glassBorder};
-  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(255, 255, 255, 0.05);
+  background: color-mix(in srgb, var(--bg-raised) 94%, transparent);
+  border: 1px solid var(--hairline);
+  box-shadow: var(--surface-shadow);
 
   /* Subtle inner glow */
   &::before {
     content: "";
     position: absolute;
     inset: 0;
-    border-radius: 10px;
+    border-radius: var(--r-sm);
     padding: 1px;
     background: linear-gradient(
       135deg,
-      rgba(255, 255, 255, 0.1) 0%,
+      color-mix(in srgb, var(--ink) 10%, transparent) 0%,
       transparent 50%
     );
     -webkit-mask: linear-gradient(#fff 0 0) content-box,
@@ -283,21 +280,27 @@ const ToolbarButton = styled(m.button)<{
   align-items: center;
   gap: 6px;
   padding: 8px 12px;
-  border-radius: 6px;
+  border-radius: var(--r-xs);
   border: none;
-  background: ${(props) => (props.$isActive ? "rgba(144, 116, 242, 0.2)" : "transparent")};
+  background: ${(props) =>
+    props.$isActive ? "color-mix(in srgb, var(--rose-fill) 20%, transparent)" : "transparent"};
   color: ${(props) =>
-    props.$isActive || props.$isHighlighting ? LOUNGE_COLORS.tier1 : "rgba(255, 255, 255, 0.85)"};
-  font-family: var(--font-display);
-  font-size: 0.6rem;
-  letter-spacing: 0.02em;
+    props.$isActive || props.$isHighlighting ? "var(--rose)" : "var(--ink)"};
+  font-family: var(--font-sans);
+  font-size: 13.5px;
+  font-weight: 500;
+  text-transform: lowercase;
   cursor: ${(props) => (props.$isHighlighting ? "wait" : "pointer")};
-  transition: all 0.15s ease;
+  transition:
+    color var(--dur-micro) var(--ease-silk),
+    background-color var(--dur-micro) var(--ease-silk),
+    border-color var(--dur-micro) var(--ease-silk),
+    transform var(--dur-hover) var(--ease-silk);
   white-space: nowrap;
 
   &:hover:not(:disabled) {
-    background: rgba(144, 116, 242, 0.2);
-    color: ${LOUNGE_COLORS.tier1};
+    background: color-mix(in srgb, var(--rose-fill) 20%, transparent);
+    color: var(--rose);
   }
 
   &:disabled {
@@ -313,7 +316,7 @@ const ToolbarButton = styled(m.button)<{
 const Divider = styled.div`
   width: 1px;
   height: 20px;
-  background: rgba(255, 255, 255, 0.1);
+  background: color-mix(in srgb, var(--ink) 10%, transparent);
   margin: 0 2px;
 `;
 
@@ -336,11 +339,10 @@ const ReactionDropdown = styled(m.div)`
   display: flex;
   gap: 4px;
   padding: 8px 10px;
-  border-radius: 10px;
-  background: rgba(16, 13, 27, 0.95);
-  backdrop-filter: blur(12px);
-  border: 1px solid ${LOUNGE_COLORS.glassBorder};
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+  border-radius: var(--r-sm);
+  background: color-mix(in srgb, var(--bg-raised) 95%, transparent);
+  border: 1px solid var(--hairline);
+  box-shadow: var(--surface-shadow);
 `;
 
 const ReactionButton = styled(m.button)`
@@ -349,7 +351,7 @@ const ReactionButton = styled(m.button)`
   justify-content: center;
   width: 32px;
   height: 32px;
-  border-radius: 6px;
+  border-radius: var(--r-xs);
   border: none;
   background: transparent;
   font-size: 18px;
@@ -357,16 +359,15 @@ const ReactionButton = styled(m.button)`
   transition: background 0.15s ease;
 
   &:hover {
-    background: rgba(255, 255, 255, 0.1);
+    background: color-mix(in srgb, var(--ink) 10%, transparent);
   }
 `;
 
 const SignInHint = styled.span`
   padding: 8px 16px;
-  color: rgba(255, 255, 255, 0.6);
-  font-family: var(--font-display);
-  font-size: 0.55rem;
-  letter-spacing: 0.02em;
+  color: var(--ink-faint);
+  font-family: var(--font-sans);
+  font-size: 13.5px;
 `;
 
 export default SelectionToolbar;

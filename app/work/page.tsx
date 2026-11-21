@@ -1,25 +1,33 @@
-import type { Metadata } from "next";
+import { pageMeta } from "@/lib/seo";
+import type { Metadata, Viewport } from "next";
 import { Suspense } from "react";
 import { getProjectsByTimeline, getTimelineYears, getTechnologiesByKeys, getRolesByKeys } from "@/src/db/queries/projects";
-import type { Project } from "@/src/db/types";
+import { getAllPublicSoftware } from "@/src/db/queries/software";
+import type { Project, Software } from "@/src/db/types";
 import WorkPage from "./WorkPage";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMeta({
   title: "Work",
-  description: "Blake's work history — a timeline of roles and projects across fintech, digital banking, and edtech.",
-  openGraph: {
-    title: "Work | Nevulo",
-    description: "Blake's work history — a timeline of roles and projects.",
-    url: "https://nev.so/work",
-  },
+  description:
+    "Blake's work history: a timeline of roles and projects across fintech, digital banking and edtech.",
+  path: "/work",
+});
+
+/**
+ * /work stays dark in both colour modes (spec §10.3), so the browser chrome
+ * stays plum too instead of the root layout's cream light-mode colour.
+ */
+export const viewport: Viewport = {
+  themeColor: "#140b17",
 };
 
 export const revalidate = 120;
 
 export default async function Page() {
-  const [projects, timelineYears] = await Promise.all([
+  const [projects, timelineYears, software] = await Promise.all([
     getProjectsByTimeline().catch((): Project[] => []),
     getTimelineYears().catch((): number[] => []),
+    getAllPublicSoftware().catch((): Software[] => []),
   ]);
 
   // Pre-fetch all technologies and roles used by projects
@@ -38,6 +46,7 @@ export default async function Page() {
         timelineYears={timelineYears}
         technologies={technologies}
         roles={roles}
+        software={software}
       />
     </Suspense>
   );

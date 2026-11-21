@@ -80,12 +80,12 @@ const Pre = styled.pre`
   margin: 1.5em 0;
   overflow: auto;
   padding: 1.25em;
-  border-radius: 12px;
+  border-radius: var(--r-sm);
   box-shadow:
     0 4px 6px -1px rgba(0, 0, 0, 0.3),
     0 2px 4px -2px rgba(0, 0, 0, 0.2),
     inset 0 1px 0 rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(144, 116, 242, 0.15);
+  border: 1px solid color-mix(in srgb, var(--rose) 30%, transparent);
   background: linear-gradient(135deg, #1a1525 0%, #1e1730 100%) !important;
 
   /* Custom scrollbar - webkit browsers */
@@ -95,17 +95,25 @@ const Pre = styled.pre`
   }
 
   &::-webkit-scrollbar-track {
-    background: rgba(0, 0, 0, 0.2);
-    border-radius: 4px;
+    background: color-mix(in srgb, var(--ink) 4%, transparent);
+    border-radius: var(--r-xs);
   }
 
   &::-webkit-scrollbar-thumb {
-    background: linear-gradient(135deg, rgba(144, 116, 242, 0.4), rgba(144, 116, 242, 0.25));
-    border-radius: 4px;
-    border: 1px solid rgba(144, 116, 242, 0.2);
+    background: linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--rose-fill) 40%, transparent),
+      color-mix(in srgb, var(--rose-fill) 25%, transparent)
+    );
+    border-radius: var(--r-xs);
+    border: 1px solid color-mix(in srgb, var(--rose) 35%, transparent);
 
     &:hover {
-      background: linear-gradient(135deg, rgba(144, 116, 242, 0.6), rgba(144, 116, 242, 0.4));
+      background: linear-gradient(
+        135deg,
+        color-mix(in srgb, var(--rose-fill) 60%, transparent),
+        color-mix(in srgb, var(--rose-fill) 40%, transparent)
+      );
     }
   }
 
@@ -115,7 +123,7 @@ const Pre = styled.pre`
 
   /* Firefox scrollbar */
   scrollbar-width: thin;
-  scrollbar-color: rgba(144, 116, 242, 0.4) rgba(0, 0, 0, 0.2);
+  scrollbar-color: var(--scrollbar) rgba(0, 0, 0, 0.2);
 
   @media (max-width: 450px) {
     margin: 1em -1.5em;
@@ -182,12 +190,12 @@ function WithLineNumbers({ children }: { children?: any }) {
 }
 
 export const Inline = styled.span`
-  background: rgba(144, 116, 242, 0.15);
+  background: color-mix(in srgb, var(--rose-fill) 15%, transparent);
   padding: 0.15em 0.4em;
-  border-radius: 4px;
+  border-radius: var(--r-xs);
   font-weight: 500;
   color: #e0def4;
-  border: 1px solid rgba(144, 116, 242, 0.1);
+  border: 1px solid color-mix(in srgb, var(--rose) 25%, transparent);
 `;
 
 export default WithLineNumbers;

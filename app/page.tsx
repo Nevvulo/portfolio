@@ -1,23 +1,24 @@
+import { pageMeta } from "@/lib/seo";
 import { asc, eq } from "drizzle-orm";
 import type { Metadata } from "next";
 import { db } from "@/src/db";
 import { featuredContent } from "@/src/db/schema";
 import { getPostsForBento } from "@/src/db/queries/blog";
 import { getActiveProjects } from "@/src/db/queries/projects";
-import { getFeaturedGames, getFeaturedSoftware } from "@/src/db/queries/software";
+import { getAllPublicSoftware, getFeaturedGames } from "@/src/db/queries/software";
 import { fetchDiscordWidget } from "@/utils/discord-widget";
 import HomePage from "./HomePage";
 
 export const revalidate = 60; // ISR: revalidate every 60 seconds
 
 export const metadata: Metadata = {
-  title: "Nevulo",
-  description:
-    "Nevulo is Blake — a Melbourne-based software engineer, producer and artist building exceptional digital experiences. Software, games, articles, music and a community to match.",
-  openGraph: {
-    title: "Nevulo",
-    url: "https://nev.so",
-  },
+  ...pageMeta({
+    description:
+      "Nevulo is Blake: a Melbourne software engineer and drum & bass producer making software, games, articles and music, with a community to match.",
+    path: "/",
+  }),
+  // not the template ("X | Nevulo"): the homepage is just the name
+  title: { absolute: "Nevulo" },
 };
 
 /**
@@ -34,7 +35,7 @@ const JSON_LD = {
       name: "Nevulo",
       alternateName: "nev.so",
       description:
-        "Nevulo is Blake — a Melbourne-based software engineer, producer and artist building exceptional digital experiences.",
+        "Nevulo is Blake: a Melbourne software engineer and drum & bass producer making software, games, articles and music, with a community to match.",
       publisher: { "@id": "https://nev.so/#person" },
     },
     {
@@ -66,14 +67,13 @@ export default async function Page() {
     discordWidget,
     staticLearnPosts,
     staticProjects,
-    staticFeaturedSoftware,
     staticFeaturedGames,
     staticFeaturedContent,
+    staticAllSoftware,
   ] = await Promise.all([
     fetchDiscordWidget().catch(() => null),
     getPostsForBento().catch(() => null),
     getActiveProjects().catch(() => null),
-    getFeaturedSoftware().catch(() => null),
     getFeaturedGames().catch(() => null),
     db.query.featuredContent
       .findMany({
@@ -81,6 +81,7 @@ export default async function Page() {
         orderBy: [asc(featuredContent.displayOrder)],
       })
       .catch(() => null),
+    getAllPublicSoftware().catch(() => null),
   ]);
 
   return (
@@ -94,9 +95,9 @@ export default async function Page() {
       discordWidget={discordWidget}
       staticLearnPosts={staticLearnPosts}
       staticProjects={staticProjects}
-      staticFeaturedSoftware={staticFeaturedSoftware}
       staticFeaturedGames={staticFeaturedGames}
       staticFeaturedContent={staticFeaturedContent}
+      staticAllSoftware={staticAllSoftware}
     />
     </>
   );

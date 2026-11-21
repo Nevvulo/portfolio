@@ -1,3 +1,4 @@
+import { MotionGate } from "@/components/motion/MotionGate";
 import { config } from "@fortawesome/fontawesome-svg-core";
 import "@fortawesome/fontawesome-svg-core/styles.css";
 config.autoAddCss = false; // Prevent FA from adding CSS (we import it above)
@@ -7,13 +8,15 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { LazyMotion } from "framer-motion";
 import type { AppProps } from "next/app";
 import Head from "next/head";
-import Router from "next/router";
+import Router, { useRouter } from "next/router";
 import NProgress from "nprogress";
 import React, { useEffect, useState } from "react";
 import { createGlobalStyle, ThemeProvider } from "styled-components";
 import { ErrorBoundary } from "../components/ErrorBoundary";
+import { SiteBackdrop } from "../components/backgrounds/SiteBackdrop";
 import { AuthenticatedUserProvider } from "../components/providers/AuthenticatedUserProvider";
 import { DarkTheme, LightTheme } from "../constants/theme";
+import { useDocumentTheme } from "../hooks/useDocumentTheme";
 import { useTheme } from "../hooks/useTheme";
 import "../styles/globals.css"; // Tailwind CSS
 import "./nprogress.css"; //styles for nprogress
@@ -21,97 +24,99 @@ import "./nprogress.css"; //styles for nprogress
 // Clerk appearance to match site theme
 const clerkAppearance = {
   variables: {
-    colorPrimary: "#4f4dc1",
-    colorBackground: "#100d1b",
-    colorText: "#fff",
-    colorTextSecondary: "#fff",
-    colorTextOnPrimaryBackground: "#fff",
-    colorInputBackground: "rgba(50, 50, 50, 0.5)",
-    colorInputText: "#fff",
-    colorNeutral: "#fff",
-    borderRadius: "8px",
+    colorPrimary: "#f5a3c7",
+    colorBackground: "#1d1121",
+    colorText: "#fbf3f6",
+    colorTextSecondary: "rgba(251, 243, 246, 0.76)",
+    colorTextOnPrimaryBackground: "#2a0f24",
+    colorInputBackground: "rgba(251, 243, 246, 0.06)",
+    colorInputText: "#fbf3f6",
+    colorNeutral: "#fbf3f6",
+    borderRadius: "14px",
   },
   elements: {
     card: {
-      backgroundColor: "rgba(30, 30, 40, 0.9)",
-      border: "1px solid rgba(79, 77, 193, 0.3)",
-      backdropFilter: "blur(10px)",
+      backgroundColor: "rgba(29, 17, 33, 0.96)",
+      border: "1px solid rgba(251, 243, 246, 0.10)",
     },
     formButtonPrimary: {
-      background: "linear-gradient(135deg, #4f4dc1, #6b69d6)",
+      background: "linear-gradient(135deg, #ffd9ea 0%, #fcc8e0 45%, #e2d3ff 100%)",
+      color: "#2a0f24",
       "&:hover": {
-        background: "linear-gradient(135deg, #5d5bcf, #7977e4)",
+        background: "linear-gradient(135deg, #ffd9ea 0%, #fcc8e0 45%, #e2d3ff 100%)",
+        color: "#2a0f24",
       },
     },
     socialButtonsBlockButton: {
-      border: "1px solid rgba(79, 77, 193, 0.3)",
-      color: "#fff",
+      border: "1px solid rgba(245, 163, 199, 0.18)",
+      color: "#fbf3f6",
     },
     socialButtonsBlockButtonText: {
-      color: "#fff",
+      color: "#fbf3f6",
     },
     userButtonPopoverActionButton: {
-      color: "#fff",
+      color: "#fbf3f6",
       "&:hover": {
-        color: "#fff",
-        backgroundColor: "rgba(79, 77, 193, 0.3)",
+        color: "#fbf3f6",
+        backgroundColor: "rgba(245, 163, 199, 0.18)",
       },
     },
     userButtonPopoverActionButtonText: {
-      color: "#fff",
+      color: "#fbf3f6",
     },
     userButtonPopoverActionButtonIcon: {
-      color: "#fff",
+      color: "#fbf3f6",
     },
     "userButtonPopoverActionButton:hover": {
-      color: "#fff",
+      color: "#fbf3f6",
     },
     userButtonPopoverCustomItemButton: {
-      color: "#fff",
+      color: "#fbf3f6",
       "&:hover": {
-        color: "#fff",
-        backgroundColor: "rgba(79, 77, 193, 0.3)",
+        color: "#fbf3f6",
+        backgroundColor: "rgba(245, 163, 199, 0.18)",
       },
     },
     userButtonPopoverCustomItemButtonText: {
-      color: "#fff",
+      color: "#fbf3f6",
     },
     userButtonPopoverCustomItemButtonIcon: {
-      color: "#fff",
+      color: "#fbf3f6",
     },
     userButtonPopoverFooter: {
-      color: "#bdbdbd",
+      color: "rgba(251, 243, 246, 0.76)",
     },
     navbarButton: {
-      color: "#fff",
+      color: "#fbf3f6",
     },
     navbarButtonIcon: {
-      color: "#fff",
+      color: "#fbf3f6",
     },
     tabsListTabButton: {
-      color: "#bdbdbd",
+      color: "rgba(251, 243, 246, 0.76)",
       "&[data-active='true']": {
-        color: "#fff",
+        color: "#fbf3f6",
       },
     },
     billingTabsListTab: {
-      color: "#bdbdbd",
+      color: "rgba(251, 243, 246, 0.76)",
     },
     billingTabsListTabActive: {
-      color: "#fff",
+      color: "#fbf3f6",
     },
     billingTabsListTab__selected: {
-      color: "#fff",
+      color: "#fbf3f6",
     },
     profileSectionContent: {
-      color: "#fff",
+      color: "#fbf3f6",
     },
   },
 };
 
 export default function MyApp({ Component, router, pageProps }: AppProps) {
-  const [userTheme] = useTheme();
+  const [userTheme, , themeMounted] = useTheme();
   const theme = userTheme === "light" ? LightTheme : DarkTheme;
+  useDocumentTheme(userTheme, themeMounted);
   const [queryClient] = useState(
     () =>
       new QueryClient({
@@ -146,11 +151,15 @@ export default function MyApp({ Component, router, pageProps }: AppProps) {
               <AuthenticatedUserProvider>
                   <ThemeProvider theme={theme}>
                     <LazyMotion key="app" strict features={loadMotionFeatures}>
+                      <MotionGate>
                       <GlobalStyle />
                       <MainHead />
+                      {/* fixed lava veil behind everything — outside #scroll-container */}
+                      <SiteBackdrop />
                       <div id="scroll-container">
                         <Component {...pageProps} />
                       </div>
+                      </MotionGate>
                     </LazyMotion>
                   </ThemeProvider>
               </AuthenticatedUserProvider>
@@ -162,13 +171,17 @@ export default function MyApp({ Component, router, pageProps }: AppProps) {
 }
 
 function MainHead() {
+  // Each route is its own canonical URL (no query string or hash). Keyed, so
+  // a page that sets its own replaces this one instead of adding a second.
+  const { asPath } = useRouter();
+  const path = asPath.split(/[?#]/)[0]?.replace(/\/$/, "") ?? "";
   return (
     <Head key="main">
       <title>Nevulo</title>
       <meta name="viewport" content="width=device-width, initial-scale=1" />
       <meta name="author" content="Blake" />
-      <meta name="robots" content="index, follow" />
-      <link rel="canonical" href="https://nev.so" />
+      <meta name="robots" content="index, follow" key="robots" />
+      <link rel="canonical" href={`https://nev.so${path}`} key="canonical" />
     </Head>
   );
 }
@@ -200,8 +213,8 @@ const GlobalStyle = createGlobalStyle`
   }
 
   body {
-    background: ${(props) => props.theme.background};
-    color: ${(props) => props.theme.foreground};
+    background: var(--bg);
+    color: var(--ink);
   }
 `;
 

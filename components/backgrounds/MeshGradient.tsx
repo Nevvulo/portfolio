@@ -74,7 +74,7 @@ const BaseGradient = styled.div`
   position: absolute;
   inset: 0;
   background: ${(p) =>
-    p.theme.background === "#100d1b"
+    p.theme.mode === "dark"
       ? "linear-gradient(to bottom right, #100d1b, #1a1625, #100d1b)"
       : "linear-gradient(to bottom right, #f8f7fc, #ede9fe, #f8f7fc)"};
 `;

@@ -1,3 +1,5 @@
+@import "./tokens.css";
+@import "./motion.css";
 @import "tailwindcss";
 
 /* ===========================================
@@ -49,34 +51,7 @@ h6 {
    FONT CONFIGURATION
    =========================================== */
 
-/* Define consistent font stacks as CSS custom properties */
-:root {
-  /* Primary monospace - Fira Code from Google Fonts */
-  --font-mono:
-    "Fira Code", "Cascadia Code", "JetBrains Mono", "SF Mono", "Monaco", "Inconsolata",
-    "Roboto Mono", "Source Code Pro", "Consolas", "DejaVu Sans Mono", "Courier New", monospace;
-
-  /* Display font - Sixtyfour for headings */
-  --font-display: "Sixtyfour", var(--font-mono);
-
-  /* Serif stacks for opinion articles */
-  --font-serif: "Playfair Display", Georgia, "Times New Roman", serif;
-  --font-serif-body: "Times New Roman", Times, Georgia, serif;
-
-  /* Serif accent - Fraunces (variable: ital, opsz 9-144, wght 300-700) */
-  --font-serif-display: "Fraunces", "Playfair Display", Georgia, serif;
-
-  /* Sans-serif stack - Inter from Google Fonts */
-  --font-sans:
-    "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "Roboto", "Oxygen", "Ubuntu",
-    "Cantarell", "Helvetica Neue", sans-serif;
-
-  /* Weights - normalized for cross-platform consistency */
-  --font-weight-normal: 400;
-  --font-weight-medium: 500;
-  --font-weight-semibold: 600;
-  --font-weight-bold: 700;
-}
+/* Font stacks, weights and Fraunces/Shantell axis presets live in tokens.css */
 
 /* Apply fonts to html and body */
 html,
@@ -84,8 +59,10 @@ body {
   font-family: var(--font-sans);
 }
 
-/* Font rendering optimizations */
+/* Page base + font rendering */
 body {
+  background: var(--bg);
+  color: var(--ink);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
@@ -102,14 +79,16 @@ pre {
   font-family: var(--font-mono);
 }
 
-/* Selection + focus, tuned to the brand */
+/* Selection + focus, tuned to the brand. The outline follows border-radius
+   and survives forced-colors mode (no box-shadow rings). */
 ::selection {
-  background: rgba(144, 116, 242, 0.35);
+  background: var(--selection);
+  color: var(--ink);
 }
 
 :focus-visible {
-  outline: 2px solid rgba(144, 116, 242, 0.7);
-  outline-offset: 2px;
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
 }
 
 /* Ensure minimum full height - allows document to grow */
@@ -129,7 +108,7 @@ html {
   overflow-x: hidden;
   overflow-y: auto;
   scrollbar-width: thin;
-  scrollbar-color: rgba(255, 255, 255, 0.15) transparent;
+  scrollbar-color: var(--scrollbar) transparent;
 }
 
 /* Default: scroll-container is just a wrapper */
@@ -150,11 +129,24 @@ html::-webkit-scrollbar-track {
 }
 
 html::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.15);
+  background: var(--scrollbar);
   border-radius: 4px;
 }
 
 html::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.25);
+  background: var(--scrollbar-hover);
 }
 
+/* Visually hidden but still announced / focusable (e.g. radio inputs inside chips) */
+.visually-hidden {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}

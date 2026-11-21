@@ -36,7 +36,7 @@ export function YearWheel({ years, currentYearIndex, scrollProgress }: YearWheel
       <mesh rotation={[0, Math.PI / 2, 0]}>
         <torusGeometry args={[wheelRadius, 0.15, 16, 64]} />
         <meshStandardMaterial
-          color="#1a1a2e"
+          color="#3a1f40"
           metalness={0.8}
           roughness={0.2}
           transparent
@@ -47,7 +47,7 @@ export function YearWheel({ years, currentYearIndex, scrollProgress }: YearWheel
       {/* Inner ring */}
       <mesh rotation={[0, Math.PI / 2, 0]}>
         <torusGeometry args={[wheelRadius - 0.5, 0.08, 16, 64]} />
-        <meshStandardMaterial color="#16213e" metalness={0.9} roughness={0.1} />
+        <meshStandardMaterial color="#2a1233" metalness={0.9} roughness={0.1} />
       </mesh>
 
       {/* Year segments on the wheel */}
@@ -65,7 +65,7 @@ export function YearWheel({ years, currentYearIndex, scrollProgress }: YearWheel
               position={[0.3, 0, 0]}
               rotation={[0, Math.PI / 2, 0]}
               fontSize={isActive ? 0.5 : 0.35}
-              color={isActive ? "#ffffff" : "#666688"}
+              color={isActive ? "#fbf3f6" : "#9a7f98"}
               anchorX="left"
               anchorY="middle"
             >
@@ -76,8 +76,8 @@ export function YearWheel({ years, currentYearIndex, scrollProgress }: YearWheel
             <mesh position={[-0.1, 0, 0]} rotation={[0, 0, Math.PI / 2]}>
               <boxGeometry args={[0.02, 0.3, 0.02]} />
               <meshStandardMaterial
-                color={isActive ? "#7c3aed" : "#333355"}
-                emissive={isActive ? "#7c3aed" : "#000000"}
+                color={isActive ? "#f5a3c7" : "#4a3048"}
+                emissive={isActive ? "#f5a3c7" : "#000000"}
                 emissiveIntensity={isActive ? 0.5 : 0}
               />
             </mesh>
@@ -88,15 +88,15 @@ export function YearWheel({ years, currentYearIndex, scrollProgress }: YearWheel
       {/* Center hub */}
       <mesh rotation={[0, Math.PI / 2, 0]}>
         <cylinderGeometry args={[0.4, 0.4, 0.3, 32]} />
-        <meshStandardMaterial color="#0f0f23" metalness={0.9} roughness={0.1} />
+        <meshStandardMaterial color="#1d1121" metalness={0.9} roughness={0.1} />
       </mesh>
 
       {/* Glowing center accent */}
       <mesh rotation={[0, Math.PI / 2, 0]}>
         <cylinderGeometry args={[0.25, 0.25, 0.35, 32]} />
         <meshStandardMaterial
-          color="#7c3aed"
-          emissive="#7c3aed"
+          color="#c9b1ff"
+          emissive="#c9b1ff"
           emissiveIntensity={0.3}
           metalness={0.5}
           roughness={0.3}
@@ -132,7 +132,7 @@ export function TickerDigit({ value, position }: TickerDigitProps) {
     <group position={position}>
       {/* Digit window frame */}
       <RoundedBox args={[0.5, 0.7, 0.1]} radius={0.05} position={[0, 0, 0.1]}>
-        <meshStandardMaterial color="#0a0a1a" transparent opacity={0.95} />
+        <meshStandardMaterial color="#140b17" transparent opacity={0.95} />
       </RoundedBox>
 
       {/* Rolling digits */}
@@ -142,7 +142,7 @@ export function TickerDigit({ value, position }: TickerDigitProps) {
             key={digit}
             position={[0, i * digitHeight, 0]}
             fontSize={0.5}
-            color="#ffffff"
+            color="#fbf3f6"
             anchorX="center"
             anchorY="middle"
           >
@@ -167,13 +167,13 @@ export function YearTicker({ year, position }: YearTickerProps) {
     <group position={position}>
       {/* Background panel */}
       <RoundedBox args={[2.8, 1, 0.15]} radius={0.08} position={[0, 0, -0.1]}>
-        <meshStandardMaterial color="#0f0f23" metalness={0.7} roughness={0.3} />
+        <meshStandardMaterial color="#1d1121" metalness={0.7} roughness={0.3} />
       </RoundedBox>
 
       {/* Border glow */}
       <mesh position={[0, 0, -0.05]}>
         <planeGeometry args={[2.9, 1.1]} />
-        <meshBasicMaterial color="#7c3aed" transparent opacity={0.1} />
+        <meshBasicMaterial color="#c9b1ff" transparent opacity={0.1} />
       </mesh>
 
       {/* Individual digit tickers */}

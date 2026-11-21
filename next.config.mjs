@@ -240,8 +240,14 @@ const nextConfig = {
       },
       {
         source: "/software/:slug",
-        destination: "/projects/:slug",
+        destination: "/projects",
         permanent: true,
+      },
+      // there are no project detail pages: old deep links land on the gallery
+      {
+        source: "/projects/:slug",
+        destination: "/projects",
+        permanent: false,
       },
       // Old timeline deep-links used /projects?expand=<slug> — send those to /work
       {
@@ -260,6 +266,31 @@ const nextConfig = {
 
   // Disable x-powered-by header
   poweredByHeader: false,
+
+  // Baseline security headers on every response. There is deliberately no
+  // Content-Security-Policy yet: the site runs inline boot scripts and embeds
+  // Twitch, Discord, YouTube and Calendly, so a policy needs its own pass.
+  async headers() {
+    return [
+      {
+        source: "/:path*",
+        headers: [
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "X-Frame-Options", value: "SAMEORIGIN" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          {
+            key: "Permissions-Policy",
+            value: "camera=(), microphone=(), geolocation=(), browsing-topics=()",
+          },
+          {
+            key: "Strict-Transport-Security",
+            // this host only: subdomains and preload are a separate decision
+            value: "max-age=31536000",
+          },
+        ],
+      },
+    ];
+  },
 };
 
 export default nextConfig;

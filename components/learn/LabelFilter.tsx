@@ -1,5 +1,7 @@
 import { X } from "lucide-react";
-import styled from "styled-components";
+import styled, { keyframes } from "styled-components";
+import { Sparkle } from "@/components/decor/Sparkle";
+import { Button } from "@/components/ui/Button";
 import { Skeleton } from "../generics/skeleton";
 
 // Max labels to show (roughly 4 lines on lower resolutions)
@@ -17,6 +19,10 @@ interface LabelFilterProps {
   isLoading?: boolean;
 }
 
+/**
+ * Topic filter as a row of toggle chips (spec §7.7 chip recipe). It is a
+ * multi-select, so each chip is a toggle button with `aria-pressed`.
+ */
 export function LabelFilter({
   labels,
   selectedLabels,
@@ -25,6 +31,9 @@ export function LabelFilter({
   isLoading,
 }: LabelFilterProps) {
   const hasSelection = selectedLabels.length > 0;
+  // One sparkle for the whole row (spec §7.9 budget): it marks the chip picked
+  // last; the other selected chips keep the rose wash and border
+  const latestLabel = selectedLabels[selectedLabels.length - 1];
 
   // Show skeleton while loading
   if (isLoading) {
@@ -49,23 +58,39 @@ export function LabelFilter({
   return (
     <Container>
       <FilterRow>
-        <LabelsScroll>
-          {visibleLabels.map((label) => (
-            <FilterLabel
-              key={label}
-              $selected={selectedLabels.includes(label)}
-              onClick={() => onToggle(label)}
-              type="button"
-            >
-              {label.replace(/-/g, " ")}
-            </FilterLabel>
-          ))}
+        <LabelsScroll role="group" aria-label="Filter articles by topic">
+          {visibleLabels.map((label) => {
+            const selected = selectedLabels.includes(label);
+            return (
+              <Chip
+                key={label}
+                $selected={selected}
+                aria-pressed={selected}
+                onClick={() => onToggle(label)}
+                type="button"
+              >
+                {label === latestLabel && (
+                  <ChipSparkle aria-hidden>
+                    <Sparkle size={9} tone="rose" />
+                  </ChipSparkle>
+                )}
+                {label.replace(/-/g, " ")}
+              </Chip>
+            );
+          })}
         </LabelsScroll>
         {hasSelection && onClear && (
-          <ClearButton onClick={onClear} type="button">
-            <X size={12} />
-            Clear
-          </ClearButton>
+          <ClearSlot>
+            <Button
+              variant="quiet"
+              size="sm"
+              trailing={null}
+              icon={<X aria-hidden />}
+              onClick={onClear}
+            >
+              clear
+            </Button>
+          </ClearSlot>
         )}
       </FilterRow>
     </Container>
@@ -73,76 +98,129 @@ export function LabelFilter({
 }
 
 const Container = styled.div`
-	width: 100%;
+  width: 100%;
 `;
 
 const FilterRow = styled.div`
-	display: flex;
-	align-items: center;
-	gap: 8px;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px 16px;
+
+  @media (max-width: 640px) {
+    flex-direction: column;
+    gap: 4px;
+  }
 `;
 
-const ClearButton = styled.button`
-	display: flex;
-	align-items: center;
-	gap: 4px;
-	background: rgba(239, 68, 68, 0.15);
-	border: 1px solid rgba(239, 68, 68, 0.3);
-	color: #f87171;
-	font-family: var(--font-mono);
-	font-size: 11px;
-	font-weight: 500;
-	padding: 0.2em 0.6em;
-	border-radius: 4px;
-	cursor: pointer;
-	white-space: nowrap;
-	flex-shrink: 0;
-	transition: all 0.2s;
-
-	&:hover {
-		background: rgba(239, 68, 68, 0.25);
-	}
+const ClearSlot = styled.div`
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  min-height: 34px;
 `;
 
 const LabelsScroll = styled.div`
-	display: flex;
-	flex-wrap: wrap;
-	gap: 6px;
-	overflow-x: auto;
-	scrollbar-width: none;
-	-ms-overflow-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
 
-	&::-webkit-scrollbar {
-		display: none;
-	}
+  /* Phones: one swipeable row that bleeds to the screen edges */
+  @media (max-width: 640px) {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    width: calc(100% + 2 * var(--gutter));
+    margin-inline: calc(-1 * var(--gutter));
+    padding: 2px var(--gutter);
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+    mask-image: linear-gradient(
+      to right,
+      transparent 0,
+      black var(--gutter),
+      black calc(100% - var(--gutter)),
+      transparent 100%
+    );
+    -webkit-mask-image: linear-gradient(
+      to right,
+      transparent 0,
+      black var(--gutter),
+      black calc(100% - var(--gutter)),
+      transparent 100%
+    );
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
+  }
 `;
 
-const FilterLabel = styled.button<{ $selected: boolean }>`
-	background: ${(p) => (p.$selected ? "rgba(79, 77, 193, 0.35)" : "rgba(79, 77, 193, 0.15)")};
-	padding: 0.2em 0.6em;
-	border: 1px solid
-		${(p) => (p.$selected ? "rgba(79, 77, 193, 0.6)" : "rgba(79, 77, 193, 0.3)")};
-	font-family: var(--font-mono);
-	font-size: 11px;
-	font-weight: 500;
-	border-radius: 4px;
-	color: ${(p) => (p.$selected ? "#c4c2ff" : "#a5a3f5")};
-	text-transform: lowercase;
-	cursor: pointer;
-	white-space: nowrap;
-	transition: all 0.15s ease;
+const sparklePop = keyframes`
+  from { transform: scale(0) rotate(-30deg); }
+  to { transform: scale(1) rotate(0deg); }
+`;
 
-	&:hover {
-		background: rgba(79, 77, 193, 0.3);
-		border-color: rgba(79, 77, 193, 0.5);
-	}
+const ChipSparkle = styled.span`
+  display: inline-flex;
+  margin-right: 6px;
+  animation: ${sparklePop} var(--dur-petal) var(--ease-petal) both;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+`;
+
+const Chip = styled.button<{ $selected: boolean }>`
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  height: 34px;
+  padding: 0 14px;
+  border-radius: var(--r-pill);
+  border: 1px solid ${(p) => (p.$selected ? "var(--rose)" : "var(--hairline-strong)")};
+  background: ${(p) =>
+    p.$selected ? "color-mix(in srgb, var(--rose-fill) 14%, transparent)" : "transparent"};
+  color: ${(p) => (p.$selected ? "var(--ink)" : "var(--ink-muted)")};
+  font-family: var(--font-sans);
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: -0.005em;
+  line-height: 1;
+  text-transform: lowercase;
+  white-space: nowrap;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    transform var(--dur-hover) var(--ease-silk),
+    color var(--dur-micro) var(--ease-silk),
+    border-color var(--dur-micro) var(--ease-silk),
+    background-color var(--dur-micro) var(--ease-silk);
+
+  @media (hover: hover) {
+    &:hover {
+      color: var(--ink);
+      border-color: ${(p) =>
+        p.$selected ? "var(--rose)" : "color-mix(in srgb, var(--rose) 60%, transparent)"};
+    }
+  }
+
+  &:active {
+    transform: scale(0.97);
+    transition-duration: var(--dur-press);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &:active {
+      transform: none;
+    }
+  }
 `;
 
 const SkeletonLabel = styled(Skeleton)<{ $width: number }>`
-	width: ${(p) => p.$width}px;
-	height: 22px;
-	border-radius: 4px;
-	flex-shrink: 0;
+  width: ${(p) => p.$width + 28}px;
+  height: 34px;
+  border-radius: var(--r-pill);
+  flex-shrink: 0;
 `;
 
 export default LabelFilter;

@@ -8,14 +8,12 @@ import styled from "styled-components";
 export const LoadingBox = styled.div`
   position: relative;
   overflow: hidden;
-  border-radius: 16px;
-  background: ${(props) =>
-    props.theme.background === "#fff"
-      ? "linear-gradient(135deg, rgba(20, 18, 31, 0.06) 0%, rgba(20, 18, 31, 0.1) 100%)"
-      : "linear-gradient(135deg, rgba(30, 25, 50, 0.55) 0%, rgba(20, 15, 35, 0.65) 100%)"};
-  border: 1px solid
-    ${(props) =>
-      props.theme.background === "#fff" ? "rgba(20, 18, 31, 0.08)" : "rgba(255, 255, 255, 0.06)"};
+  border-radius: var(--r-md);
+  /* the same lit surface as the cards it stands in for, so nothing changes
+     hue when the real content arrives */
+  background: var(--surface);
+  border: 1px solid var(--surface-border);
+  box-shadow: var(--surface-shadow);
   animation: loadingBreathe 2s ease-in-out infinite;
 
   &::after {
@@ -26,7 +24,7 @@ export const LoadingBox = styled.div`
     background: linear-gradient(
       105deg,
       transparent 30%,
-      rgba(255, 255, 255, 0.05) 50%,
+      var(--glass-fill) 50%,
       transparent 70%
     );
     animation: loadingShimmer 2.2s ease-in-out infinite;

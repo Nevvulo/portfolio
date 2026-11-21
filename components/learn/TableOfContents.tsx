@@ -1,8 +1,8 @@
+import { scrollBehavior } from "@/lib/motion";
 import { AnimatePresence, m } from "framer-motion";
 import { ChevronLeft, List } from "lucide-react";
 import { type RefObject, useCallback, useEffect, useState } from "react";
 import styled from "styled-components";
-import { LOUNGE_COLORS } from "@/constants/theme";
 
 export interface TOCItem {
   id: string;
@@ -155,7 +155,7 @@ export function TableOfContents({
       // Add offset for fixed header to prevent title being cut off
       const offset = 120;
       const elementPosition = element.getBoundingClientRect().top + window.scrollY;
-      window.scrollTo({ top: elementPosition - offset, behavior: "smooth" });
+      window.scrollTo({ top: elementPosition - offset, behavior: scrollBehavior() });
     }
   }, []);
 
@@ -237,16 +237,15 @@ const DesktopTOC = styled(m.nav)`
   max-height: calc(100vh - 200px);
   overflow-y: auto;
   padding: 16px;
-  border-radius: 12px;
-  background: rgba(16, 13, 27, 0.95);
-  backdrop-filter: blur(20px);
-  border: 1px solid ${LOUNGE_COLORS.glassBorder};
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+  border-radius: var(--r-md);
+  background: color-mix(in srgb, var(--bg-raised) 95%, transparent);
+  border: 1px solid var(--hairline);
+  box-shadow: var(--surface-shadow);
   z-index: 50;
 
   /* Hide scrollbar but keep functionality */
   scrollbar-width: thin;
-  scrollbar-color: rgba(144, 116, 242, 0.3) transparent;
+  scrollbar-color: var(--scrollbar) transparent;
 
   &::-webkit-scrollbar {
     width: 4px;
@@ -257,7 +256,7 @@ const DesktopTOC = styled(m.nav)`
   }
 
   &::-webkit-scrollbar-thumb {
-    background: rgba(144, 116, 242, 0.3);
+    background: color-mix(in srgb, var(--rose-fill) 30%, transparent);
     border-radius: 2px;
   }
 
@@ -273,23 +272,25 @@ const DesktopExpandButton = styled(m.button)`
   left: 24px;
   width: 40px;
   height: 40px;
-  border-radius: 10px;
-  background: rgba(16, 13, 27, 0.95);
-  backdrop-filter: blur(20px);
-  border: 1px solid ${LOUNGE_COLORS.glassBorder};
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
-  color: rgba(255, 255, 255, 0.7);
+  border-radius: var(--r-sm);
+  background: color-mix(in srgb, var(--bg-raised) 95%, transparent);
+  border: 1px solid var(--hairline);
+  box-shadow: var(--surface-shadow);
+  color: var(--ink-muted);
   cursor: pointer;
   z-index: 50;
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: all 0.15s ease;
+  transition:
+    color var(--dur-micro) var(--ease-silk),
+    border-color var(--dur-micro) var(--ease-silk),
+    background-color var(--dur-micro) var(--ease-silk);
 
   &:hover {
-    background: rgba(144, 116, 242, 0.15);
-    border-color: rgba(144, 116, 242, 0.3);
-    color: ${LOUNGE_COLORS.tier1};
+    background: color-mix(in srgb, var(--rose-fill) 15%, transparent);
+    border-color: color-mix(in srgb, var(--rose) 45%, transparent);
+    color: var(--rose);
   }
 
   @media (max-width: 1200px) {
@@ -304,7 +305,7 @@ const TOCHeader = styled.div`
   justify-content: space-between;
   margin-bottom: 12px;
   padding-bottom: 8px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  border-bottom: 1px solid var(--hairline);
 `;
 
 const CollapseButton = styled.button`
@@ -314,26 +315,30 @@ const CollapseButton = styled.button`
   width: 22px;
   height: 22px;
   border: none;
-  background: rgba(255, 255, 255, 0.08);
-  border-radius: 4px;
-  color: rgba(255, 255, 255, 0.5);
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
+  border-radius: var(--r-xs);
+  color: var(--ink-faint);
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition:
+    color var(--dur-micro) var(--ease-silk),
+    background-color var(--dur-micro) var(--ease-silk);
 
   &:hover {
-    background: rgba(144, 116, 242, 0.2);
-    color: ${LOUNGE_COLORS.tier1};
+    background: color-mix(in srgb, var(--rose-fill) 20%, transparent);
+    color: var(--rose);
   }
 `;
 
 const TOCTitle = styled.h3`
   margin: 0;
-  font-size: 12px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-  color: rgba(255, 255, 255, 0.5);
-  font-family: var(--font-sans);
+  font-family: var(--font-serif-display);
+  font-style: italic;
+  font-variation-settings: var(--fr-sub);
+  font-size: 16px;
+  font-weight: 480;
+  letter-spacing: -0.01em;
+  text-transform: lowercase;
+  color: var(--ink-muted);
 `;
 
 const TOCList = styled.ul`
@@ -345,22 +350,24 @@ const TOCList = styled.ul`
 const TOCItem = styled.li<{ $level: 2 | 3; $isActive: boolean }>`
   padding: 8px 12px;
   padding-left: ${(props) => (props.$level === 3 ? "24px" : "12px")};
-  font-size: 13px;
+  font-size: 13.5px;
   font-weight: ${(props) => (props.$level === 2 ? 500 : 400)};
   color: ${(props) =>
     props.$isActive
-      ? "#9074f2"
+      ? "var(--rose)"
       : props.$level === 2
-        ? "rgba(255, 255, 255, 0.9)"
-        : "rgba(255, 255, 255, 0.6)"};
+        ? "var(--ink-muted)"
+        : "var(--ink-faint)"};
   cursor: pointer;
-  border-radius: 6px;
-  border-left: 2px solid ${(props) => (props.$isActive ? "#9074f2" : "transparent")};
-  transition: all 0.15s ease;
+  border-radius: var(--r-xs);
+  border-left: 2px solid ${(props) => (props.$isActive ? "var(--rose-fill)" : "transparent")};
+  transition:
+    color var(--dur-micro) var(--ease-silk),
+    background-color var(--dur-micro) var(--ease-silk);
   line-height: 1.4;
 
   &:hover {
-    background: rgba(144, 116, 242, 0.1);
-    color: ${(props) => (props.$isActive ? "#9074f2" : "rgba(255, 255, 255, 0.95)")};
+    background: color-mix(in srgb, var(--rose-fill) 10%, transparent);
+    color: ${(props) => (props.$isActive ? "var(--rose)" : "var(--ink)")};
   }
 `;

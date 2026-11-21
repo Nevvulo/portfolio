@@ -1,7 +1,6 @@
 "use server";
 
 import { and, eq, sql } from "drizzle-orm";
-import { revalidatePath } from "next/cache";
 import { db } from "../index";
 import { experienceEvents, timeTrackingSessions, users } from "../schema";
 import { getCurrentUser, requireUser } from "../auth";
@@ -33,7 +32,9 @@ async function grantXp(userId: number, amount: number) {
 
 /** Grant XP for viewing a post (1-3 XP, once per post per day). */
 export async function grantPostViewXp(postId: number) {
-  const user = await requireUser();
+  // Fired for every reader on load: no account, no XP, and no error
+  const user = await getCurrentUser();
+  if (!user) return;
   const today = todayStr();
 
   // Check if already granted today for this post

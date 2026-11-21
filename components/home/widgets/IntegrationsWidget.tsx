@@ -77,7 +77,7 @@ const IntegrationRow = styled.div`
   gap: 10px;
   padding: 8px 10px;
   background: rgba(255, 255, 255, 0.02);
-  border-radius: 8px;
+  border-radius: var(--r-xs);
 `;
 
 const IntegrationIcon = styled.div<{ $connected: boolean; $color: string }>`
@@ -87,7 +87,7 @@ const IntegrationIcon = styled.div<{ $connected: boolean; $color: string }>`
   align-items: center;
   justify-content: center;
   background: ${(p) => (p.$connected ? `${p.$color}15` : "rgba(255, 255, 255, 0.04)")};
-  border-radius: 6px;
+  border-radius: var(--r-xs);
   color: ${(p) => (p.$connected ? `${p.$color}bb` : "rgba(255, 255, 255, 0.3)")};
   font-size: 14px;
 `;

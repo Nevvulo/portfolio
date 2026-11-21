@@ -41,18 +41,18 @@ export function WidgetContainer({
 
 const pulse = keyframes`
   0%, 100% {
-    box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.4);
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--danger) 40%, transparent);
   }
   50% {
-    box-shadow: 0 0 0 8px rgba(239, 68, 68, 0);
+    box-shadow: 0 0 0 8px color-mix(in srgb, var(--danger) 0%, transparent);
   }
 `;
 
 const Container = styled.div<{ $variant: string; $fullWidth?: boolean }>`
   position: relative;
-  background: rgba(144, 116, 242, 0.04);
-  border: 1px solid rgba(144, 116, 242, 0.08);
-  border-radius: 16px;
+  background: color-mix(in srgb, var(--lilac) 4%, transparent);
+  border: 1px solid color-mix(in srgb, var(--lilac) 8%, transparent);
+  border-radius: var(--r-md);
   overflow: hidden;
   transition: border-color 0.2s ease;
   display: flex;
@@ -65,12 +65,12 @@ const Container = styled.div<{ $variant: string; $fullWidth?: boolean }>`
   ${(props) =>
     props.$variant === "live" &&
     css`
-      border-color: rgba(239, 68, 68, 0.5);
+      border-color: color-mix(in srgb, var(--danger) 50%, transparent);
       animation: ${pulse} 2s ease-in-out infinite;
       background: linear-gradient(
         135deg,
-        rgba(239, 68, 68, 0.06) 0%,
-        rgba(144, 116, 242, 0.04) 100%
+        color-mix(in srgb, var(--danger) 6%, transparent) 0%,
+        color-mix(in srgb, var(--lilac) 4%, transparent) 100%
       );
     `}
 
@@ -80,13 +80,13 @@ const Container = styled.div<{ $variant: string; $fullWidth?: boolean }>`
       border-color: ${LOUNGE_COLORS.tier1}30;
       background: linear-gradient(
         135deg,
-        rgba(144, 116, 242, 0.07) 0%,
-        rgba(144, 116, 242, 0.04) 100%
+        color-mix(in srgb, var(--lilac) 7%, transparent) 0%,
+        color-mix(in srgb, var(--lilac) 4%, transparent) 100%
       );
     `}
 
   &:hover {
-    border-color: rgba(144, 116, 242, 0.15);
+    border-color: color-mix(in srgb, var(--lilac) 15%, transparent);
   }
 `;
 

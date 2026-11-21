@@ -57,7 +57,7 @@ export const BackButton = styled(IconLink).attrs((props) => ({
   ...props,
   icon: faArrowLeft,
   role: "back",
-  color: props.color || props.theme.contrast || "white",
+  color: props.color || "var(--ink)",
   style: { marginRight: 22, height: 24, fontWeight: 800, cursor: "pointer" },
 }))``;
 
@@ -65,7 +65,7 @@ export const HomeButton = styled(IconLink).attrs((props) => ({
   ...props,
   icon: faHome,
   role: "back",
-  color: props.color || "white",
+  color: props.color || "var(--ink)",
   to: ROUTES.ROOT,
   style: { cursor: "pointer" },
 }))``;

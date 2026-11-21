@@ -1,0 +1,351 @@
+/* ===========================================
+   ROSEWATER FOLIO — DESIGN TOKENS
+   Theme is keyed off html[data-theme] (set pre-paint by lib/theme-boot.ts).
+   Dark is the default; nested [data-theme] subtrees re-scope the tokens
+   (e.g. /work stays dark in both modes). The prefers-color-scheme block is
+   only a fallback for when the attribute is missing (boot script failed).
+   It is gated on `scripting: enabled`: without JS the styled-components CSS
+   stays SSR'd from DarkTheme forever, so the tokens must stay dark to match.
+   =========================================== */
+
+:root,
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #140b17;
+  --bg-raised: #1d1121;
+  --bg-deep: #0e070f;
+  --ink: #fbf3f6;
+  --ink-muted: rgba(251, 243, 246, 0.76);
+  --ink-faint: rgba(251, 243, 246, 0.64);
+  --hairline: rgba(251, 243, 246, 0.1);
+  --hairline-strong: rgba(251, 243, 246, 0.2);
+  --rose: #f5a3c7;
+  --rose-fill: #f5a3c7;
+  --lilac: #c9b1ff;
+  --honey: #f3cf9b;
+  --honey-fill: #f3cf9b;
+  --peach-fill: #ffb89a;
+  /* surfaces are lifted by light, not darkness: a plum tint lighter than the
+     field, a 1px top highlight and a tight contact shadow under the long one */
+  /* near-opaque, so it reads as a material above the star dust (stars show
+     through at ~22%); over the #2c1633 field it lands at ~#391e42 */
+  --surface: rgba(61, 33, 71, 0.78);
+  --surface-border: rgba(251, 243, 246, 0.1);
+  --surface-shadow:
+    inset 0 1px 0 rgba(255, 236, 248, 0.08), 0 1px 2px rgba(6, 2, 8, 0.3),
+    0 24px 48px -28px rgba(6, 2, 8, 0.6);
+  --grad-candy: linear-gradient(135deg, #ffd9ea 0%, #fcc8e0 45%, #e2d3ff 100%);
+  --on-candy: #2a0f24;
+  --candy-bevel: inset 0 1px 0 rgba(255, 255, 255, 0.7), inset 0 -2px 0 rgba(120, 40, 110, 0.12);
+  --grad-rosewater: linear-gradient(100deg, #f7a8cc 0%, #d4b6ff 52%, #ffd0ae 100%);
+  --grad-wordmark: linear-gradient(180deg, #fff8fb 34%, #f6cfe1 72%, #d6c2ff 100%);
+  /* status colours: good news and bad news, readable on the field */
+  --mint: #9fe3c7;
+  --danger: #ff8a8a;
+  --selection: rgba(245, 163, 199, 0.3);
+  --focus: #f5a3c7;
+  --glow-rose: rgba(245, 163, 199, 0.4);
+  --glow-lilac: rgba(201, 177, 255, 0.32);
+  --glow-honey: rgba(243, 207, 155, 0.3);
+  --highlight: rgba(245, 163, 199, 0.28);
+  /* tinted with the field (not --bg) so the scroll edge never reads as a band */
+  --scrim-nav: linear-gradient(
+    to bottom,
+    rgba(44, 22, 51, 0.92) 0%,
+    rgba(44, 22, 51, 0.72) 45%,
+    rgba(44, 22, 51, 0.28) 75%,
+    transparent 100%
+  );
+  --glass-fill: rgba(251, 243, 246, 0.06);
+  --glass-border: rgba(251, 243, 246, 0.1);
+  --glass-inset: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  /* liquid-glass rim (ghost pills, nav pill, mobile menu): top-lit, fading
+     down the sides with a faint bottom bounce, drawn as a masked 1px ring */
+  --ghost-fill: rgba(251, 243, 246, 0.05);
+  --ghost-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  --rim-grad: linear-gradient(
+    180deg,
+    rgba(255, 240, 248, 0.3) 0%,
+    rgba(255, 240, 248, 0.08) 42%,
+    rgba(255, 240, 248, 0.05) 70%,
+    rgba(255, 240, 248, 0.12) 100%
+  );
+  --nav-glass-shadow:
+    var(--glass-inset), 0 1px 2px rgba(6, 2, 8, 0.22), 0 10px 26px -14px var(--glow-rose);
+  /* the nav pill in the hero pills' material: the same faint wash, a gentler
+     saturate so it doesn't run hot violet beside them */
+  --nav-glass-fill: var(--ghost-fill);
+  --nav-glass-backdrop: blur(18px) saturate(1.25);
+  /* mobile menu: the top layer, lifted plum glass (lighter than the cards) */
+  --menu-fill: rgba(74, 40, 86, 0.74);
+  /* supporter ticket: top-lit plum stock. The contact shadow is a filter on
+     the wrapper so the die-cut notches keep a rim of shade; the ambient one
+     is a box-shadow that follows the rounded rect and never pools in a cut */
+  --ticket-paper: linear-gradient(180deg, #3a2243 0%, #2c1934 100%);
+  --ticket-shadow: drop-shadow(0 1px 1px rgba(6, 2, 8, 0.35));
+  --ticket-ambient: 0 16px 26px -10px rgba(6, 2, 8, 0.42);
+  --ticket-inset: inset 0 1px 0 rgba(255, 240, 248, 0.1);
+  --scrollbar: rgba(245, 163, 199, 0.22);
+  --scrollbar-hover: rgba(245, 163, 199, 0.36);
+  --paper: #fffdfb;
+  --paper-ink: #2a1630;
+  --sticker-ring: rgba(255, 250, 246, 0.92);
+  --grain-opacity: 0.36;
+  --veil-fallback:
+    radial-gradient(60% 50% at 30% 35%, #3a1446 0%, transparent 70%),
+    radial-gradient(50% 45% at 75% 70%, #34205e 0%, transparent 70%), #140b17;
+
+  /* styled-components theme bridge (constants/theme.ts §2.3 values with no
+     exact token above), so legacy theme.* rules SSR identically in both
+     modes. Not for new code: use the tokens above. */
+  --theme-text: #d9cdd3;
+  --theme-text-desc: rgb(217 205 211);
+  --theme-bg-secondary: rgba(29, 17, 33, 0.85);
+  --theme-menu-bg: rgba(29, 17, 33, 0.96);
+  --theme-menu-shadow: rgba(8, 2, 12, 0.45);
+  --theme-navbar-bg: rgba(20, 11, 23, 0.8);
+  --theme-image-loading: #24142a;
+  --theme-image-shadow: rgba(8, 2, 12, 0.55);
+  --theme-difficulty-beginner: #2e5a4a;
+  --theme-difficulty-intermediate: #4a3f78;
+  --theme-difficulty-advanced: #7a2f55;
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+  --bg: #fbf6f3;
+  --bg-raised: #fffaf8;
+  --bg-deep: #f6e9ee;
+  --ink: #2a1630;
+  --ink-muted: rgba(42, 22, 48, 0.78);
+  --ink-faint: rgba(42, 22, 48, 0.66);
+  --hairline: rgba(42, 22, 48, 0.1);
+  --hairline-strong: rgba(42, 22, 48, 0.2);
+  --rose: #a82a62;
+  --rose-fill: #e86aa6;
+  --lilac: #6f45c9;
+  --honey: #85520f;
+  --honey-fill: #f2c27e;
+  --peach-fill: #f5a27e;
+  --surface: rgba(255, 255, 255, 0.62);
+  --surface-border: rgba(42, 22, 48, 0.08);
+  --surface-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.8), 0 1px 2px rgba(91, 31, 94, 0.07),
+    0 18px 40px -24px rgba(91, 31, 94, 0.25);
+  --grad-candy: linear-gradient(135deg, #ffd0e6 0%, #f9bedc 45%, #dccaff 100%);
+  --on-candy: #2a0f24;
+  --candy-bevel:
+    inset 0 1px 0 rgba(255, 255, 255, 0.75), inset 0 -2px 0 rgba(120, 40, 110, 0.12),
+    0 0 0 1px rgba(42, 22, 48, 0.06);
+  --grad-rosewater: linear-gradient(100deg, #d1477f 0%, #8a5ce0 52%, #d9824a 100%);
+  --grad-wordmark: linear-gradient(180deg, #f2689f 30%, #e67fbe 68%, #b388f0 100%);
+  --mint: #1e6b52;
+  --danger: #c0344a;
+  --selection: rgba(209, 71, 127, 0.16);
+  --focus: #a82a62;
+  --glow-rose: rgba(209, 71, 127, 0.22);
+  --glow-lilac: rgba(138, 92, 224, 0.18);
+  --glow-honey: rgba(194, 120, 40, 0.18);
+  --highlight: rgba(232, 106, 166, 0.2);
+  --scrim-nav: linear-gradient(
+    to bottom,
+    rgba(242, 229, 237, 0.92) 0%,
+    rgba(242, 229, 237, 0.72) 45%,
+    rgba(242, 229, 237, 0.28) 75%,
+    transparent 100%
+  );
+  --glass-fill: rgba(255, 255, 255, 0.55);
+  --glass-border: rgba(42, 22, 48, 0.08);
+  --glass-inset: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  --ghost-fill: rgba(255, 255, 255, 0.3);
+  --ghost-shadow: 0 1px 2px rgba(91, 31, 94, 0.06);
+  --rim-grad: linear-gradient(
+    180deg,
+    #fff 0%,
+    rgba(255, 255, 255, 0.55) 40%,
+    rgba(42, 22, 48, 0.07) 100%
+  );
+  --nav-glass-shadow:
+    var(--glass-inset), 0 1px 2px rgba(91, 31, 94, 0.08), 0 8px 22px -12px rgba(91, 31, 94, 0.2);
+  --nav-glass-fill: var(--glass-fill);
+  --nav-glass-backdrop: blur(18px) saturate(1.6);
+  --menu-fill: color-mix(in srgb, var(--bg-raised) 80%, transparent);
+  --ticket-paper: linear-gradient(180deg, #fffdfc 0%, #fff4f2 100%);
+  --ticket-shadow: drop-shadow(0 1px 1px rgba(91, 31, 94, 0.1));
+  --ticket-ambient: 0 16px 26px -10px rgba(91, 31, 94, 0.2);
+  --ticket-inset: inset 0 1px 0 #fff;
+  --scrollbar: rgba(42, 22, 48, 0.18);
+  --scrollbar-hover: rgba(42, 22, 48, 0.3);
+  --paper: #fffdfb;
+  --paper-ink: #2a1630;
+  --sticker-ring: #ffffff;
+  --grain-opacity: 0.27;
+  --veil-fallback:
+    radial-gradient(60% 50% at 30% 35%, #f8cfe2 0%, transparent 70%),
+    radial-gradient(50% 45% at 75% 70%, #e3d6fb 0%, transparent 70%), #fbf6f3;
+
+  --theme-text: #3d2a42;
+  --theme-text-desc: rgb(94 74 100);
+  --theme-bg-secondary: rgba(255, 250, 248, 0.95);
+  --theme-menu-bg: rgba(255, 250, 248, 0.97);
+  --theme-menu-shadow: rgba(91, 31, 94, 0.16);
+  --theme-navbar-bg: rgba(251, 246, 243, 0.9);
+  --theme-image-loading: #f1e4ea;
+  --theme-image-shadow: rgba(91, 31, 94, 0.18);
+  --theme-difficulty-beginner: rgb(30 120 90 / 70%);
+  --theme-difficulty-intermediate: rgb(100 70 190 / 60%);
+  --theme-difficulty-advanced: rgb(168 42 98 / 70%);
+}
+
+/* Fallback only: no data-theme attribute although JS runs (boot script
+   failed). With JS off it never applies, so the page stays dark to match the
+   DarkTheme styled-components CSS that was SSR'd. */
+@media (prefers-color-scheme: light) and (scripting: enabled) {
+  :root:not([data-theme]) {
+    color-scheme: light;
+    --bg: #fbf6f3;
+    --bg-raised: #fffaf8;
+    --bg-deep: #f6e9ee;
+    --ink: #2a1630;
+    --ink-muted: rgba(42, 22, 48, 0.78);
+    --ink-faint: rgba(42, 22, 48, 0.66);
+    --hairline: rgba(42, 22, 48, 0.1);
+    --hairline-strong: rgba(42, 22, 48, 0.2);
+    --rose: #a82a62;
+    --rose-fill: #e86aa6;
+    --lilac: #6f45c9;
+    --honey: #85520f;
+    --honey-fill: #f2c27e;
+    --peach-fill: #f5a27e;
+    --surface: rgba(255, 255, 255, 0.62);
+    --surface-border: rgba(42, 22, 48, 0.08);
+    --surface-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.8), 0 1px 2px rgba(91, 31, 94, 0.07),
+      0 18px 40px -24px rgba(91, 31, 94, 0.25);
+    --grad-candy: linear-gradient(135deg, #ffd0e6 0%, #f9bedc 45%, #dccaff 100%);
+    --on-candy: #2a0f24;
+    --candy-bevel:
+      inset 0 1px 0 rgba(255, 255, 255, 0.75), inset 0 -2px 0 rgba(120, 40, 110, 0.12),
+      0 0 0 1px rgba(42, 22, 48, 0.06);
+    --grad-rosewater: linear-gradient(100deg, #d1477f 0%, #8a5ce0 52%, #d9824a 100%);
+    --grad-wordmark: linear-gradient(180deg, #f2689f 30%, #e67fbe 68%, #b388f0 100%);
+    --mint: #1e6b52;
+    --danger: #c0344a;
+    --selection: rgba(209, 71, 127, 0.16);
+    --focus: #a82a62;
+    --glow-rose: rgba(209, 71, 127, 0.22);
+    --glow-lilac: rgba(138, 92, 224, 0.18);
+    --glow-honey: rgba(194, 120, 40, 0.18);
+    --highlight: rgba(232, 106, 166, 0.2);
+    --scrim-nav: linear-gradient(
+      to bottom,
+      rgba(242, 229, 237, 0.92) 0%,
+      rgba(242, 229, 237, 0.72) 45%,
+      rgba(242, 229, 237, 0.28) 75%,
+      transparent 100%
+    );
+    --glass-fill: rgba(255, 255, 255, 0.55);
+    --glass-border: rgba(42, 22, 48, 0.08);
+    --glass-inset: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    --ghost-fill: rgba(255, 255, 255, 0.3);
+    --ghost-shadow: 0 1px 2px rgba(91, 31, 94, 0.06);
+    --rim-grad: linear-gradient(
+      180deg,
+      #fff 0%,
+      rgba(255, 255, 255, 0.55) 40%,
+      rgba(42, 22, 48, 0.07) 100%
+    );
+    --nav-glass-shadow:
+      var(--glass-inset), 0 1px 2px rgba(91, 31, 94, 0.08), 0 8px 22px -12px rgba(91, 31, 94, 0.2);
+    --nav-glass-fill: var(--glass-fill);
+    --nav-glass-backdrop: blur(18px) saturate(1.6);
+    --menu-fill: color-mix(in srgb, var(--bg-raised) 80%, transparent);
+    --ticket-paper: linear-gradient(180deg, #fffdfc 0%, #fff4f2 100%);
+    --ticket-shadow: drop-shadow(0 1px 1px rgba(91, 31, 94, 0.1));
+    --ticket-ambient: 0 16px 26px -10px rgba(91, 31, 94, 0.2);
+    --ticket-inset: inset 0 1px 0 #fff;
+    --scrollbar: rgba(42, 22, 48, 0.18);
+    --scrollbar-hover: rgba(42, 22, 48, 0.3);
+    --paper: #fffdfb;
+    --paper-ink: #2a1630;
+    --sticker-ring: #ffffff;
+    --grain-opacity: 0.27;
+    --veil-fallback:
+      radial-gradient(60% 50% at 30% 35%, #f8cfe2 0%, transparent 70%),
+      radial-gradient(50% 45% at 75% 70%, #e3d6fb 0%, transparent 70%), #fbf6f3;
+
+    --theme-text: #3d2a42;
+    --theme-text-desc: rgb(94 74 100);
+    --theme-bg-secondary: rgba(255, 250, 248, 0.95);
+    --theme-menu-bg: rgba(255, 250, 248, 0.97);
+    --theme-menu-shadow: rgba(91, 31, 94, 0.16);
+    --theme-navbar-bg: rgba(251, 246, 243, 0.9);
+    --theme-image-loading: #f1e4ea;
+    --theme-image-shadow: rgba(91, 31, 94, 0.18);
+    --theme-difficulty-beginner: rgb(30 120 90 / 70%);
+    --theme-difficulty-intermediate: rgb(100 70 190 / 60%);
+    --theme-difficulty-advanced: rgb(168 42 98 / 70%);
+  }
+}
+
+:root {
+  /* ---- fonts (§3.2) ---- */
+  --font-sans: "Figtree", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-serif-display: "Fraunces", Georgia, serif;
+  --font-serif: "Playfair Display", Georgia, "Times New Roman", serif; /* articles only */
+  --font-serif-body: "Times New Roman", Times, Georgia, serif; /* opinion article body */
+  --font-hand: "Shantell Sans", "Figtree", sans-serif;
+  --font-display: "Sixtyfour", var(--font-mono); /* "nevulo" wordmark + lockups ONLY */
+  --font-mono: "Fira Code", ui-monospace, "SF Mono", monospace; /* code + /work year readout */
+  --fr-display: "opsz" 144, "SOFT" 100, "WONK" 1;
+  --fr-title: "opsz" 96, "SOFT" 100, "WONK" 0;
+  --fr-sub: "opsz" 36, "SOFT" 60, "WONK" 0;
+  --fr-text: "opsz" 28, "SOFT" 100, "WONK" 0;
+  --fr-tagline: "opsz" 48, "SOFT" 100, "WONK" 1;
+  --hand-axes: "INFM" 100, "BNCE" 30;
+
+  /* weights — normalized for cross-platform consistency */
+  --font-weight-normal: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+
+  /* ---- motion (§5.1, mirrored in constants/motion.ts) ---- */
+  --ease-silk: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-petal: cubic-bezier(0.34, 1.36, 0.64, 1);
+  --ease-veil: cubic-bezier(0.05, 0.95, 0.12, 1);
+  --ease-leaf: cubic-bezier(0.28, 0.62, 0.2, 1);
+  --ease-sway: cubic-bezier(0.37, 0, 0.63, 1);
+  --ease-exit: cubic-bezier(0.55, 0, 1, 0.45);
+  --ease-glide: cubic-bezier(0.32, 0.72, 0, 1);
+  /* spring (bounce 0.2, ~530ms) for the docking skull and the links it
+     pushes: overshoots ~1.5% and settles; the CSS twin of SPRING.glass */
+  --spring-dock: linear(
+    0, 0.072, 0.232, 0.42, 0.599, 0.749, 0.863, 0.944, 0.995, 1.024, 1.036, 1.038, 1.034, 1.028,
+    1.021, 1.014, 1.009, 1.004, 1
+  );
+  --dur-press: 120ms;
+  --dur-micro: 200ms;
+  --dur-hover: 320ms;
+  --dur-petal: 520ms;
+  --dur-reveal: 900ms;
+  --dur-title: 1100ms;
+  --dur-exit: 200ms;
+  --stagger: 70ms;
+  --stagger-tight: 45ms;
+
+  /* ---- layout (§7.0) ---- */
+  --r-xs: 8px;
+  --r-sm: 12px;
+  --r-md: 16px;
+  --r-lg: 22px;
+  --r-xl: 28px;
+  --r-pill: 999px;
+  /* one left edge for the whole page: the hero shares the wide column
+     (was 900px; revert this line alone to restore the inset hero) */
+  --col-hero: var(--col-wide);
+  --col-wide: 1100px;
+  --col-prose: 64ch;
+  --section-gap: clamp(112px, 12vw, 176px);
+  --gutter: clamp(16px, 4vw, 32px);
+}

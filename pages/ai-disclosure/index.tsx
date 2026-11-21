@@ -1,14 +1,43 @@
+import { PageFooter } from "@/components/editorial/Colophon";
 import { useQuery as useRQ } from "@tanstack/react-query";
-import { ArrowRight, Bot, Calendar, CheckCircle, Eye, Search, Sparkles } from "lucide-react";
+import { ArrowRight, Bot, Calendar, Eye, Sparkles } from "lucide-react";
 import Head from "next/head";
 import Link from "next/link";
+import { type ReactNode, useEffect, useState } from "react";
 import styled from "styled-components";
-import nevuloImg from "../../assets/img/nevulo.jpg";
 import { TopNavView } from "../../components/layout/topnav";
 import { SimpleNavbar } from "../../components/navbar/simple";
 import { getPreLLMPosts } from "@/src/db/client/queries";
+import { PageHeader } from "@/components/editorial/PageHeader";
+import { DrawOnLine } from "@/components/motion/DrawOn";
+import { FadeUp, FadeUpGroup } from "@/components/motion/FadeUp";
+import { TextLink } from "@/components/ui/TextLink";
+import { STAGGER } from "@/constants/motion";
+import { useVeil } from "@/lib/veil-store";
+
+/** The first content block follows the PageHeader entrance (spec §5.4) */
+const FIRST_BLOCK_DELAY_MS = 420;
+/** The disclosures section and the status rows queue behind the promise's two blocks */
+const DISCLOSURES_DELAY_MS = FIRST_BLOCK_DELAY_MS + 2 * STAGGER.block;
+const STATUSES_DELAY_MS = DISCLOSURES_DELAY_MS + 2 * STAGGER.block;
+
+/**
+ * True while the page entrance plays (spec §5.4). A block that reveals by then
+ * was on screen at load, so it waits its turn behind the PageHeader.
+ */
+function useEntering(): boolean {
+  const [entering, setEntering] = useState(true);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setEntering(false), FIRST_BLOCK_DELAY_MS);
+    return () => window.clearTimeout(timer);
+  }, []);
+  return entering;
+}
 
 export default function AIDisclosure() {
+  useVeil({ intensity: 0.4, dimTo: 1, motion: "still", warm: 0, heroBoost: false });
+  const entering = useEntering();
+
   const { data: preLLMPosts } = useRQ({
     queryKey: ["preLLMPosts"],
     queryFn: () => getPreLLMPosts(6),
@@ -18,34 +47,26 @@ export default function AIDisclosure() {
   return (
     <TopNavView>
       <SimpleNavbar />
+      <PageHeader
+        title="AI Disclosure"
+        annotation="no clankers here!"
+        lede="Transparency about how content is created."
+      />
 
       <Container>
-        <Header>
-          <HeaderIconWrapper>
-            <HidingPhoto src={nevuloImg.src} alt="" />
-            <HeaderIcon>
-              <Bot size={32} />
-            </HeaderIcon>
-          </HeaderIconWrapper>
-          <HeaderTitle>AI Disclosure</HeaderTitle>
-          <HeaderSubtitle>Transparency about how content is created</HeaderSubtitle>
-        </Header>
-
-        <InfoBox>
-          <InfoBoxIcon>
-            <CheckCircle size={20} />
-          </InfoBoxIcon>
-          <InfoBoxContent>
-            <InfoBoxTitle>No clankers here! I do not use AI to generate my content.</InfoBoxTitle>
-            <InfoBoxText>
-              Every article, tutorial, opinion piece, etc. on this site is written by me. I'm
-              passionate about teaching difficult concepts to real people, and creating content
-              which represents my unique (sometimes strange) style.
-            </InfoBoxText>
-          </InfoBoxContent>
+        <InfoBox immediate baseDelay={FIRST_BLOCK_DELAY_MS}>
+          <div>
+            <InfoRule />
+            <InfoBoxTitle>I do not use AI to generate my content.</InfoBoxTitle>
+          </div>
+          <InfoBoxText>
+            Every article, tutorial, opinion piece, etc. on this site is written by me. I'm
+            passionate about teaching difficult concepts to real people, and creating content
+            which represents my unique (sometimes strange) style.
+          </InfoBoxText>
         </InfoBox>
 
-        <Section>
+        <Section baseDelay={entering ? DISCLOSURES_DELAY_MS : 0}>
           <SectionHeader>Disclosures on learning content</SectionHeader>
           <Paragraph>
             At the bottom of the credits in articles, you'll see small writing disclosing exactly
@@ -54,7 +75,7 @@ export default function AIDisclosure() {
           </Paragraph>
         </Section>
 
-        <BadgeSection>
+        <BadgeSection forwardedAs="ul" size="sm" baseDelay={entering ? STATUSES_DELAY_MS : 0}>
           <BadgeCard>
             <BadgeHeader>
               <BadgeIconWrapper $variant="none">
@@ -181,9 +202,9 @@ export default function AIDisclosure() {
         </Section>
 
         {preLLMPosts && preLLMPosts.length > 0 && (
-          <PreLLMSection>
+          <PreLLMSection forwardedAs="section">
             <PreLLMHeader>
-              <Calendar size={20} />
+              <Calendar size={20} aria-hidden="true" />
               <span>Need 100% guarantee? Content released before 2023</span>
             </PreLLMHeader>
             <PreLLMDescription>
@@ -193,7 +214,7 @@ export default function AIDisclosure() {
             </PreLLMDescription>
             <PreLLMGrid>
               {preLLMPosts.map((post) => (
-                <PreLLMCard key={post.id} href={`/blog/${post.slug}`}>
+                <PreLLMCard key={post.id} href={`/learn/${post.slug}`}>
                   <PreLLMCardTitle>{post.title}</PreLLMCardTitle>
                   <PreLLMCardDate>
                     {new Date(post.publishedAt).toLocaleDateString("en-US", {
@@ -215,26 +236,30 @@ export default function AIDisclosure() {
           <SectionHeader>Questions?</SectionHeader>
           <Paragraph>
             If you have questions about any specific article or my content creation process, feel
-            free to reach out at <LinkText href="mailto:support@nev.so">support@nev.so</LinkText>.
+            free to reach out at <TextLink href="mailto:support@nev.so">support@nev.so</TextLink>.
           </Paragraph>
         </Section>
 
-        <LastUpdated>Last updated: January 2026</LastUpdated>
+        <FadeUp size="sm">
+          <LastUpdated>Last updated: January 2026</LastUpdated>
+        </FadeUp>
       </Container>
 
+      <PageFooter />
+
       <Head key="ai-disclosure">
-        <title>nevulo - AI Disclosure</title>
+        <title>AI Disclosure | Nevulo</title>
         <meta
           name="description"
           content="Learn about how AI tools are (and aren't) used in creating content on nev.so. Committed to authentic, human-written content."
         />
-        <meta property="og:title" content="nevulo - AI Disclosure" />
+        <meta property="og:title" content="AI Disclosure | Nevulo" />
         <meta
           property="og:description"
           content="Learn about how AI tools are (and aren't) used in creating content on nev.so. Committed to authentic, human-written content."
         />
         <meta property="og:url" content="https://nev.so/ai-disclosure" />
-        <meta property="og:site_name" content="nevulo" />
+        <meta property="og:site_name" content="Nevulo" />
         <meta
           property="og:image"
           content="https://nev.so/api/og?title=AI%20Disclosure&subtitle=Commitment%20to%20authentic%20content"
@@ -242,7 +267,7 @@ export default function AIDisclosure() {
         <meta property="og:image:width" content="1200" />
         <meta property="og:image:height" content="630" />
         <meta name="twitter:card" content="summary_large_image" />
-        <meta name="twitter:title" content="nevulo - AI Disclosure" />
+        <meta name="twitter:title" content="AI Disclosure | Nevulo" />
         <meta
           name="twitter:description"
           content="Learn about how AI tools are (and aren't) used in creating content on nev.so."
@@ -256,338 +281,265 @@ export default function AIDisclosure() {
   );
 }
 
-const Container = styled.div`
-  max-width: 720px;
+/* Prose (spec §10.2): Figtree 17px in a 64ch measure, on the page column */
+const Container = styled.main`
+  width: min(100% - 2 * var(--gutter), var(--col-wide));
   margin: 0 auto;
-  padding: 2rem;
-  color: ${(props) => props.theme.contrast};
+  /* the page footer brings its own gap */
+  font-family: var(--font-sans);
+  font-size: 17px;
+  color: var(--ink-muted);
 
-  @media (max-width: 768px) {
-    padding: 1rem;
+  & > * {
+    max-width: 64ch;
   }
 `;
 
-const Header = styled.div`
-  text-align: center;
-  margin-bottom: 2.5rem;
+/* the headline promise, set as a pull-quote under a rose rule */
+const InfoBox = styled(FadeUpGroup)`
+  margin-bottom: clamp(48px, 6vw, 72px);
 `;
 
-const HeaderIconWrapper = styled.div`
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  margin-bottom: 1rem;
-  isolation: isolate;
-`;
-
-const HidingPhoto = styled.img`
-  position: absolute;
-  width: 48px;
-  height: 48px;
-  border-radius: 12px;
-  object-fit: cover;
-  transform: rotate(20deg);
-  top: -27px;
-  right: -23px;
-  z-index: 0;
-  border: 2px solid rgba(144, 116, 242, 0.3);
-  opacity: 0.9;
-`;
-
-const HeaderIcon = styled.div`
-  position: relative;
-  z-index: 10;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 64px;
-  height: 64px;
-  background: #1a1a2e;
-  border: 1px solid rgba(144, 116, 242, 0.2);
-  border-radius: 16px;
-  color: #9074f2;
-`;
-
-const HeaderTitle = styled.h1`
-  font-size: 2rem;
-  font-weight: 700;
-  margin: 0 0 0.5rem;
-  color: ${(props) => props.theme.contrast};
-`;
-
-const HeaderSubtitle = styled.p`
-  font-size: 1rem;
-  color: ${(props) => props.theme.textColor};
-  margin: 0;
-  opacity: 0.7;
-`;
-
-const InfoBox = styled.div`
-  display: flex;
-  gap: 1rem;
-  padding: 1.25rem;
-  background: rgba(76, 175, 80, 0.08);
-  border: 1px solid rgba(76, 175, 80, 0.2);
-  border-radius: 12px;
-  margin-bottom: 2.5rem;
-
-  @media (max-width: 600px) {
-    flex-direction: column;
-    gap: 0.75rem;
-  }
-`;
-
-const InfoBoxIcon = styled.div`
-  flex-shrink: 0;
-  color: #4caf50;
-  margin-top: 2px;
-`;
-
-const InfoBoxContent = styled.div`
-  flex: 1;
+/* draws in with the title, so nothing paints ahead of the entrance */
+const InfoRule = styled(DrawOnLine)`
+  margin-bottom: 20px;
+  color: var(--rose);
 `;
 
 const InfoBoxTitle = styled.p`
-  font-size: 0.9375rem;
-  font-weight: 600;
-  color: ${(props) => props.theme.contrast};
-  margin: 0 0 0.5rem;
+  margin: 0 0 14px;
+  font-family: var(--font-serif-display);
+  font-style: italic;
+  font-variation-settings: var(--fr-text);
+  font-size: clamp(24px, 1vw + 18px, 30px);
+  font-weight: 380;
+  letter-spacing: -0.005em;
+  line-height: 1.3;
+  color: var(--ink);
 `;
 
 const InfoBoxText = styled.p`
-  font-size: 0.875rem;
-  line-height: 1.6;
-  color: ${(props) => props.theme.textColor};
   margin: 0;
+  font-size: 1em;
+  letter-spacing: -0.003em;
+  line-height: 1.65;
+  color: var(--ink-muted);
 `;
 
-const Section = styled.section`
-  margin-bottom: 2rem;
+/** A prose section: its blocks reveal one after another as it scrolls in */
+function Section({ children, baseDelay = 0 }: { children: ReactNode; baseDelay?: number }) {
+  return (
+    <SectionGroup forwardedAs="section" size="sm" blur={false} baseDelay={baseDelay}>
+      {children}
+    </SectionGroup>
+  );
+}
+
+const SectionGroup = styled(FadeUpGroup)`
+  margin-bottom: clamp(40px, 5vw, 56px);
+`;
+
+/* the H3 recipe (spec §3.3) on a semantic h2 */
+const sectionTitle = `
+  margin: 0 0 16px;
+  font-family: var(--font-serif-display);
+  font-style: italic;
+  font-variation-settings: var(--fr-sub);
+  font-size: clamp(24px, 1vw + 18px, 30px);
+  font-weight: 480;
+  letter-spacing: -0.012em;
+  line-height: 1.15;
+  text-transform: lowercase;
+  color: var(--ink);
 `;
 
 const SectionHeader = styled.h2`
-  font-size: 1.125rem;
-  font-weight: 600;
-  color: ${(props) => props.theme.contrast};
-  margin: 0 0 1rem;
+  ${sectionTitle}
 `;
 
 const Paragraph = styled.p`
-  font-size: 0.9375rem;
-  line-height: 1.7;
-  color: ${(props) => props.theme.textColor};
-  margin: 0 0 1rem;
+  margin: 0 0 1em;
+  font-size: 1em;
+  letter-spacing: -0.003em;
+  line-height: 1.65;
+  color: var(--ink-muted);
+
+  i {
+    color: var(--ink);
+  }
 `;
 
-const List = styled.ul`
-  margin: 0 0 1rem;
-  padding-left: 0;
+// Disclosure statuses: typographic rows between hairlines, no boxes
+
+const BadgeSection = styled(FadeUpGroup)`
+  margin: 0 0 clamp(48px, 6vw, 72px);
+  padding: 0;
   list-style: none;
+  border-bottom: 1px solid var(--hairline);
 `;
 
-const ListItem = styled.li`
-  font-size: 0.9375rem;
-  line-height: 1.7;
-  color: ${(props) => props.theme.textColor};
-  margin-bottom: 0.75rem;
-  padding-left: 1.5rem;
-  position: relative;
-
-  &::before {
-    content: "";
-    position: absolute;
-    left: 0;
-    top: 0.6em;
-    width: 6px;
-    height: 6px;
-    background: rgba(144, 116, 242, 0.5);
-    border-radius: 50%;
-  }
-
-  strong {
-    color: ${(props) => props.theme.contrast};
-  }
-`;
-
-const BadgeSection = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-  margin-bottom: 2.5rem;
-`;
-
-const BadgeCard = styled.div`
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 12px;
-  padding: 1.25rem;
+const BadgeCard = styled.li`
+  padding: 28px 0;
+  border-top: 1px solid var(--hairline);
 `;
 
 const BadgeHeader = styled.div`
   display: flex;
   align-items: center;
-  gap: 0.75rem;
-  margin-bottom: 0.75rem;
+  gap: 12px;
+  margin-bottom: 12px;
 `;
 
 const BadgeIconWrapper = styled.div<{ $variant: "none" | "reviewed" | "assisted" }>`
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 8px;
+  display: inline-flex;
   flex-shrink: 0;
+  color: ${(p) =>
+    p.$variant === "reviewed"
+      ? "var(--lilac)"
+      : p.$variant === "assisted"
+        ? "var(--honey)"
+        : "var(--ink-faint)"};
 
-  ${(p) => {
-    switch (p.$variant) {
-      case "none":
-        return `
-          background: rgba(128, 128, 128, 0.15);
-          border: 1px solid rgba(128, 128, 128, 0.25);
-          color: #888;
-        `;
-      case "reviewed":
-        return `
-          background: rgba(100, 149, 237, 0.15);
-          border: 1px solid rgba(100, 149, 237, 0.25);
-          color: #6495ed;
-        `;
-      case "assisted":
-        return `
-          background: rgba(255, 193, 7, 0.15);
-          border: 1px solid rgba(255, 193, 7, 0.25);
-          color: #ffc107;
-        `;
-    }
-  }}
-`;
-
-const BadgeTitle = styled.h3`
-  font-size: 0.9375rem;
-  font-weight: 600;
-  color: ${(props) => props.theme.contrast};
-  margin: 0;
-`;
-
-const BadgeDescription = styled.p`
-  font-size: 0.875rem;
-  line-height: 1.6;
-  color: ${(props) => props.theme.textColor};
-  margin: 0 0 0.75rem;
-`;
-
-const BadgeNote = styled.p`
-  font-size: 0.8125rem;
-  line-height: 1.6;
-  color: ${(props) => props.theme.textColor};
-  margin: 0;
-  padding: 0.75rem;
-  background: rgba(255, 255, 255, 0.03);
-  border-radius: 8px;
-  opacity: 0.8;
-
-  strong {
-    color: ${(props) => props.theme.contrast};
+  svg {
+    width: 18px;
+    height: 18px;
   }
 `;
 
-const PreLLMSection = styled.div`
-  background: rgba(144, 116, 242, 0.05);
-  border: 1px solid rgba(144, 116, 242, 0.15);
-  border-radius: 16px;
-  padding: 1.5rem;
-  margin-bottom: 2.5rem;
+const BadgeTitle = styled.h3`
+  margin: 0;
+  font-family: var(--font-serif-display);
+  font-variation-settings: "SOFT" 50;
+  font-size: 22px;
+  font-weight: 540;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+  color: var(--ink);
 `;
 
-const PreLLMHeader = styled.div`
+const BadgeDescription = styled.p`
+  margin: 0 0 16px;
+  font-size: 1em;
+  letter-spacing: -0.003em;
+  line-height: 1.65;
+  color: var(--ink-muted);
+
+  b {
+    font-weight: 600;
+    color: var(--ink);
+  }
+`;
+
+const BadgeNote = styled.p`
+  margin: 0;
+  padding-left: 16px;
+  border-left: 1px solid var(--hairline-strong);
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--ink-faint);
+
+  strong {
+    font-weight: 600;
+    color: var(--ink-muted);
+  }
+`;
+
+// Pre-LLM articles: a two-column list of rows
+
+const PreLLMSection = styled(FadeUpGroup)`
+  && {
+    max-width: none;
+  }
+
+  margin-bottom: clamp(48px, 6vw, 72px);
+`;
+
+const PreLLMHeader = styled.h2`
+  ${sectionTitle}
   display: flex;
   align-items: center;
-  gap: 0.75rem;
-  font-size: 1rem;
-  font-weight: 600;
-  color: ${(props) => props.theme.contrast};
-  margin-bottom: 0.5rem;
+  gap: 12px;
 
   svg {
-    color: #9074f2;
+    flex: none;
+    width: 20px;
+    height: 20px;
+    color: var(--rose-fill);
   }
 `;
 
 const PreLLMDescription = styled.p`
-  font-size: 0.8125rem;
-  line-height: 1.5;
-  color: ${(props) => props.theme.textColor};
-  margin: 0 0 1.25rem;
-  opacity: 0.7;
+  max-width: 64ch;
+  margin: 0 0 24px;
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--ink-faint);
 `;
 
 const PreLLMGrid = styled.div`
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-  gap: 0.75rem;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  column-gap: 40px;
 `;
 
-const PreLLMCard = styled(Link)`
-  display: block;
-  padding: 0.875rem;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 10px;
-  text-decoration: none;
-  transition: all 0.2s ease;
-  position: relative;
-
-  &:hover {
-    background: rgba(144, 116, 242, 0.1);
-    border-color: rgba(144, 116, 242, 0.3);
-  }
-`;
-
-const PreLLMCardTitle = styled.h4`
-  font-size: 0.8125rem;
+const PreLLMCardTitle = styled.h3`
+  margin: 0 0 4px;
+  font-family: var(--font-sans);
+  font-size: 16px;
   font-weight: 500;
-  color: ${(props) => props.theme.contrast};
-  margin: 0 0 0.375rem;
   line-height: 1.4;
-  padding-right: 1.5rem;
+  color: var(--ink);
+  transition: color var(--dur-micro) var(--ease-silk);
 `;
 
 const PreLLMCardDate = styled.span`
-  font-size: 0.6875rem;
-  color: ${(props) => props.theme.textColor};
-  opacity: 0.6;
+  font-size: 13.5px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-faint);
 `;
 
 const PreLLMCardArrow = styled.span`
   position: absolute;
-  top: 0.875rem;
-  right: 0.875rem;
-  color: ${(props) => props.theme.textColor};
-  opacity: 0.3;
-  transition: all 0.2s ease;
-
-  ${PreLLMCard}:hover & {
-    opacity: 0.7;
-    color: #9074f2;
-    transform: translateX(2px);
-  }
+  top: 16px;
+  right: 0;
+  display: inline-flex;
+  color: var(--ink-faint);
+  transition:
+    color var(--dur-micro) var(--ease-silk),
+    transform var(--dur-hover) var(--ease-silk);
 `;
 
-const LinkText = styled.a`
-  color: #9074f2;
+const PreLLMCard = styled(Link)`
+  position: relative;
+  display: block;
+  padding: 14px 28px 14px 0;
+  border-top: 1px solid var(--hairline);
   text-decoration: none;
 
-  &:hover {
-    text-decoration: underline;
+  @media (hover: hover) {
+    &:hover ${PreLLMCardTitle} {
+      color: var(--rose);
+    }
+
+    &:hover ${PreLLMCardArrow} {
+      color: var(--rose);
+      transform: translateX(4px);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &:hover ${PreLLMCardArrow} {
+      transform: none;
+    }
   }
 `;
 
 const LastUpdated = styled.p`
-  font-size: 0.75rem;
-  color: ${(props) => props.theme.textColor};
-  margin: 2rem 0 0;
-  text-align: center;
-  opacity: 0.5;
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 500;
+  letter-spacing: 0.005em;
+  line-height: 1.45;
+  color: var(--ink-faint);
 `;

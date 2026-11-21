@@ -1,17 +1,36 @@
 import { SignedIn, SignedOut, useUser } from "@clerk/nextjs";
-import { Check, Crown, ExternalLink, Loader2 } from "lucide-react";
+import { Crown, Loader2 } from "lucide-react";
 import Head from "next/head";
-import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useState } from "react";
-import styled, { keyframes } from "styled-components";
-import SuperLegendIcon from "../../assets/img/super-legend.png";
-import SuperLegend2Icon from "../../assets/img/super-legend-2.png";
-import { AnimatedMinimalView } from "../../components/layout/minimal";
+import { type ReactNode, useEffect, useState } from "react";
+import styled, { css, keyframes } from "styled-components";
+import { Sparkle } from "@/components/decor/Sparkle";
+import { FadeUp, FadeUpGroup } from "@/components/motion/FadeUp";
+import { RiseWords } from "@/components/motion/RiseWords";
+import { SimpleNavbar } from "@/components/navbar/simple";
+import { Button } from "@/components/ui/Button";
+import { useVeil, type VeilSettings } from "@/lib/veil-store";
 
 type ClerkPlan = "super_legend" | "super_legend_2" | null;
 
+/** The support pages' veil (spec §10.2 /support), at full glow for the thank-you */
+const THANKS_VEIL: Partial<VeilSettings> = {
+  intensity: 1,
+  dimTo: 0.75,
+  motion: "live",
+  warm: 0.6,
+  heroBoost: false,
+};
+
+interface NextStep {
+  text: ReactNode;
+  href?: string;
+  /** Opens in a new tab */
+  newTab?: boolean;
+}
+
 export default function SupportThanks() {
+  useVeil(THANKS_VEIL);
   const { user } = useUser();
   const [syncStatus, setSyncStatus] = useState<"syncing" | "synced" | "error">("syncing");
   const [founderNumber, setFounderNumber] = useState<number | null>(null);
@@ -51,51 +70,82 @@ export default function SupportThanks() {
   }, [user]);
 
   const isSuperLegend2 = clerkPlan === "super_legend_2";
-  const tierIcon = isSuperLegend2 ? SuperLegend2Icon : SuperLegendIcon;
+  const tierIcon = isSuperLegend2 ? "/brand/skull-legend-2.svg" : "/brand/skull-legend.svg";
   const tierName = isSuperLegend2 ? "Super Legend II" : "Super Legend";
+
+  const nextSteps: NextStep[] = [
+    {
+      text: "Join the exclusive Discord channel for supporters",
+      href: "https://discord.gg/nevulo",
+      newTab: true,
+    },
+    {
+      text: `Visit the Nevulounge for special ${isSuperLegend2 ? "tier 2" : "supporter"} access`,
+      href: "https://lounge.nev.so",
+    },
+    { text: "Check out the Legend Vault for downloadables", href: "/vault" },
+    { text: "Your badge will appear on your profile" },
+    { text: "Look out for early access content + drops in the Nevulounge" },
+  ];
 
   return (
     <ThanksView>
-      <ContentContainer>
+      <SimpleNavbar />
+
+      <Main>
         <SignedIn>
-          <SuccessIcon>
-            <Check size={48} strokeWidth={3} />
-          </SuccessIcon>
+          <Hero>
+            <TitleWrap>
+              <RiseWords
+                as="h1"
+                words={[
+                  "you",
+                  "are",
+                  "a",
+                  <Tier key="super">Super</Tier>,
+                  <Tier key="legend">
+                    Legend
+                    {isSuperLegend2 && <Numeral> II</Numeral>}
+                  </Tier>,
+                ]}
+                label={`you are a ${tierName}`}
+                immediate
+                delay={80}
+              />
+              <TitleSparkle>
+                <Sparkle size={14} tone="honey" pop={{ delay: 900 }} />
+              </TitleSparkle>
+            </TitleWrap>
 
-          <Title>
-            you are a<br />
-            <TierHighlight>{tierName}</TierHighlight>
-          </Title>
-
-          <Subtitle>
-            Thank you so much for your support, {user?.firstName || "friend"}!
-            <br />
-            Your subscription means the world to me.
-          </Subtitle>
+            <Lede forwardedAs="p" immediate delay={260}>
+              Thank you so much for your support, {user?.firstName || "friend"}. Your subscription
+              means the world to me.
+            </Lede>
+          </Hero>
 
           {syncStatus === "synced" && clerkPlan && (
-            <IconWrapper>
-              <Image src={tierIcon} alt={tierName} width={80} height={80} />
-            </IconWrapper>
+            <TierIcon size="sm">
+              <img src={tierIcon} alt={tierName} width={72} height={72} />
+            </TierIcon>
           )}
 
           {syncStatus === "syncing" && (
-            <SyncStatus>
-              <Spinner>
-                <Loader2 size={18} />
+            <SyncStatus forwardedAs="p" size="sm" immediate delay={340} role="status">
+              <Spinner aria-hidden="true">
+                <Loader2 size={16} />
               </Spinner>
-              <span>Setting up your perks...</span>
+              Setting up your perks…
             </SyncStatus>
           )}
 
           {syncStatus === "synced" && founderNumber && (
-            <FounderCard>
+            <FounderCard size="sm">
               <FounderBadge>
-                <Crown size={20} />
+                <Crown size={18} strokeWidth={1.75} aria-hidden="true" />
                 Founder #{founderNumber}
               </FounderBadge>
               <FounderText>
-                Congratulations! You&apos;re one of the first 10 supporters and have earned the
+                Congratulations. You&apos;re one of the first 10 supporters and have earned the
                 exclusive <strong>Founder</strong> badge. This badge is permanent and will be
                 displayed on your profile forever.
               </FounderText>
@@ -103,87 +153,63 @@ export default function SupportThanks() {
           )}
 
           {syncStatus === "synced" && !founderNumber && (
-            <SyncStatus $success>
-              <Check size={18} />
-              <span>Your perks are ready!</span>
+            <SyncStatus forwardedAs="p" size="sm" role="status">
+              Your perks are ready.
             </SyncStatus>
           )}
 
           <WhatNext>
-            <WhatNextTitle>What&apos;s next?</WhatNextTitle>
-            <WhatNextItems>
-              <WhatNextItem
-                href="https://discord.gg/nevulo"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                <ItemCheck>
-                  <Check size={14} />
-                </ItemCheck>
-                <ItemContent>
-                  <ItemText>Join the exclusive Discord channel for supporters</ItemText>
-                </ItemContent>
-                <ExternalLink size={14} />
-              </WhatNextItem>
-
-              <WhatNextItem href="https://lounge.nev.so">
-                <ItemCheck>
-                  <Check size={14} />
-                </ItemCheck>
-                <ItemContent>
-                  <ItemText>
-                    Visit the Nevulounge for special {isSuperLegend2 ? "tier 2" : "supporter"}{" "}
-                    access
-                  </ItemText>
-                </ItemContent>
-              </WhatNextItem>
-
-              <WhatNextItem href="/vault">
-                <ItemCheck>
-                  <Check size={14} />
-                </ItemCheck>
-                <ItemContent>
-                  <ItemText>Check out the Legend Vault for downloadables</ItemText>
-                </ItemContent>
-              </WhatNextItem>
-
-              <WhatNextItemStatic>
-                <ItemCheck>
-                  <Check size={14} />
-                </ItemCheck>
-                <ItemContent>
-                  <ItemText>Your badge will appear on your profile</ItemText>
-                </ItemContent>
-              </WhatNextItemStatic>
-
-              <WhatNextItemStatic>
-                <ItemCheck>
-                  <Check size={14} />
-                </ItemCheck>
-                <ItemContent>
-                  <ItemText>Look out for early access content + drops in the Nevulounge</ItemText>
-                </ItemContent>
-              </WhatNextItemStatic>
-            </WhatNextItems>
+            <WhatNextTitle forwardedAs="h2" size="sm">What&apos;s next?</WhatNextTitle>
+            <NextList forwardedAs="ul" size="sm" stagger={60}>
+              {nextSteps.map((step, i) => (
+                <NextItem key={i}>
+                  {step.href ? (
+                    <NextLink
+                      href={step.href}
+                      target={step.newTab ? "_blank" : undefined}
+                      rel={step.newTab ? "noopener noreferrer" : undefined}
+                    >
+                      <NextText>{step.text}</NextText>
+                      <NextGlyph aria-hidden="true" data-glyph={step.newTab ? "external" : "arrow"}>
+                        {step.newTab ? "↗" : "→"}
+                      </NextGlyph>
+                    </NextLink>
+                  ) : (
+                    <NextStatic>
+                      <NextText>{step.text}</NextText>
+                    </NextStatic>
+                  )}
+                </NextItem>
+              ))}
+            </NextList>
           </WhatNext>
 
-          <ButtonRow>
-            <PrimaryButton href="/">Back to Home</PrimaryButton>
-            <SecondaryButton href="/support">View Subscription</SecondaryButton>
+          <ButtonRow size="sm">
+            <Button href="/">Back to Home</Button>
+            <Button variant="ghost" href="/support">
+              View Subscription
+            </Button>
           </ButtonRow>
         </SignedIn>
 
         <SignedOut>
-          <Title>Thank You!</Title>
-          <Subtitle>Please sign in to view your subscription details.</Subtitle>
-          <ButtonRow>
-            <PrimaryButton href="/sign-in?redirect_url=/support/thanks">Sign In</PrimaryButton>
+          <Hero>
+            <TitleWrap>
+              <RiseWords as="h1" text="Thank you" immediate delay={80} />
+            </TitleWrap>
+            <Lede forwardedAs="p" immediate delay={260}>
+              Please sign in to view your subscription details.
+            </Lede>
+          </Hero>
+          <ButtonRow size="sm" immediate delay={340}>
+            <Button href="/sign-in?redirect_url=/support/thanks">Sign In</Button>
           </ButtonRow>
         </SignedOut>
-      </ContentContainer>
+      </Main>
 
       <Head>
-        <title>Thank You! - Nevulo</title>
+        <title>Thank you | Nevulo</title>
+        <meta name="robots" content="noindex, nofollow" key="robots" />
         <meta name="description" content="Thank you for becoming a Super Legend supporter!" />
       </Head>
     </ThanksView>
@@ -194,85 +220,109 @@ export default function SupportThanks() {
 // STYLED COMPONENTS
 // ============================================
 
-const ThanksView = styled(AnimatedMinimalView)`
+/* No opaque background: the global lava veil shows through */
+const ThanksView = styled.div`
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
   min-height: 100vh;
-  padding: 2rem;
+  width: 100%;
 `;
 
-const ContentContainer = styled.div`
-  max-width: 600px;
-  text-align: center;
+const Main = styled.main`
+  flex: 1;
   display: flex;
   flex-direction: column;
   align-items: center;
-`;
-
-const pulse = keyframes`
-  0%, 100% {
-    transform: scale(1);
-  }
-  50% {
-    transform: scale(1.05);
-  }
-`;
-
-const SuccessIcon = styled.div`
-  width: 80px;
-  height: 80px;
-  border-radius: 50%;
-  background: rgba(34, 197, 94, 0.15);
-  display: flex;
-  align-items: center;
   justify-content: center;
-  color: #22c55e;
-  margin-bottom: 1.5rem;
-  animation: ${pulse} 2s ease-in-out infinite;
+  width: min(100% - 2 * var(--gutter), 640px);
+  margin: 0 auto;
+  padding: clamp(32px, 7vh, 80px) 0 clamp(80px, 10vw, 128px);
+  text-align: center;
 `;
 
-const Title = styled.h1`
-  font-family: var(--font-display);
-  font-size: clamp(28px, 5vw, 40px);
-  font-weight: 400;
-  color: ${(props) => props.theme.contrast};
-  margin: 0 0 1rem 0;
-  letter-spacing: -1px;
-  line-height: 1.2;
-`;
-
-const TierHighlight = styled.span`
-  font-family: var(--font-sixtyfour);
-  font-size: clamp(24px, 4vw, 32px);
-  font-weight: 400;
-  background: linear-gradient(135deg, #ffd700, #ff8c00);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-  text-transform: uppercase;
-`;
-
-const Subtitle = styled.p`
-  font-family: var(--font-mono);
-  font-size: 15px;
-  line-height: 1.8;
-  color: ${(props) => props.theme.textColor};
-  margin: 0 0 2rem 0;
-  opacity: 0.9;
-`;
-
-const IconWrapper = styled.div`
-  width: 100px;
-  height: 100px;
-  border-radius: 16px;
-  background: rgba(79, 77, 193, 0.1);
-  padding: 10px;
+const Hero = styled.header`
   display: flex;
+  flex-direction: column;
   align-items: center;
-  justify-content: center;
-  margin-bottom: 2rem;
+  margin-bottom: 36px;
+`;
+
+const TitleWrap = styled.div`
+  position: relative;
+  max-width: 100%;
+
+  h1 {
+    margin: 0;
+    font-family: var(--font-serif-display);
+    font-style: italic;
+    font-variation-settings: var(--fr-title);
+    font-size: clamp(48px, 5vw + 24px, 96px);
+    font-weight: 360;
+    letter-spacing: -0.03em;
+    line-height: 0.95;
+    text-transform: lowercase;
+    color: var(--ink);
+    text-wrap: balance;
+  }
+`;
+
+/* the supporter tier in the warm text accent; gradients stay on the allow-list */
+const Tier = styled.span`
+  color: var(--honey);
+`;
+
+const Numeral = styled.span`
+  text-transform: none;
+`;
+
+const TitleSparkle = styled.span`
+  position: absolute;
+  top: -0.1em;
+  right: -22px;
+  display: flex;
+
+  @media (max-width: 600px) {
+    display: none;
+  }
+`;
+
+const Lede = styled(FadeUp)`
+  max-width: 46ch;
+  margin: 22px 0 0;
+  font-family: var(--font-serif-display);
+  font-style: italic;
+  font-variation-settings: var(--fr-text);
+  font-size: clamp(20px, 0.9vw + 16px, 28px);
+  font-weight: 360;
+  letter-spacing: -0.005em;
+  line-height: 1.38;
+  color: var(--ink-muted);
+`;
+
+const tierPop = keyframes`
+  from {
+    transform: scale(0.6) rotate(-12deg);
+  }
+  to {
+    transform: none;
+  }
+`;
+
+const TierIcon = styled(FadeUp)`
+  display: flex;
+  margin-bottom: 28px;
+
+  img {
+    display: block;
+    filter: drop-shadow(0 10px 18px var(--glow-honey));
+    animation: ${tierPop} var(--dur-petal) var(--ease-petal) both;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    img {
+      animation: none;
+    }
+  }
 `;
 
 const spin = keyframes`
@@ -286,176 +336,167 @@ const spin = keyframes`
 
 const Spinner = styled.span`
   display: flex;
+  color: var(--rose);
   animation: ${spin} 1s linear infinite;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
 `;
 
-const SyncStatus = styled.div<{ $success?: boolean }>`
-  display: flex;
+const SyncStatus = styled(FadeUp)`
+  display: inline-flex;
   align-items: center;
   gap: 10px;
+  margin: 0 0 32px;
+  padding: 10px 18px;
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--r-pill);
   font-family: var(--font-sans);
-  font-size: 14px;
-  color: ${(p) => (p.$success ? "#22c55e" : p.theme.textColor)};
-  margin-bottom: 2rem;
-  padding: 12px 20px;
-  background: ${(p) => (p.$success ? "rgba(34, 197, 94, 0.1)" : "rgba(79, 77, 193, 0.1)")};
-  border-radius: 8px;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.3;
+  color: var(--ink-muted);
 `;
 
-const founderGlow = keyframes`
-  0%, 100% {
-    box-shadow: 0 0 15px rgba(255, 110, 180, 0.4);
-  }
-  50% {
-    box-shadow: 0 0 25px rgba(255, 110, 180, 0.6);
-  }
-`;
-
-const FounderCard = styled.div`
-  background: rgba(255, 110, 180, 0.08);
-  border: 1.5px solid rgba(255, 110, 180, 0.3);
-  border-radius: 12px;
-  padding: 1.5rem;
-  margin-bottom: 2rem;
-  animation: ${founderGlow} 3s ease-in-out infinite;
+/* A typographic block between hairlines, not a card (spec §7.5) */
+const FounderCard = styled(FadeUp)`
   width: 100%;
+  margin-bottom: 36px;
+  padding: 22px 0;
+  border-top: 1px solid var(--hairline);
+  border-bottom: 1px solid var(--hairline);
 `;
 
-const FounderBadge = styled.div`
-  font-family: var(--font-mono);
-  font-size: 18px;
-  font-weight: 700;
-  color: #ff6eb4;
-  margin-bottom: 0.75rem;
+const FounderBadge = styled.p`
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
+  margin: 0 0 10px;
+  font-family: var(--font-serif-display);
+  font-style: italic;
+  font-variation-settings: var(--fr-sub);
+  font-size: clamp(24px, 1vw + 18px, 30px);
+  font-weight: 480;
+  letter-spacing: -0.012em;
+  line-height: 1.15;
+  text-transform: lowercase;
+  font-variant-numeric: lining-nums;
+  color: var(--honey);
 `;
 
 const FounderText = styled.p`
-  font-family: var(--font-sans);
-  font-size: 14px;
-  line-height: 1.6;
-  color: ${(props) => props.theme.textColor};
   margin: 0;
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--ink-muted);
 
   strong {
-    color: #ff6eb4;
+    font-weight: 600;
+    color: var(--ink);
   }
 `;
 
-const WhatNext = styled.div`
-  background: rgba(79, 77, 193, 0.08);
-  border: 1px solid rgba(79, 77, 193, 0.2);
-  border-radius: 12px;
-  padding: 1.5rem;
-  margin-bottom: 2rem;
-  text-align: left;
+// ---- What's next: hairline rows; links carry a nudging → / ↗
+
+const WhatNext = styled.section`
   width: 100%;
+  max-width: 540px;
+  margin-bottom: 40px;
+  text-align: left;
 `;
 
-const WhatNextTitle = styled.h3`
+/* H3 recipe on an h2 (spec §3.3) */
+const WhatNextTitle = styled(FadeUp)`
+  margin: 0 0 12px;
+  font-family: var(--font-serif-display);
+  font-style: italic;
+  font-variation-settings: var(--fr-sub);
+  font-size: clamp(24px, 1vw + 18px, 30px);
+  font-weight: 480;
+  letter-spacing: -0.012em;
+  line-height: 1.15;
+  text-transform: lowercase;
+  color: var(--ink);
+`;
+
+const NextList = styled(FadeUpGroup)`
+  margin: 0;
+  padding: 0;
+  list-style: none;
+`;
+
+const NextItem = styled.li`
+  border-top: 1px solid var(--hairline);
+
+  &:last-child {
+    border-bottom: 1px solid var(--hairline);
+  }
+`;
+
+const NextGlyph = styled.span`
+  flex: none;
+  margin-left: auto;
+  font-family: var(--font-sans);
+  font-size: 15px;
+  color: var(--ink-faint);
+  transition:
+    transform var(--dur-hover) var(--ease-silk),
+    color var(--dur-micro) var(--ease-silk);
+`;
+
+const NextText = styled.span`
   font-family: var(--font-sans);
   font-size: 16px;
-  font-weight: 600;
-  color: ${(props) => props.theme.contrast};
-  margin: 0 0 1rem 0;
+  line-height: 1.5;
+  color: var(--ink-muted);
+  transition: color var(--dur-micro) var(--ease-silk);
 `;
 
-const WhatNextItems = styled.div`
+const rowStyles = css`
   display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 14px 2px;
 `;
 
-const itemBaseStyles = `
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 12px;
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.03);
-  transition: all 0.2s ease;
-`;
-
-const WhatNextItem = styled(Link)`
-  ${itemBaseStyles}
-  text-decoration: none;
+const NextLink = styled(Link)`
+  ${rowStyles}
   color: inherit;
+  text-decoration: none;
 
-  &:hover {
-    background: rgba(79, 77, 193, 0.15);
-    transform: translateX(4px);
+  @media (hover: hover) {
+    &:hover ${NextText} {
+      color: var(--ink);
+    }
+
+    &:hover ${NextGlyph} {
+      color: var(--rose);
+    }
+  }
+
+  /* the glyph nudges the way it points; reduced motion keeps the colour only */
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    &:hover ${NextGlyph}[data-glyph="arrow"] {
+      transform: translateX(4px);
+    }
+
+    &:hover ${NextGlyph}[data-glyph="external"] {
+      transform: translate(2px, -2px);
+    }
   }
 `;
 
-const WhatNextItemStatic = styled.div`
-  ${itemBaseStyles}
-  opacity: 0.8;
+const NextStatic = styled.div`
+  ${rowStyles}
 `;
 
-const ItemCheck = styled.div`
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  background: rgba(34, 197, 94, 0.15);
+const ButtonRow = styled(FadeUp)`
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  color: #22c55e;
-  flex-shrink: 0;
-`;
-
-const ItemContent = styled.div`
-  flex: 1;
-`;
-
-const ItemText = styled.span`
-  font-family: var(--font-sans);
-  font-size: 14px;
-  color: ${(props) => props.theme.textColor};
-`;
-
-const ButtonRow = styled.div`
-  display: flex;
-  gap: 1rem;
-  flex-wrap: wrap;
-  justify-content: center;
-`;
-
-const PrimaryButton = styled(Link)`
-  font-family: var(--font-sans);
-  font-weight: 600;
-  font-size: 14px;
-  padding: 0.875rem 1.5rem;
-  background: linear-gradient(135deg, #4f4dc1, #6b69d6);
-  color: white;
-  text-decoration: none;
-  border-radius: 8px;
-  transition: all 0.2s ease;
-
-  &:hover {
-    opacity: 0.9;
-    transform: translateY(-1px);
-    box-shadow: 0 4px 12px rgba(79, 77, 193, 0.4);
-  }
-`;
-
-const SecondaryButton = styled(Link)`
-  font-family: var(--font-sans);
-  font-weight: 600;
-  font-size: 14px;
-  padding: 0.875rem 1.5rem;
-  background: transparent;
-  color: ${(props) => props.theme.textColor};
-  text-decoration: none;
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  border-radius: 8px;
-  transition: all 0.2s ease;
-
-  &:hover {
-    background: rgba(255, 255, 255, 0.05);
-    border-color: rgba(255, 255, 255, 0.3);
-  }
+  gap: 10px;
 `;

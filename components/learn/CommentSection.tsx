@@ -1,3 +1,4 @@
+import { avatarFor } from "@/lib/brand";
 import { useUser } from "@clerk/nextjs";
 import {
   faCrown,
@@ -19,7 +20,6 @@ import { useQuery as useRQ, useQueryClient } from "@tanstack/react-query";
 import { formatDistanceToNow } from "date-fns";
 import React, { useState } from "react";
 import styled from "styled-components";
-import { LOUNGE_COLORS } from "../../constants/theme";
 import {
   addComment,
   deleteComment,
@@ -243,7 +243,7 @@ export function CommentSection({ postId }: CommentSectionProps) {
         </CommentForm>
       ) : (
         <SignInPrompt>
-          <a href="/sign-in">Sign in</a> to join the conversation
+          <a href="/sign-in">Log in</a> to join the conversation.
         </SignInPrompt>
       )}
 
@@ -253,7 +253,7 @@ export function CommentSection({ postId }: CommentSectionProps) {
           <LoadingState>Loading comments...</LoadingState>
         )}
         {allComments.length === 0 && commentsResponse && (
-          <EmptyState>Be the first to comment!</EmptyState>
+          <EmptyState>No comments yet. Start the conversation.</EmptyState>
         )}
         {allComments.map((comment) => (
           <CommentItem
@@ -286,7 +286,7 @@ export function CommentSection({ postId }: CommentSectionProps) {
         ))}
         {hasMore && (
           <LoadMoreButton onClick={loadMoreComments} disabled={isLoadingMore}>
-            {isLoadingMore ? <FontAwesomeIcon icon={faSpinner} spin /> : "Load More Comments"}
+            {isLoadingMore ? <FontAwesomeIcon icon={faSpinner} spin /> : "load more comments"}
           </LoadMoreButton>
         )}
       </CommentList>
@@ -355,8 +355,8 @@ function CommentItem({
         <AuthorInfo>
           {comment.author?.id ? (
             <AuthorTrigger userId={comment.author.id}>
-              {comment.author.avatarUrl ? (
-                <Avatar src={comment.author.avatarUrl} alt={comment.author.displayName || ""} />
+              {avatarFor(comment.author) ? (
+                <Avatar src={avatarFor(comment.author) ?? ""} alt={comment.author.displayName || ""} />
               ) : (
                 <AvatarPlaceholder>
                   {comment.author.displayName?.charAt(0) || "?"}
@@ -506,22 +506,29 @@ const Header = styled.div`
   margin-bottom: 24px;
 `;
 
+/* H3 recipe (spec §3.3) */
 const Title = styled.h2`
   margin: 0;
-  font-size: 24px;
-  font-weight: 700;
-  color: ${(props) => props.theme.contrast};
-  font-family: var(--font-sans);
+  font-family: var(--font-serif-display);
+  font-style: italic;
+  font-variation-settings: var(--fr-sub);
+  font-size: clamp(24px, 1vw + 18px, 30px);
+  font-weight: 480;
+  letter-spacing: -0.012em;
+  line-height: 1.15;
+  text-transform: lowercase;
+  color: var(--ink);
 `;
 
 const Count = styled.span`
-  background: ${(props) => props.theme.linkColor}22;
-  color: ${(props) => props.theme.linkColor};
+  background: color-mix(in srgb, var(--rose) 13%, transparent);
+  color: var(--rose);
   padding: 4px 12px;
-  border-radius: 16px;
-  font-size: 14px;
+  border-radius: var(--r-pill);
+  font-size: 13.5px;
   font-weight: 600;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
 `;
 
 const CommentForm = styled.form`
@@ -532,23 +539,24 @@ const TextArea = styled.textarea`
   width: 100%;
   min-height: 120px;
   padding: 16px;
-  border-radius: 12px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  background: rgba(255, 255, 255, 0.05);
-  color: ${(props) => props.theme.contrast};
+  border-radius: var(--r-md);
+  border: 1px solid var(--hairline-strong);
+  background: color-mix(in srgb, var(--bg-raised) 70%, transparent);
+  color: var(--ink);
+  caret-color: var(--rose);
   font-family: var(--font-sans);
   font-size: 15px;
   line-height: 1.6;
   resize: vertical;
-  transition: border-color 0.2s ease;
+  transition: border-color var(--dur-micro) var(--ease-silk);
 
   &:focus {
     outline: none;
-    border-color: ${(props) => props.theme.linkColor};
+    border-color: var(--rose);
   }
 
   &::placeholder {
-    color: rgba(255, 255, 255, 0.4);
+    color: var(--ink-faint);
   }
 `;
 
@@ -560,46 +568,66 @@ const FormActions = styled.div`
 `;
 
 const CharCount = styled.span<{ $warning: boolean }>`
-  font-size: 12px;
-  color: ${(props) => (props.$warning ? "#ff6b6b" : "rgba(255, 255, 255, 0.4)")};
-  font-family: var(--font-mono);
+  font-size: 13.5px;
+  color: ${(props) => (props.$warning ? "#ff6b6b" : "var(--ink-faint)")};
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
 `;
 
 const SubmitButton = styled.button`
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 10px 20px;
-  border-radius: 8px;
+  height: 38px;
+  padding: 0 16px;
+  border-radius: var(--r-pill);
   border: none;
-  background: ${(props) => props.theme.linkColor};
-  color: white;
-  font-size: 14px;
+  background: var(--grad-candy);
+  box-shadow: var(--candy-bevel);
+  color: var(--on-candy);
+  font-family: var(--font-sans);
+  font-size: 13.5px;
   font-weight: 600;
+  text-transform: lowercase;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition:
+    color var(--dur-micro) var(--ease-silk),
+    background-color var(--dur-micro) var(--ease-silk),
+    border-color var(--dur-micro) var(--ease-silk),
+    transform var(--dur-hover) var(--ease-silk);
 
   &:hover:not(:disabled) {
-    opacity: 0.9;
-    transform: translateY(-1px);
+    transform: translateY(-2px);
+  }
+
+  &:active:not(:disabled) {
+    transform: scale(0.97);
+    transition-duration: var(--dur-press);
   }
 
   &:disabled {
     opacity: 0.5;
     cursor: not-allowed;
   }
+
+  @media (prefers-reduced-motion: reduce) {
+    &:hover,
+    &:active {
+      transform: none;
+    }
+  }
 `;
 
-const SignInPrompt = styled.div`
-  padding: 20px;
-  text-align: center;
-  background: rgba(255, 255, 255, 0.05);
-  border-radius: 12px;
-  margin-bottom: 32px;
-  color: ${(props) => props.theme.textColor};
+/* A plain muted line, no box */
+const SignInPrompt = styled.p`
+  margin: 0 0 32px;
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--ink-muted);
 
   a {
-    color: ${(props) => props.theme.linkColor};
+    color: var(--rose);
     text-decoration: none;
     font-weight: 600;
 
@@ -609,23 +637,24 @@ const SignInPrompt = styled.div`
   }
 `;
 
+/* Comments are typographic rows (spec §7.5: no cards for text lists),
+   separated by hairlines */
 const CommentList = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 16px;
 `;
 
 const EmptyState = styled.div`
   text-align: center;
   padding: 40px;
-  color: ${(props) => props.theme.textColor};
+  color: var(--ink-muted);
   font-size: 15px;
 `;
 
 const LoadingState = styled.div`
   text-align: center;
   padding: 40px;
-  color: ${(props) => props.theme.textColor};
+  color: var(--ink-muted);
   font-size: 15px;
   opacity: 0.7;
 `;
@@ -634,18 +663,22 @@ const LoadMoreButton = styled.button`
   width: 100%;
   padding: 12px 20px;
   margin-top: 16px;
-  border-radius: 8px;
-  border: 1px solid rgba(255, 255, 255, 0.15);
-  background: rgba(255, 255, 255, 0.05);
-  color: ${(props) => props.theme.textColor};
+  border-radius: var(--r-pill);
+  border: 1px solid var(--hairline-strong);
+  background: transparent;
+  color: var(--ink-muted);
   font-size: 14px;
   font-weight: 500;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition:
+    color var(--dur-micro) var(--ease-silk),
+    background-color var(--dur-micro) var(--ease-silk),
+    border-color var(--dur-micro) var(--ease-silk),
+    transform var(--dur-hover) var(--ease-silk);
 
   &:hover:not(:disabled) {
-    background: rgba(255, 255, 255, 0.1);
-    border-color: rgba(255, 255, 255, 0.25);
+    color: var(--ink);
+    border-color: color-mix(in srgb, var(--rose) 60%, transparent);
   }
 
   &:disabled {
@@ -654,16 +687,11 @@ const LoadMoreButton = styled.button`
   }
 `;
 
+/* Top-level comments are rows ruled off by a hairline; replies hang off the
+   2px rule of their RepliesContainer */
 const CommentCard = styled.div<{ $isReply?: boolean }>`
-  padding: ${(props) => (props.$isReply ? "10px 12px" : "16px")};
-  background: rgba(255, 255, 255, 0.03);
-  border-radius: ${(props) => (props.$isReply ? "8px" : "12px")};
-  border: 1px solid rgba(255, 255, 255, 0.06);
-  transition: background 0.2s ease;
-
-  &:hover {
-    background: rgba(255, 255, 255, 0.05);
-  }
+  padding: ${(props) => (props.$isReply ? "4px 0" : "20px 0")};
+  border-top: ${(props) => (props.$isReply ? "none" : "1px solid var(--hairline)")};
 `;
 
 const CommentHeader = styled.div`
@@ -690,8 +718,8 @@ const AvatarPlaceholder = styled.div`
   width: 40px;
   height: 40px;
   border-radius: 50%;
-  background: ${(props) => props.theme.linkColor}33;
-  color: ${(props) => props.theme.linkColor};
+  background: color-mix(in srgb, var(--rose-fill) 20%, transparent);
+  color: var(--rose);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -710,7 +738,7 @@ const AuthorName = styled.div`
   align-items: center;
   gap: 6px;
   font-weight: 600;
-  color: ${(props) => props.theme.contrast};
+  color: var(--ink);
   font-size: 14px;
   flex-wrap: wrap;
   row-gap: 4px;
@@ -722,7 +750,7 @@ const AuthorTrigger = styled(UserPopoutTrigger)`
 
 const AuthorNameTrigger = styled(UserPopoutTrigger)`
   font-weight: 600;
-  color: ${(props) => props.theme.contrast};
+  color: var(--ink);
 
   &:hover {
     text-decoration: underline;
@@ -730,31 +758,35 @@ const AuthorNameTrigger = styled(UserPopoutTrigger)`
 `;
 
 const StaffBadge = styled.span`
-  font-size: 10px;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
+  font-size: 11px;
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-  background: linear-gradient(135deg, ${LOUNGE_COLORS.tier1}, ${LOUNGE_COLORS.tier2});
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
+  text-transform: lowercase;
+  color: var(--honey);
 `;
 
 const TierBadge = styled.span<{ $tier: string }>`
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 2px 6px;
-  background: ${(props) => (props.$tier === "tier2" ? LOUNGE_COLORS.tier2 : LOUNGE_COLORS.tier1)}22;
-  border: 1px solid ${(props) => (props.$tier === "tier2" ? LOUNGE_COLORS.tier2 : LOUNGE_COLORS.tier1)}44;
-  border-radius: 4px;
-  font-size: 10px;
-  font-family: var(--font-mono);
+  height: 20px;
+  padding: 0 8px;
+  /* supporter tiers: honey for super legend II, lilac otherwise */
+  background: ${(props) =>
+    props.$tier === "tier2"
+      ? "color-mix(in srgb, var(--honey-fill) 16%, transparent)"
+      : "color-mix(in srgb, var(--lilac) 13%, transparent)"};
+  border: 1px solid
+    ${(props) =>
+      props.$tier === "tier2"
+        ? "color-mix(in srgb, var(--honey) 35%, transparent)"
+        : "color-mix(in srgb, var(--lilac) 30%, transparent)"};
+  border-radius: var(--r-pill);
+  font-size: 11px;
+  font-family: var(--font-sans);
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-  color: ${(props) => (props.$tier === "tier2" ? LOUNGE_COLORS.tier2 : LOUNGE_COLORS.tier1)};
+  text-transform: lowercase;
+  color: ${(props) => (props.$tier === "tier2" ? "var(--honey)" : "var(--lilac)")};
   white-space: nowrap;
   flex-shrink: 0;
 
@@ -767,8 +799,8 @@ const TierBadge = styled.span<{ $tier: string }>`
 
 const Timestamp = styled.span`
   font-size: 12px;
-  color: ${(props) => props.theme.textColor};
-  opacity: 0.6;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-muted);
 `;
 
 const EditedLabel = styled.span`
@@ -785,24 +817,30 @@ const Actions = styled.div<{ $visible: boolean }>`
 
 const ActionButton = styled.button<{ $danger?: boolean }>`
   padding: 6px 10px;
-  border-radius: 6px;
+  border-radius: var(--r-xs);
   border: none;
-  background: rgba(255, 255, 255, 0.05);
-  color: ${(props) => (props.$danger ? "#ff6b6b" : "rgba(255, 255, 255, 0.6)")};
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
+  color: ${(props) => (props.$danger ? "#ff6b6b" : "var(--ink-muted)")};
   font-size: 12px;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition:
+    color var(--dur-micro) var(--ease-silk),
+    background-color var(--dur-micro) var(--ease-silk),
+    border-color var(--dur-micro) var(--ease-silk),
+    transform var(--dur-hover) var(--ease-silk);
 
   &:hover {
     background: ${(props) =>
-      props.$danger ? "rgba(255, 107, 107, 0.15)" : "rgba(255, 255, 255, 0.1)"};
-    color: ${(props) => (props.$danger ? "#ff6b6b" : "rgba(255, 255, 255, 0.9)")};
+      props.$danger
+        ? "color-mix(in srgb, var(--danger) 15%, transparent)"
+        : "color-mix(in srgb, var(--ink) 10%, transparent)"};
+    color: ${(props) => (props.$danger ? "#ff6b6b" : "var(--ink)")};
   }
 `;
 
 const CommentContent = styled.p`
   margin: 0;
-  color: ${(props) => props.theme.textColor};
+  color: var(--ink-muted);
   font-size: 14px;
   line-height: 1.6;
   white-space: pre-wrap;
@@ -811,17 +849,17 @@ const CommentContent = styled.p`
 const ReplyForm = styled.div`
   margin-top: 16px;
   padding-top: 16px;
-  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  border-top: 1px solid var(--hairline);
 `;
 
 const ReplyInput = styled.textarea`
   width: 100%;
   min-height: 80px;
   padding: 12px;
-  border-radius: 8px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  background: rgba(255, 255, 255, 0.03);
-  color: ${(props) => props.theme.contrast};
+  border-radius: var(--r-xs);
+  border: 1px solid var(--hairline);
+  background: color-mix(in srgb, var(--ink) 3%, transparent);
+  color: var(--ink);
   font-family: var(--font-sans);
   font-size: 14px;
   line-height: 1.5;
@@ -829,11 +867,11 @@ const ReplyInput = styled.textarea`
 
   &:focus {
     outline: none;
-    border-color: ${(props) => props.theme.linkColor};
+    border-color: var(--rose);
   }
 
   &::placeholder {
-    color: rgba(255, 255, 255, 0.3);
+    color: var(--ink-faint);
   }
 `;
 
@@ -846,37 +884,61 @@ const ReplyActions = styled.div`
 
 const CancelButton = styled.button`
   padding: 8px 16px;
-  border-radius: 6px;
-  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: var(--r-xs);
+  border: 1px solid var(--hairline-strong);
   background: transparent;
-  color: ${(props) => props.theme.textColor};
+  color: var(--ink-muted);
   font-size: 13px;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition:
+    color var(--dur-micro) var(--ease-silk),
+    background-color var(--dur-micro) var(--ease-silk),
+    border-color var(--dur-micro) var(--ease-silk),
+    transform var(--dur-hover) var(--ease-silk);
 
   &:hover {
-    background: rgba(255, 255, 255, 0.05);
+    background: color-mix(in srgb, var(--ink) 5%, transparent);
   }
 `;
 
 const ReplyButton = styled.button`
-  padding: 8px 16px;
-  border-radius: 6px;
+  height: 34px;
+  padding: 0 14px;
+  border-radius: var(--r-pill);
   border: none;
-  background: ${(props) => props.theme.linkColor};
-  color: white;
-  font-size: 13px;
+  background: var(--grad-candy);
+  box-shadow: var(--candy-bevel);
+  color: var(--on-candy);
+  font-family: var(--font-sans);
+  font-size: 13.5px;
   font-weight: 600;
+  text-transform: lowercase;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition:
+    color var(--dur-micro) var(--ease-silk),
+    background-color var(--dur-micro) var(--ease-silk),
+    border-color var(--dur-micro) var(--ease-silk),
+    transform var(--dur-hover) var(--ease-silk);
 
   &:hover:not(:disabled) {
-    opacity: 0.9;
+    transform: translateY(-2px);
+  }
+
+  &:active:not(:disabled) {
+    transform: scale(0.97);
+    transition-duration: var(--dur-press);
   }
 
   &:disabled {
     opacity: 0.5;
     cursor: not-allowed;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &:hover,
+    &:active {
+      transform: none;
+    }
   }
 `;
 
@@ -884,7 +946,7 @@ const RepliesContainer = styled.div`
   margin-top: 16px;
   margin-left: 24px;
   padding-left: 16px;
-  border-left: 2px solid rgba(255, 255, 255, 0.08);
+  border-left: 2px solid var(--hairline);
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -905,20 +967,26 @@ const ReactionChip = styled.button<{ $active: boolean }>`
   padding: 4px 8px;
   min-width: 42px;
   height: 26px;
-  border-radius: 12px;
+  border-radius: var(--r-pill);
   border: 1px solid ${(props) =>
-    props.$active ? "rgba(144, 116, 242, 0.4)" : "rgba(255, 255, 255, 0.1)"};
+    props.$active ? "color-mix(in srgb, var(--rose) 55%, transparent)" : "var(--hairline)"};
   background: ${(props) =>
-    props.$active ? "rgba(144, 116, 242, 0.15)" : "rgba(255, 255, 255, 0.03)"};
-  color: ${(props) => (props.$active ? "#9074f2" : "rgba(255, 255, 255, 0.5)")};
+    props.$active
+      ? "color-mix(in srgb, var(--rose-fill) 15%, transparent)"
+      : "color-mix(in srgb, var(--ink) 3%, transparent)"};
+  color: ${(props) => (props.$active ? "var(--rose)" : "var(--ink-muted)")};
   font-size: 12px;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition:
+    color var(--dur-micro) var(--ease-silk),
+    background-color var(--dur-micro) var(--ease-silk),
+    border-color var(--dur-micro) var(--ease-silk),
+    transform var(--dur-hover) var(--ease-silk);
 
   &:hover:not(:disabled) {
-    background: rgba(255, 255, 255, 0.08);
-    border-color: rgba(255, 255, 255, 0.2);
-    color: rgba(255, 255, 255, 0.8);
+    background: color-mix(in srgb, var(--ink) 8%, transparent);
+    border-color: var(--hairline-strong);
+    color: var(--ink-muted);
   }
 
   &:disabled {
@@ -927,8 +995,9 @@ const ReactionChip = styled.button<{ $active: boolean }>`
   }
 
   span {
-    font-family: var(--font-mono);
+    font-family: var(--font-sans);
     font-size: 11px;
+    font-variant-numeric: tabular-nums;
     min-width: 8px;
   }
 `;

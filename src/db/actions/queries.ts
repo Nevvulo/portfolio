@@ -9,7 +9,7 @@ import { getPostsForBento, getPostBySlug } from "../queries/blog";
 import { getStreamSettings, getUpcomingEvents, getLiveStat } from "../queries/stream";
 import { getFeaturedGames, getFeaturedSoftware } from "../queries/software";
 import { getCurrentUser } from "../auth";
-import { eq, and } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { db } from "../index";
 import { blogPosts } from "../schema";
 
@@ -67,7 +67,7 @@ export async function getPostBySlugForEditAction(slug: string) {
 }
 
 /** Get watch history for current user (client-callable). */
-export async function getWatchHistoryAction(limit = 50) {
+export async function getWatchHistoryAction(_limit = 50) {
   const { getWatchHistoryForUser } = await import("./blog");
   return getWatchHistoryForUser();
 }

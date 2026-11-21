@@ -1,21 +1,24 @@
 import {
+  Award,
+  BadgeCheck,
   Bell,
-  ChevronRight,
   Image,
+  type LucideIcon,
   Palette,
   Search,
   ShoppingBag,
-  Sparkles,
-  Star,
   Terminal,
   Trophy,
   User,
   Zap,
 } from "lucide-react";
-import styled, { css, keyframes } from "styled-components";
+import styled, { css } from "styled-components";
 
 const NEVI_AVATAR =
   "https://cdn.discordapp.com/avatars/1448561530428985364/7245e8d45db3af9a800e48dbbd190f0b.png?size=128";
+
+/** Adds @Nevi to a Discord server; the page renders it as a site button under the mock */
+export const NEVI_INVITE_URL = "https://discord.com/oauth2/authorize?client_id=1448561530428985364";
 
 interface CommandPerk {
   command: string;
@@ -26,22 +29,22 @@ interface CommandPerk {
   superLegend2?: string;
   isExclusive?: boolean;
   highlight?: boolean;
-  icon?: React.ComponentType<{ size?: number }>;
+  icon?: LucideIcon;
 }
 
 const GLOBAL_PERKS = [
   {
-    title: "Increased Daily Limits",
+    title: "Increased daily limits",
     description: "10x-20x more uses on premium commands",
     icon: Zap,
   },
   {
-    title: "Exclusive Badges",
+    title: "Exclusive badges",
     description: "Super Legend I & II profile badges",
-    icon: Star,
+    icon: BadgeCheck,
   },
   {
-    title: "Credits Recognition",
+    title: "Credits recognition",
     description: "Featured in /credits command",
     icon: Trophy,
   },
@@ -81,7 +84,7 @@ const COMMANDS: CommandPerk[] = [
     description: "Exclusive supporter badges displayed on your profile",
     superLegend: "Super Legend badge",
     superLegend2: "Super Legend II badge",
-    icon: Sparkles,
+    icon: Award,
   },
   {
     command: "/shop",
@@ -117,7 +120,7 @@ const COMMANDS: CommandPerk[] = [
   },
   {
     command: "/credits",
-    description: "See all supporters - including you!",
+    description: "See every supporter, including you.",
     superLegend: "Listed in Tier I section",
     superLegend2: "Listed in Tier II section",
     icon: Trophy,
@@ -137,7 +140,7 @@ export function DiscordCommandShowcase() {
         <BotAvatar src={NEVI_AVATAR} alt="Nevi Bot" />
         <HeaderContent>
           <BotName>
-            @Nevi <BotTag>BOT</BotTag>
+            @Nevi <BotTag>bot</BotTag>
           </BotName>
           <BotDescription>Exclusive Super Legend command perks</BotDescription>
         </HeaderContent>
@@ -169,10 +172,7 @@ export function DiscordCommandShowcase() {
 
       {/* Super Legend Exclusive Commands */}
       <CommandSection>
-        <CommandSectionTitle>
-          <Star size={14} />
-          Super Legend Command Perks
-        </CommandSectionTitle>
+        <CommandSectionTitle>Super Legend command perks</CommandSectionTitle>
         <CommandList>
           {COMMANDS.map((cmd) => {
             const IconComponent = cmd.icon;
@@ -188,7 +188,7 @@ export function DiscordCommandShowcase() {
                           {opt.name}
                         </CommandOption>
                       ))}
-                      {cmd.isExclusive && <ExclusiveTag>REQUIRED</ExclusiveTag>}
+                      {cmd.isExclusive && <ExclusiveTag>required</ExclusiveTag>}
                     </CommandName>
                     <CommandDesc>{cmd.description}</CommandDesc>
                     {(cmd.freeTier || cmd.superLegend || cmd.superLegend2) && (
@@ -202,7 +202,7 @@ export function DiscordCommandShowcase() {
                         {cmd.superLegend && (
                           <TierBadge $tier="tier1">
                             <TierLabel>
-                              <Star size={10} /> I
+                              <span className="visually-hidden">Super Legend </span>I
                             </TierLabel>
                             <TierValue>{cmd.superLegend}</TierValue>
                           </TierBadge>
@@ -210,7 +210,7 @@ export function DiscordCommandShowcase() {
                         {cmd.superLegend2 && (
                           <TierBadge $tier="tier2">
                             <TierLabel>
-                              <Star size={10} /> II
+                              <span className="visually-hidden">Super Legend </span>II
                             </TierLabel>
                             <TierValue>{cmd.superLegend2}</TierValue>
                           </TierBadge>
@@ -229,25 +229,68 @@ export function DiscordCommandShowcase() {
           })}
         </CommandList>
       </CommandSection>
-
-      {/* CTA */}
-      <InviteCTA
-        href="https://discord.com/oauth2/authorize?client_id=1448561530428985364"
-        target="_blank"
-        rel="noopener noreferrer"
-      >
-        <span>Add @Nevi to your server</span>
-        <ChevronRight size={18} />
-      </InviteCTA>
     </ShowcaseContainer>
   );
 }
 
+/*
+ * A faithful Discord mock (a "screenshot" of the bot), drawn in Discord's own
+ * palette: its dark theme on the dark site and its light theme on the light
+ * site, so it never sits as a dark slab on a light page. The palette keys off
+ * html[data-theme] (set before first paint), never the styled-components
+ * theme, so light visitors get it from the first frame. Solid fills only (the
+ * spec's gradient allow-list); the frame follows the site (--r-lg, static
+ * surface shadow).
+ */
+const discordDark = css`
+  --dc-frame: #2b2d31;
+  --dc-row: #313338;
+  --dc-row-hover: #383a40;
+  --dc-line: #3f4147;
+  --dc-chip: #4e5058;
+  --dc-chip-line: #5c5f66;
+  --dc-text: #f2f3f5;
+  --dc-muted: #b5bac1;
+  --dc-faint: #80848e;
+  --dc-gold: #f7be5c;
+  --dc-icon-wash: rgba(255, 255, 255, 0.05);
+`;
+
+const discordLight = css`
+  --dc-frame: #f2f3f5;
+  --dc-row: #ffffff;
+  --dc-row-hover: #ebedef;
+  --dc-line: #e3e5e8;
+  --dc-chip: #e3e5e8;
+  --dc-chip-line: #d4d7dc;
+  --dc-text: #313338;
+  --dc-muted: #4e5058;
+  --dc-faint: #5c5e66;
+  --dc-gold: #8a5300;
+  --dc-icon-wash: rgba(6, 6, 7, 0.05);
+`;
+
+const BLURPLE = "#5865f2";
+
 const ShowcaseContainer = styled.div`
-  background: #2b2d31;
-  border-radius: 12px;
+  ${discordDark}
+
+  [data-theme="light"] & {
+    ${discordLight}
+  }
+
+  /* the tokens' fallback for a missing attribute (styles/tokens.css) */
+  @media (prefers-color-scheme: light) and (scripting: enabled) {
+    :root:not([data-theme]) & {
+      ${discordLight}
+    }
+  }
+
+  background: var(--dc-frame);
+  border-radius: var(--r-lg);
   overflow: hidden;
-  border: 1px solid #3f4147;
+  border: 1px solid var(--dc-line);
+  box-shadow: var(--surface-shadow);
 `;
 
 const SectionHeader = styled.div`
@@ -255,7 +298,7 @@ const SectionHeader = styled.div`
   align-items: center;
   gap: 12px;
   padding: 16px 20px;
-  background: linear-gradient(135deg, #5865f2 0%, #7289da 100%);
+  background: ${BLURPLE};
 `;
 
 const BotAvatar = styled.img`
@@ -273,25 +316,27 @@ const BotName = styled.div`
   font-family: var(--font-sans);
   font-weight: 700;
   font-size: 18px;
-  color: white;
+  color: #fff;
   display: flex;
   align-items: center;
   gap: 8px;
 `;
 
+/* white on blurple, so it reads on the solid header */
 const BotTag = styled.span`
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 600;
-  padding: 2px 6px;
-  background: #5865f2;
+  line-height: 1.3;
+  padding: 1px 6px;
+  background: #fff;
   border-radius: 4px;
-  color: white;
+  color: #4752c4;
 `;
 
 const BotDescription = styled.div`
   font-family: var(--font-sans);
   font-size: 13px;
-  color: rgba(255, 255, 255, 0.8);
+  color: #fff;
   margin-top: 2px;
 `;
 
@@ -299,8 +344,8 @@ const GlobalPerksBar = styled.div`
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 1px;
-  background: #3f4147;
-  border-bottom: 1px solid #3f4147;
+  background: var(--dc-line);
+  border-bottom: 1px solid var(--dc-line);
 
   @media (max-width: 600px) {
     grid-template-columns: 1fr;
@@ -312,7 +357,7 @@ const GlobalPerk = styled.div`
   align-items: center;
   gap: 10px;
   padding: 12px 16px;
-  background: #313338;
+  background: var(--dc-row);
 `;
 
 const PerkIconWrapper = styled.div`
@@ -323,7 +368,7 @@ const PerkIconWrapper = styled.div`
   height: 32px;
   border-radius: 8px;
   background: rgba(247, 190, 92, 0.15);
-  color: #f7be5c;
+  color: var(--dc-gold);
   flex-shrink: 0;
 `;
 
@@ -333,13 +378,13 @@ const PerkTitle = styled.div`
   font-family: var(--font-sans);
   font-weight: 600;
   font-size: 12px;
-  color: #f2f3f5;
+  color: var(--dc-text);
 `;
 
 const PerkDesc = styled.div`
   font-family: var(--font-sans);
   font-size: 11px;
-  color: #b5bac1;
+  color: var(--dc-muted);
 `;
 
 const DecorationsBanner = styled.div`
@@ -348,12 +393,12 @@ const DecorationsBanner = styled.div`
   justify-content: center;
   gap: 8px;
   padding: 10px 16px;
-  background: linear-gradient(90deg, rgba(247, 190, 92, 0.1) 0%, rgba(230, 126, 34, 0.1) 100%);
-  border-bottom: 1px solid #3f4147;
+  background: rgba(247, 190, 92, 0.12);
+  border-bottom: 1px solid var(--dc-line);
   font-family: var(--font-sans);
   font-size: 12px;
   font-weight: 500;
-  color: #f7be5c;
+  color: var(--dc-gold);
 `;
 
 const CommandSection = styled.div`
@@ -362,15 +407,10 @@ const CommandSection = styled.div`
 
 const CommandSectionTitle = styled.h3`
   font-family: var(--font-sans);
-  font-weight: 700;
-  font-size: 12px;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-  color: #b5bac1;
+  font-weight: 600;
+  font-size: 13px;
+  color: var(--dc-muted);
   margin: 0 0 12px 0;
-  display: flex;
-  align-items: center;
-  gap: 6px;
 `;
 
 const CommandList = styled.div`
@@ -379,32 +419,21 @@ const CommandList = styled.div`
   gap: 8px;
 `;
 
-const pulseHighlight = keyframes`
-  0%, 100% {
-    box-shadow: 0 0 0 0 rgba(88, 101, 242, 0.4);
-  }
-  50% {
-    box-shadow: 0 0 0 4px rgba(88, 101, 242, 0);
-  }
-`;
-
 const CommandItem = styled.div<{ $highlight?: boolean }>`
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
   padding: 12px;
-  background: ${(props) => (props.$highlight ? "rgba(88, 101, 242, 0.15)" : "#313338")};
+  background: ${(props) => (props.$highlight ? "rgba(88, 101, 242, 0.15)" : "var(--dc-row)")};
   border-radius: 8px;
   border: 1px solid ${(props) => (props.$highlight ? "rgba(88, 101, 242, 0.3)" : "transparent")};
-  transition: all 0.2s ease;
-  ${(props) =>
-    props.$highlight &&
-    css`
-      animation: ${pulseHighlight} 3s ease-in-out infinite;
-    `}
+  transition: background-color var(--dur-micro) var(--ease-silk);
 
-  &:hover {
-    background: ${(props) => (props.$highlight ? "rgba(88, 101, 242, 0.2)" : "#383a40")};
+  @media (hover: hover) {
+    &:hover {
+      background: ${(props) =>
+        props.$highlight ? "rgba(88, 101, 242, 0.2)" : "var(--dc-row-hover)"};
+    }
   }
 `;
 
@@ -431,7 +460,7 @@ const CommandName = styled.div`
   font-family: var(--font-mono);
   font-weight: 600;
   font-size: 14px;
-  color: #f2f3f5;
+  color: var(--dc-text);
   display: flex;
   align-items: center;
   flex-wrap: wrap;
@@ -444,26 +473,24 @@ const CommandOption = styled.span<{ $required: boolean }>`
   font-weight: 500;
   padding: 2px 8px;
   border-radius: 4px;
-  background: ${(props) => (props.$required ? "#5865f2" : "#4e5058")};
-  color: ${(props) => (props.$required ? "white" : "#b5bac1")};
+  background: ${(props) => (props.$required ? BLURPLE : "var(--dc-chip)")};
+  color: ${(props) => (props.$required ? "#fff" : "var(--dc-muted)")};
 `;
 
 const ExclusiveTag = styled.span`
   font-family: var(--font-sans);
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
   padding: 2px 6px;
   border-radius: 4px;
-  background: linear-gradient(135deg, #f7be5c, #e67e22);
+  background: #f7be5c;
   color: #1a1a1a;
 `;
 
 const CommandDesc = styled.div`
   font-family: var(--font-sans);
   font-size: 12px;
-  color: #b5bac1;
+  color: var(--dc-muted);
   margin-top: 4px;
 `;
 
@@ -482,14 +509,14 @@ const TierBadge = styled.div<{ $tier: "free" | "tier1" | "tier2" }>`
   border-radius: 6px;
   background: ${(props) =>
     props.$tier === "free"
-      ? "#4e5058"
+      ? "var(--dc-chip)"
       : props.$tier === "tier1"
         ? "rgba(247, 190, 92, 0.15)"
         : "rgba(230, 126, 34, 0.2)"};
   border: 1px solid
     ${(props) =>
       props.$tier === "free"
-        ? "#5c5f66"
+        ? "var(--dc-chip-line)"
         : props.$tier === "tier1"
           ? "rgba(247, 190, 92, 0.3)"
           : "rgba(230, 126, 34, 0.4)"};
@@ -499,17 +526,14 @@ const TierLabel = styled.span`
   font-family: var(--font-sans);
   font-size: 10px;
   font-weight: 600;
-  color: #b5bac1;
-  display: flex;
-  align-items: center;
-  gap: 2px;
+  color: var(--dc-muted);
 `;
 
 const TierValue = styled.span`
   font-family: var(--font-mono);
   font-size: 11px;
   font-weight: 700;
-  color: #f2f3f5;
+  color: var(--dc-text);
 `;
 
 const CommandIconWrapper = styled.div`
@@ -519,26 +543,7 @@ const CommandIconWrapper = styled.div`
   width: 32px;
   height: 32px;
   border-radius: 8px;
-  background: rgba(255, 255, 255, 0.05);
-  color: #80848e;
+  background: var(--dc-icon-wash);
+  color: var(--dc-faint);
   flex-shrink: 0;
-`;
-
-const InviteCTA = styled.a`
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  padding: 14px 20px;
-  background: linear-gradient(135deg, #5865f2, #7289da);
-  color: white;
-  font-family: var(--font-sans);
-  font-weight: 600;
-  font-size: 14px;
-  text-decoration: none;
-  transition: all 0.2s ease;
-
-  &:hover {
-    filter: brightness(1.1);
-  }
 `;

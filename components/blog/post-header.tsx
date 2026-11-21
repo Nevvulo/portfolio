@@ -1,8 +1,8 @@
 import styled from "styled-components";
 
 export const PostHeader = styled.div`
-  border-radius: 8px;
-  color: white;
+  border-radius: var(--r-xs);
+  color: var(--ink);
   width: 100%;
   max-width: 100%;
   flex: 1 1 auto;
@@ -16,7 +16,7 @@ export const PostHeader = styled.div`
     margin-top: 0;
     margin-bottom: 2px;
     font-size: clamp(28px, 5vw, 42px);
-    font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+    font-family: var(--font-sans);
     font-weight: 700;
     letter-spacing: -0.5px;
     line-height: 1.2;
@@ -26,8 +26,8 @@ export const PostHeader = styled.div`
 
   h3 {
     font-size: 16px;
-    color: #b5b5b5;
-    font-family: "Roboto", sans-serif;
+    color: var(--ink-muted);
+    font-family: var(--font-sans);
     letter-spacing: 0px;
     font-weight: 400;
     margin-top: 0.2em;
@@ -36,7 +36,6 @@ export const PostHeader = styled.div`
 
   @media (min-width: 676px) {
     border-radius: 0px;
-    border: 0px solid #212121;
     padding-left: 6vw;
     padding-right: 6vw;
 

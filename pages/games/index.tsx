@@ -1,79 +1,90 @@
+import { PageFooter } from "@/components/editorial/Colophon";
 import Head from "next/head";
 import Image from "next/image";
-import styled from "styled-components";
+import styled, { css } from "styled-components";
 import GolfquestBanner from "../../assets/img/games/golfquest.png";
 import { StrippedLink } from "../../components/generics";
 import { SimpleNavbar } from "../../components/navbar/simple";
+import { PageHeader } from "@/components/editorial/PageHeader";
+import { FadeUpGroup } from "@/components/motion/FadeUp";
+import { useVeil } from "@/lib/veil-store";
 
 export default function GamesPage() {
+  useVeil({ intensity: 0.85, dimTo: 0.72, motion: "live", warm: 0.2, heroBoost: false });
+
   return (
     <PageWrapper>
-      <Background />
-      <SimpleNavbar title="Games" />
+      <SimpleNavbar />
+      <PageHeader
+        title="games"
+        lede="Golf on Roblox, plus one more that's still under wraps."
+      />
 
       <MainContent>
-        <GamesGrid>
+        <GamesGrid immediate baseDelay={420} variant="lift">
           {/* Golfquest Card */}
           <GameCard href="/games/golfquest">
-            <GameImageWrapper>
+            <GameMedia>
               <Image
                 src={GolfquestBanner}
                 alt="Golfquest"
                 fill
+                sizes="(max-width: 860px) 100vw, 640px"
                 style={{ objectFit: "cover" }}
                 priority
               />
-              <GameOverlay $gradient="linear-gradient(135deg, #065f46, #047857)" />
-            </GameImageWrapper>
+            </GameMedia>
             <GameContent>
-              <GameBadgeRow>
-                <ComingSoonBadge>Coming 2026</ComingSoonBadge>
-                <PlatformBadge>Roblox</PlatformBadge>
-              </GameBadgeRow>
-              <GameTitle>Golfquest</GameTitle>
+              <HandTagRow>
+                <HandTag>Coming 2026</HandTag>
+                <HandTag>Roblox</HandTag>
+              </HandTagRow>
+              <GameTitle>
+                Golfquest
+                <TitleArrow aria-hidden="true">→</TitleArrow>
+              </GameTitle>
               <GameDescription>
                 A golf adventure game combining precision mechanics with exploration through
                 beautifully crafted courses.
               </GameDescription>
               <GameTags>
-                <GameTag $color="#10b981">Golf</GameTag>
-                <GameTag $color="#f59e0b">Adventure</GameTag>
-                <GameTag $color="#3b82f6">Multiplayer</GameTag>
+                <GameTag $tone="mint">Golf</GameTag>
+                <GameTag $tone="rose">Adventure</GameTag>
+                <GameTag $tone="lilac">Multiplayer</GameTag>
               </GameTags>
             </GameContent>
           </GameCard>
 
-          {/* Secret Project Card */}
+          {/* Secret Project slot */}
           <SecretGameCard>
-            <SecretContent>
-              <SecretIcon>?</SecretIcon>
-              <SecretBadgeRow>
-                <ComingSoonBadge $variant="secret">Coming 2027</ComingSoonBadge>
-              </SecretBadgeRow>
-              <SecretTitle>Secret Project</SecretTitle>
-              <SecretDescription>
-                Something new is in the works. Reveal coming in a few weeks.
-              </SecretDescription>
-              <SecretHint>Stay tuned...</SecretHint>
-            </SecretContent>
-            <SecretGlow />
+            <SecretIcon aria-hidden="true">?</SecretIcon>
+            <HandTagRow $center>
+              <HandTag>Coming 2027</HandTag>
+            </HandTagRow>
+            <SecretTitle>Secret Project</SecretTitle>
+            <SecretDescription>
+              Something new is in the works. Reveal coming in a few weeks.
+            </SecretDescription>
+            <SecretHint>Stay tuned...</SecretHint>
           </SecretGameCard>
         </GamesGrid>
       </MainContent>
 
+      <PageFooter />
+
       <Head key="games">
-        <title>nevulo - Games</title>
+        <title>Games | Nevulo</title>
         <meta
           name="description"
           content="Explore games I'm developing, including Roblox experiences and other game projects."
         />
-        <meta property="og:title" content="nevulo - Games" />
+        <meta property="og:title" content="Games | Nevulo" />
         <meta
           property="og:description"
           content="Explore games I'm developing, including Roblox experiences and other game projects."
         />
         <meta property="og:url" content="https://nev.so/games" />
-        <meta property="og:site_name" content="nevulo" />
+        <meta property="og:site_name" content="Nevulo" />
         <meta
           property="og:image"
           content="https://nev.so/api/og?title=Games&subtitle=Roblox%20%26%20Game%20Development"
@@ -81,7 +92,7 @@ export default function GamesPage() {
         <meta property="og:image:width" content="1200" />
         <meta property="og:image:height" content="630" />
         <meta name="twitter:card" content="summary_large_image" />
-        <meta name="twitter:title" content="nevulo - Games" />
+        <meta name="twitter:title" content="Games | Nevulo" />
         <meta name="twitter:description" content="Explore games I'm developing." />
         <meta
           name="twitter:image"
@@ -99,214 +110,276 @@ const PageWrapper = styled.div`
   flex-direction: column;
 `;
 
-const Background = styled.div`
-  width: 100%;
-  filter: ${(props) => (props.theme.contrast === "#000" ? "invert(1)" : "")};
-  background: linear-gradient(180deg, rgba(16, 185, 129, 0.02) 0%, rgba(59, 130, 246, 0.02) 100%);
-  height: 100%;
-  z-index: -1;
-  position: fixed;
-  top: 0;
-  left: 0;
-`;
-
 const MainContent = styled.main`
   flex: 1;
-  width: 100%;
-  max-width: 900px;
+  width: min(100% - 2 * var(--gutter), var(--col-wide));
   margin: 0 auto;
-  padding: 2rem 1.5rem 4rem;
+  /* the page footer brings its own gap */
+`;
 
-  @media (max-width: 768px) {
-    padding: 1.5rem 1rem 3rem;
+const GamesGrid = styled(FadeUpGroup)`
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  gap: 24px;
+  align-items: stretch;
+
+  @media (max-width: 860px) {
+    grid-template-columns: minmax(0, 1fr);
   }
 `;
 
-const GamesGrid = styled.div`
-  display: grid;
-  gap: 1.5rem;
+// ---------------------------------------------------------------------------
+// Golfquest: the image-card recipe (spec §7.5)
+// ---------------------------------------------------------------------------
+
+const GameMedia = styled.div`
+  position: relative;
+  height: clamp(200px, 22vw, 300px);
+  border-radius: var(--r-md);
+  overflow: hidden;
+  isolation: isolate;
+  background: var(--bg-deep);
+
+  img {
+    transition: transform 600ms var(--ease-silk);
+  }
+`;
+
+const TitleArrow = styled.span`
+  display: inline-block;
+  margin-left: 0.35em;
+  font-family: var(--font-sans);
+  font-size: 0.75em;
+  font-weight: 500;
+  color: var(--ink-faint);
+  transition:
+    transform var(--dur-hover) var(--ease-silk),
+    color var(--dur-micro) var(--ease-silk);
 `;
 
 const GameCard = styled(StrippedLink)`
-  display: block;
   position: relative;
-  border-radius: 16px;
-  overflow: hidden;
-  background: ${(props) => props.theme.contrast}08;
-  border: 1px solid ${(props) => props.theme.contrast}10;
-  transition: transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 10px;
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  border: 1px solid var(--surface-border);
+  box-shadow: var(--surface-shadow);
+  color: var(--ink);
+  transition: transform 420ms var(--ease-silk);
 
-  &:hover {
-    transform: translateY(-4px);
-    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.15);
-    border-color: ${(props) => props.theme.contrast}20;
+  /* highlight border, pre-painted; only its opacity animates */
+  &::after {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    border-radius: inherit;
+    border: 1px solid color-mix(in srgb, var(--rose) 45%, transparent);
+    box-shadow: 0 22px 44px -26px var(--glow-rose);
+    opacity: 0;
+    transition: opacity var(--dur-hover) var(--ease-silk);
+    pointer-events: none;
   }
-`;
 
-const GameImageWrapper = styled.div`
-  position: relative;
-  width: 100%;
-  height: 220px;
-
-  @media (max-width: 768px) {
-    height: 180px;
+  &:focus-visible::after {
+    opacity: 1;
   }
-`;
 
-const GameOverlay = styled.div<{ $gradient: string }>`
-  position: absolute;
-  inset: 0;
-  background: ${(props) => props.$gradient};
-  opacity: 0.4;
-  mix-blend-mode: multiply;
+  @media (hover: hover) {
+    &:hover {
+      transform: translateY(-4px);
+    }
+
+    &:hover::after {
+      opacity: 1;
+    }
+
+    &:hover ${GameMedia} img {
+      transform: scale(1.03);
+    }
+
+    &:hover ${TitleArrow} {
+      transform: translateX(4px);
+      color: var(--rose);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &,
+    &:hover,
+    &:hover ${GameMedia} img,
+    &:hover ${TitleArrow} {
+      transform: none;
+    }
+  }
 `;
 
 const GameContent = styled.div`
-  padding: 1.5rem;
-`;
-
-const GameBadgeRow = styled.div`
   display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  margin-bottom: 0.75rem;
+  flex-direction: column;
+  flex: 1;
+  padding: 18px 12px 10px;
 `;
 
-const ComingSoonBadge = styled.span<{ $variant?: string }>`
-  display: inline-flex;
-  align-items: center;
-  padding: 0.25rem 0.625rem;
-  font-family: var(--font-mono);
-  font-size: 0.6875rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-  border-radius: 4px;
-  background: ${(props) => (props.$variant === "secret" ? "rgba(168, 85, 247, 0.15)" : "rgba(16, 185, 129, 0.15)")};
-  color: ${(props) => (props.$variant === "secret" ? "#a855f7" : "#10b981")};
-  border: 1px solid ${(props) => (props.$variant === "secret" ? "rgba(168, 85, 247, 0.3)" : "rgba(16, 185, 129, 0.3)")};
+/** Platform and release notes, handwritten (Shantell, --honey) */
+const HandTagRow = styled.div<{ $center?: boolean }>`
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 16px;
+  margin-bottom: 10px;
+
+  ${(p) =>
+    p.$center &&
+    css`
+      justify-content: center;
+    `}
 `;
 
-const PlatformBadge = styled.span`
-  display: inline-flex;
-  align-items: center;
-  padding: 0.25rem 0.625rem;
-  font-family: var(--font-mono);
-  font-size: 0.6875rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-  border-radius: 4px;
-  background: ${(props) => props.theme.contrast}08;
-  color: ${(props) => props.theme.contrast}80;
-  border: 1px solid ${(props) => props.theme.contrast}15;
+const HandTag = styled.span`
+  display: inline-block;
+  font-family: var(--font-hand);
+  font-variation-settings: var(--hand-axes);
+  font-size: 15px;
+  font-weight: 450;
+  line-height: 1.2;
+  text-transform: lowercase;
+  color: var(--honey);
+  rotate: -2deg;
+
+  &:nth-child(even) {
+    rotate: 2deg;
+  }
+`;
+
+const cardTitle = css`
+  margin: 0;
+  font-family: var(--font-serif-display);
+  font-variation-settings: "SOFT" 50;
+  font-weight: 560;
+  font-size: clamp(22px, 1vw + 16px, 28px);
+  letter-spacing: -0.01em;
+  line-height: 1.15;
+  color: var(--ink);
 `;
 
 const GameTitle = styled.h2`
-  font-family: var(--font-sans);
-  font-size: 1.5rem;
-  font-weight: 700;
-  color: ${(props) => props.theme.contrast};
-  margin: 0 0 0.5rem 0;
+  ${cardTitle}
+  margin-bottom: 8px;
 `;
 
 const GameDescription = styled.p`
+  max-width: 52ch;
+  margin: 0 0 20px;
   font-family: var(--font-sans);
-  font-size: 0.9375rem;
-  color: ${(props) => props.theme.contrast}90;
+  font-size: 16px;
   line-height: 1.6;
-  margin: 0 0 1rem 0;
+  color: var(--ink-muted);
 `;
 
 const GameTags = styled.div`
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
+  gap: 8px;
+  margin-top: auto;
 `;
 
-const GameTag = styled.span<{ $color: string }>`
-  padding: 0.25rem 0.75rem;
-  font-family: var(--font-mono);
-  font-size: 0.6875rem;
-  font-weight: 500;
-  border-radius: 12px;
-  background: ${(props) => props.$color}15;
-  color: ${(props) => props.$color};
+type PillTone = "mint" | "rose" | "lilac";
+
+/* §7.5 pastel pills; mint has no token, so its two spec values live here */
+const PILL_TONES: Record<PillTone, ReturnType<typeof css>> = {
+  mint: css`
+    color: var(--mint);
+    background: rgba(159, 227, 199, 0.14);
+
+    [data-theme="light"] & {
+      color: var(--mint);
+      background: rgba(30, 107, 82, 0.1);
+    }
+  `,
+  rose: css`
+    color: var(--rose);
+    background: color-mix(in srgb, var(--rose-fill) 14%, transparent);
+  `,
+  lilac: css`
+    color: var(--lilac);
+    background: color-mix(in srgb, var(--lilac) 14%, transparent);
+  `,
+};
+
+const GameTag = styled.span<{ $tone: PillTone }>`
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 10px;
+  border-radius: var(--r-pill);
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  text-transform: lowercase;
+  ${(p) => PILL_TONES[p.$tone]}
 `;
+
+// ---------------------------------------------------------------------------
+// Secret project: an empty, dashed slot rather than a card
+// ---------------------------------------------------------------------------
 
 const SecretGameCard = styled.div`
-  position: relative;
-  border-radius: 16px;
-  overflow: hidden;
-  background: linear-gradient(135deg, rgba(168, 85, 247, 0.05) 0%, rgba(59, 130, 246, 0.05) 100%);
-  border: 1px dashed ${(props) => props.theme.contrast}20;
-  min-height: 280px;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-`;
-
-const SecretContent = styled.div`
-  position: relative;
-  z-index: 1;
+  min-height: 280px;
+  padding: 40px 28px;
+  border-radius: var(--r-lg);
+  border: 1px dashed var(--hairline-strong);
   text-align: center;
-  padding: 2rem;
 `;
 
 const SecretIcon = styled.div`
-  width: 64px;
-  height: 64px;
-  margin: 0 auto 1.25rem;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-family: var(--font-mono);
-  font-size: 2rem;
-  font-weight: 700;
-  color: #a855f7;
-  background: rgba(168, 85, 247, 0.1);
-  border: 2px dashed rgba(168, 85, 247, 0.3);
-  border-radius: 16px;
-`;
-
-const SecretBadgeRow = styled.div`
-  display: flex;
-  justify-content: center;
-  margin-bottom: 0.75rem;
+  width: 64px;
+  height: 64px;
+  margin-bottom: 18px;
+  border-radius: var(--r-md);
+  border: 1.5px dashed color-mix(in srgb, var(--lilac) 50%, transparent);
+  font-family: var(--font-serif-display);
+  font-style: italic;
+  font-variation-settings: var(--fr-title);
+  font-size: 38px;
+  font-weight: 360;
+  line-height: 1;
+  color: var(--lilac);
+  rotate: -4deg;
 `;
 
 const SecretTitle = styled.h2`
-  font-family: var(--font-sans);
-  font-size: 1.5rem;
-  font-weight: 700;
-  color: ${(props) => props.theme.contrast};
-  margin: 0 0 0.5rem 0;
+  ${cardTitle}
+  margin-bottom: 8px;
 `;
 
 const SecretDescription = styled.p`
-  font-family: var(--font-sans);
-  font-size: 0.9375rem;
-  color: ${(props) => props.theme.contrast}70;
-  line-height: 1.6;
+  max-width: 32ch;
   margin: 0;
-  max-width: 320px;
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--ink-muted);
 `;
 
 const SecretHint = styled.p`
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  color: #a855f7;
-  margin: 1rem 0 0 0;
-  opacity: 0.8;
-`;
-
-const SecretGlow = styled.div`
-  position: absolute;
-  width: 200px;
-  height: 200px;
-  background: radial-gradient(circle, rgba(168, 85, 247, 0.15) 0%, transparent 70%);
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  pointer-events: none;
+  margin: 18px 0 0;
+  font-family: var(--font-hand);
+  font-variation-settings: var(--hand-axes);
+  font-size: 17px;
+  font-weight: 450;
+  line-height: 1.2;
+  text-transform: lowercase;
+  color: var(--rose);
+  rotate: -3deg;
 `;

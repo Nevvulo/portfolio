@@ -17,7 +17,10 @@ export function UserPopout() {
 }
 
 // Trigger wraps children in a styled span
-export const UserPopoutTrigger = styled.span<{ userId?: any }>`
+// `userId` is for callers, not the DOM: keep it off the <span>
+export const UserPopoutTrigger = styled.span.withConfig({
+  shouldForwardProp: (prop) => prop !== "userId",
+})<{ userId?: number | string }>`
   cursor: pointer;
   display: inline-flex;
   align-items: center;

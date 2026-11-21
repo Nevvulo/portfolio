@@ -44,16 +44,40 @@ export function InventoryItemCard({ item, quantity, isUsed, onClick }: Inventory
 
 const Card = styled.div<{ $glowColor: string; $isUsed?: boolean }>`
   position: relative;
-  background: rgba(255, 255, 255, 0.03);
-  border-radius: 12px;
+  background: color-mix(in srgb, var(--ink) 3%, transparent);
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-sm);
   overflow: hidden;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: transform var(--dur-hover) var(--ease-silk);
   opacity: ${(p) => (p.$isUsed ? 0.5 : 1)};
 
-  &:hover {
-    transform: translateY(-2px);
-    box-shadow: ${(p) => `0 4px 20px ${p.$glowColor}33`};
+  /* rarity glow, pre-painted; only its opacity animates */
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    box-shadow: inset 0 0 24px ${(p) => p.$glowColor}33;
+    opacity: 0;
+    transition: opacity var(--dur-hover) var(--ease-silk);
+    pointer-events: none;
+  }
+
+  @media (hover: hover) {
+    &:hover {
+      transform: translateY(-2px);
+    }
+
+    &:hover::after {
+      opacity: 1;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &:hover {
+      transform: none;
+    }
   }
 `;
 
@@ -74,14 +98,14 @@ const CardContent = styled.div`
 const IconImage = styled.img`
   width: 56px;
   height: 56px;
-  border-radius: 10px;
+  border-radius: var(--r-sm);
   object-fit: cover;
 `;
 
 const IconPlaceholder = styled.div<{ $color: string }>`
   width: 56px;
   height: 56px;
-  border-radius: 10px;
+  border-radius: var(--r-sm);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -96,21 +120,19 @@ const ItemInfo = styled.div`
 const ItemName = styled.div`
   font-size: 14px;
   font-weight: 600;
-  color: ${(p) => p.theme.contrast};
+  color: var(--ink);
 `;
 
 const ItemType = styled.div`
   font-size: 11px;
-  color: ${(p) => p.theme.textColor};
-  opacity: 0.6;
+  color: var(--ink-faint);
   text-transform: capitalize;
 `;
 
 const RarityLabel = styled.div<{ $color: string }>`
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
+  text-transform: lowercase;
   color: ${(p) => p.$color};
 `;
 
@@ -119,11 +141,11 @@ const QuantityBadge = styled.div`
   top: 8px;
   right: 8px;
   padding: 2px 6px;
-  background: rgba(144, 116, 242, 0.3);
-  border-radius: 4px;
+  background: color-mix(in srgb, var(--lilac) 30%, transparent);
+  border-radius: var(--r-xs);
   font-size: 11px;
   font-weight: 600;
-  color: white;
+  color: var(--ink);
 `;
 
 const UsedOverlay = styled.div`
@@ -132,9 +154,9 @@ const UsedOverlay = styled.div`
   right: 8px;
   padding: 2px 8px;
   background: rgba(0, 0, 0, 0.6);
-  border-radius: 4px;
-  font-size: 10px;
+  border-radius: var(--r-xs);
+  font-size: 11px;
   font-weight: 600;
   color: rgba(255, 255, 255, 0.7);
-  text-transform: uppercase;
+  text-transform: lowercase;
 `;

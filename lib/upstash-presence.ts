@@ -60,7 +60,7 @@ export async function getAllBufferedWatchTime(): Promise<
 > {
   // Scan for all watch time keys
   const keys: string[] = [];
-  let cursor = 0;
+  let cursor = "0";
 
   do {
     const result = await redis.scan(cursor, {
@@ -69,7 +69,7 @@ export async function getAllBufferedWatchTime(): Promise<
     });
     cursor = result[0];
     keys.push(...result[1]);
-  } while (cursor !== 0);
+  } while (cursor !== "0");
 
   if (keys.length === 0) return [];
 
@@ -81,12 +81,12 @@ export async function getAllBufferedWatchTime(): Promise<
   for (let i = 0; i < keys.length; i++) {
     const key = keys[i];
     const value = values[i];
-    if (value && value > 0) {
-      const parts = key.split(":");
-      if (parts.length === 3) {
+    if (key !== undefined && value && value > 0) {
+      const [, clerkId, postId, ...rest] = key.split(":");
+      if (clerkId !== undefined && postId !== undefined && rest.length === 0) {
         records.push({
-          clerkId: parts[1],
-          postId: parts[2],
+          clerkId,
+          postId,
           totalSeconds: value,
         });
       }
@@ -109,7 +109,7 @@ export async function clearWatchTime(clerkId: string, postId: string): Promise<v
  */
 export async function clearAllWatchTime(): Promise<void> {
   const keys: string[] = [];
-  let cursor = 0;
+  let cursor = "0";
 
   do {
     const result = await redis.scan(cursor, {
@@ -118,7 +118,7 @@ export async function clearAllWatchTime(): Promise<void> {
     });
     cursor = result[0];
     keys.push(...result[1]);
-  } while (cursor !== 0);
+  } while (cursor !== "0");
 
   if (keys.length > 0) {
     await redis.del(...keys);

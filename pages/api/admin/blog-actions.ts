@@ -4,7 +4,7 @@
  * Pages Router cannot use "use server" actions — those only work from App Router.
  * This route provides the same operations via POST { action, ...params }.
  */
-import { and, count, desc, eq, gte, ilike, or, sql } from "drizzle-orm";
+import { and, count, eq, gte, ilike, or, sql } from "drizzle-orm";
 import type { NextApiRequest, NextApiResponse } from "next";
 import { requireCreatorApi } from "@/src/db/api-auth";
 import { db } from "@/src/db";
@@ -192,10 +192,10 @@ export default async function handler(
             ),
           );
         return res.json({
-          totalViews: viewsResult.count,
-          totalReactions: reactionsResult.count,
-          totalComments: commentsResult.count,
-          newPosts: postsResult.count,
+          totalViews: viewsResult?.count ?? 0,
+          totalReactions: reactionsResult?.count ?? 0,
+          totalComments: commentsResult?.count ?? 0,
+          newPosts: postsResult?.count ?? 0,
         });
       }
 
@@ -294,7 +294,7 @@ export default async function handler(
         const [postCount] = await db
           .select({ count: count() })
           .from(blogPosts);
-        return res.json({ postCount: postCount.count, migrated: true });
+        return res.json({ postCount: postCount?.count ?? 0, migrated: true });
       }
 
       default:

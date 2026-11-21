@@ -1,36 +1,57 @@
-import dynamic from "next/dynamic";
+import { PageFooter } from "@/components/editorial/Colophon";
 import { SignedIn, SignedOut } from "@clerk/nextjs";
+import { EmbeddedCheckout, EmbeddedCheckoutProvider } from "@stripe/react-stripe-js";
 import { loadStripe } from "@stripe/stripe-js";
-import { EmbeddedCheckoutProvider, EmbeddedCheckout } from "@stripe/react-stripe-js";
-
-const stripePromise = loadStripe(process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY!);
-import { faCheck, faChevronRight, faCrown, faTrophy } from "@fortawesome/free-solid-svg-icons";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { CornerDownRight, Crown } from "lucide-react";
 import Head from "next/head";
-import Image from "next/image";
 import Link from "next/link";
-import { CornerDownRight } from "lucide-react";
-import { useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import styled, { css, keyframes } from "styled-components";
 import useSWR from "swr";
-import SuperLegendIcon from "../../assets/img/super-legend.png";
-import SuperLegend2Icon from "../../assets/img/super-legend-2.png";
-import NevuloLogo from "../../assets/svg/nevulo-huge-bold-svg.svg";
-import { BackButton, SectionTitle } from "../../components/generics";
-import { AnimatedMinimalView } from "../../components/layout/minimal";
-import { useSupporterStatus } from "../../hooks/useSupporterStatus";
-import { PLANS } from "../../lib/clerk";
+import { SupporterBadge } from "@/components/badges/supporter-badge";
+import { NevuloLockup } from "@/components/brand/NevuloLockup";
+import { Sparkle } from "@/components/decor/Sparkle";
+import { SectionHeader } from "@/components/editorial/SectionHeader";
+import { DrawOnLine } from "@/components/motion/DrawOn";
+import { FadeUp } from "@/components/motion/FadeUp";
+import { RiseWords } from "@/components/motion/RiseWords";
+import { SimpleNavbar } from "@/components/navbar/simple";
+import { SupporterTicket } from "@/components/supporter/SupporterTicket";
+import { Button } from "@/components/ui/Button";
+import { BadgeType } from "@/constants/badges";
+import { useSupporterStatus } from "@/hooks/useSupporterStatus";
+import { PLANS } from "@/lib/clerk";
+import { useVeil, type VeilSettings } from "@/lib/veil-store";
 import type { FounderSpotsResponse } from "../api/founder/spots";
 
-const LightRays = dynamic(
-  () => import("../../components/backgrounds/LightRays").then((m) => ({ default: m.LightRays })),
-  { ssr: false },
-);
+const stripePromise = loadStripe(process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY!);
 
-const PLAN_ICONS = {
-  [PLANS.SUPER_LEGEND]: SuperLegendIcon,
-  [PLANS.SUPER_LEGEND_2]: SuperLegend2Icon,
+/** Spec §10.2: the warm, generous veil of the support pages */
+const SUPPORT_VEIL: Partial<VeilSettings> = {
+  intensity: 0.95,
+  dimTo: 0.75,
+  motion: "live",
+  warm: 0.6,
+  heroBoost: false,
 };
+
+/** The pricing follows the page header's entrance (spec §5.4) */
+const FIRST_BLOCK_DELAY_MS = 420;
+/** Super Legend II follows the ticket */
+const PLAN_STAGGER_MS = 90;
+
+/**
+ * True while the page entrance plays (spec §5.4). A block that reveals by then
+ * was on screen at load, so it waits its turn behind the header.
+ */
+function useEntering(): boolean {
+  const [entering, setEntering] = useState(true);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setEntering(false), FIRST_BLOCK_DELAY_MS);
+    return () => window.clearTimeout(timer);
+  }, []);
+  return entering;
+}
 
 const fetcher = (url: string) => fetch(url).then((res) => res.json());
 
@@ -104,6 +125,19 @@ const PLAN_META: Record<string, { name: string }> = {
   },
 };
 
+const PLAN_BADGES: Record<string, BadgeType> = {
+  [PLANS.SUPER_LEGEND]: BadgeType.SUPER_LEGEND,
+  [PLANS.SUPER_LEGEND_2]: BadgeType.SUPER_LEGEND_2,
+};
+
+type BillingPeriod = "month" | "annual" | "lifetime";
+
+const BILLING_OPTIONS: readonly { value: BillingPeriod; label: string }[] = [
+  { value: "month", label: "Monthly" },
+  { value: "annual", label: "Yearly" },
+  { value: "lifetime", label: "Lifetime" },
+];
+
 function FounderBanner() {
   const { data, error } = useSWR<FounderSpotsResponse>("/api/founder/spots", fetcher, {
     refreshInterval: 30000,
@@ -115,40 +149,34 @@ function FounderBanner() {
   }
 
   return (
-    <BannerContainer>
-      <BannerGlow />
-      <BannerContent>
-        <TrophyIconWrapper>
-          <FontAwesomeIcon icon={faTrophy} />
-        </TrophyIconWrapper>
-        <BannerText>
-          <BannerTitle>LIMITED</BannerTitle>
-          <BannerDescription>
-            The first 10 supporters get access to a special{" "}
-            <FounderHighlight>Founder</FounderHighlight> badge with additional content. Subscribe
-            below, only <SpotsCount>{data.spotsRemaining}</SpotsCount>{" "}
-            {data.spotsRemaining === 1 ? "spot" : "spots"} left!
-          </BannerDescription>
-        </BannerText>
-      </BannerContent>
-    </BannerContainer>
+    <FounderNote size="sm">
+      <LimitedTag>limited</LimitedTag>
+      <FounderText>
+        The first 10 supporters get access to a special <FounderWord>Founder</FounderWord> badge
+        with additional content. Subscribe below, only <SpotsCount>{data.spotsRemaining}</SpotsCount>{" "}
+        {data.spotsRemaining === 1 ? "spot" : "spots"} left.
+      </FounderText>
+    </FounderNote>
   );
 }
 
 interface PlanCardProps {
   planSlug: string;
+  /** The featured tier is printed as the ticket (spec §7.8); others use the surface card */
+  featured?: boolean;
   isActive: boolean;
   isOtherPlanActive: boolean;
   monthlyPrice: number;
   annualMonthlyPrice: number | null;
   activePlanPeriod: "month" | "annual" | null;
-  onCheckout?: (period: "month" | "annual" | "lifetime") => void;
+  onCheckout?: (period: BillingPeriod) => void;
   onManageSubscription?: () => void;
   isCheckoutLoading?: boolean;
 }
 
 function PlanCard({
   planSlug,
+  featured = false,
   isActive,
   isOtherPlanActive,
   monthlyPrice,
@@ -160,7 +188,7 @@ function PlanCard({
 }: PlanCardProps) {
   const meta = PLAN_META[planSlug];
   const features = PLAN_FEATURES[planSlug as keyof typeof PLAN_FEATURES];
-  const [billingPeriod, setBillingPeriod] = useState<"month" | "annual" | "lifetime">("month");
+  const [billingPeriod, setBillingPeriod] = useState<BillingPeriod>("month");
 
   if (!meta || !features) return null;
 
@@ -178,94 +206,116 @@ function PlanCard({
   const isSwitchingPeriod =
     isActive && activePlanPeriod !== null && activePlanPeriod !== billingPeriod;
 
-  const planIcon = PLAN_ICONS[planSlug as keyof typeof PLAN_ICONS];
+  const badgeType = PLAN_BADGES[planSlug] ?? BadgeType.SUPER_LEGEND;
+  // One candy pill per viewport: the ticket carries it, the other tier is a ghost
+  const actionVariant = featured ? "primary" : "ghost";
 
-  return (
-    <PricingCard $isActive={isActive}>
-      {isActive && <ActiveBadge>Active</ActiveBadge>}
+  const stub = (
+    <>
+      <PlanTop>
+        <SupporterBadge type={badgeType} size="medium" />
+        {isActive && <ActiveTag>Active</ActiveTag>}
+      </PlanTop>
 
-      <PlanHeader>
-        {planIcon && (
-          <PlanIconWrapper>
-            <Image src={planIcon} alt={meta.name} width={14} height={14} />
-          </PlanIconWrapper>
-        )}
-        <PlanName>
-          Super Legend{meta.name.includes("II") && <PlanNumeral> II</PlanNumeral>}
-        </PlanName>
-      </PlanHeader>
+      <PlanName $featured={featured}>
+        Super Legend{meta.name.includes("II") && <PlanNumeral> II</PlanNumeral>}
+      </PlanName>
 
       <PriceRow>
-        <PriceAmount>${displayPrice.toFixed(2)}</PriceAmount>
+        <PriceAmount key={billingPeriod}>${displayPrice.toFixed(2)}</PriceAmount>
         <PricePeriod>{billingPeriod === "lifetime" ? " once" : "/month"}</PricePeriod>
       </PriceRow>
 
-      <BillingToggleGroup>
-        <BillingOption $active={billingPeriod === "month"} onClick={() => setBillingPeriod("month")}>
-          Monthly
-        </BillingOption>
-        <BillingOption $active={billingPeriod === "annual"} onClick={() => setBillingPeriod("annual")}>
-          Yearly
-        </BillingOption>
-        <BillingOption $active={billingPeriod === "lifetime"} onClick={() => setBillingPeriod("lifetime")}>
-          Lifetime
-        </BillingOption>
-      </BillingToggleGroup>
+      <BillingChips role="radiogroup" aria-label={`${meta.name} billing period`}>
+        {BILLING_OPTIONS.map((option) => {
+          const checked = billingPeriod === option.value;
+          return (
+            <BillingChip key={option.value} $checked={checked}>
+              <input
+                type="radio"
+                className="visually-hidden"
+                name={`billing-${planSlug}`}
+                value={option.value}
+                checked={checked}
+                onChange={() => setBillingPeriod(option.value)}
+              />
+              {option.label}
+            </BillingChip>
+          );
+        })}
+      </BillingChips>
+    </>
+  );
 
-      <Divider />
-
-      <FeatureList>
+  const body = (
+    <>
+      <Perks>
         {features.map((feature, index) =>
           "isSpecial" in feature && feature.isSpecial ? (
-            <IncludesAllFeature key={index}>
-              <IncludesAllIcon>
-                <CornerDownRight size={14} />
-              </IncludesAllIcon>
-              <IncludesAllContent>
-                <IncludesAllTitle>All 7 features from Super Legend I</IncludesAllTitle>
-                <IncludesAllSubtitle>with increased limits, plus...</IncludesAllSubtitle>
-              </IncludesAllContent>
-            </IncludesAllFeature>
+            <Perk key={index}>
+              <IncludesIcon aria-hidden="true">
+                <CornerDownRight size={15} />
+              </IncludesIcon>
+              <div>
+                <IncludesTitle>All 7 features from Super Legend I</IncludesTitle>
+                <PerkDescription>with increased limits, plus…</PerkDescription>
+              </div>
+            </Perk>
           ) : (
-            <FeatureItem key={index}>
-              <FeatureIcon>
-                <FontAwesomeIcon icon={faCheck} />
-              </FeatureIcon>
-              <FeatureContent>
-                <FeatureTitleRow>
-                  <FeatureTitle>{feature.title}</FeatureTitle>
-                  {"isBeta" in feature && feature.isBeta && <BetaBadge>Beta</BetaBadge>}
-                </FeatureTitleRow>
+            <Perk key={index}>
+              <PerkBullet>
+                {/* honey sparkle bullets are the ticket's signature (spec §7.8) */}
+                {featured ? <Sparkle size={10} tone="honey" /> : <PerkDot />}
+              </PerkBullet>
+              <div>
+                <PerkTitle>
+                  {feature.title}
+                  {"isBeta" in feature && feature.isBeta && <BetaTag>beta</BetaTag>}
+                </PerkTitle>
                 {"description" in feature && feature.description && (
-                  <FeatureDescription>{feature.description}</FeatureDescription>
+                  <PerkDescription>{feature.description}</PerkDescription>
                 )}
-              </FeatureContent>
-            </FeatureItem>
+              </div>
+            </Perk>
           ),
         )}
-      </FeatureList>
+      </Perks>
 
-      <ButtonContainer>
+      <PlanAction>
         <SignedIn>
           {isExactPlanActive ? (
-            <ManageButton onClick={onManageSubscription}>Manage subscription</ManageButton>
+            <Button variant="ghost" onClick={onManageSubscription}>
+              Manage subscription
+            </Button>
           ) : (
-            <SubscribeBtn
-              $isSwitch={isOtherPlanActive || isSwitchingPeriod}
+            <Button
+              variant={actionVariant}
               onClick={() => onCheckout?.(billingPeriod)}
               disabled={isCheckoutLoading}
             >
-              {isCheckoutLoading ? "Redirecting..." : billingPeriod === "lifetime" ? "Buy lifetime" : isOtherPlanActive || isSwitchingPeriod ? "Switch to this plan" : "Subscribe"}
-            </SubscribeBtn>
+              {isCheckoutLoading ? "Redirecting…" : billingPeriod === "lifetime" ? "Buy lifetime" : isOtherPlanActive || isSwitchingPeriod ? "Switch to this plan" : "Subscribe"}
+            </Button>
           )}
         </SignedIn>
         <SignedOut>
-          <SignInPromptButton href="/sign-in?redirect_url=/support">
+          <Button variant={actionVariant} href="/sign-in?redirect_url=/support">
             Sign in to subscribe
-          </SignInPromptButton>
+          </Button>
         </SignedOut>
-      </ButtonContainer>
-    </PricingCard>
+      </PlanAction>
+    </>
+  );
+
+  if (featured) {
+    return <SupporterTicket stub={stub}>{body}</SupporterTicket>;
+  }
+
+  return (
+    <PlanSurface>
+      <SurfaceStub>{stub}</SurfaceStub>
+      <SurfaceRule aria-hidden="true" />
+      <SurfaceBody>{body}</SurfaceBody>
+    </PlanSurface>
   );
 }
 
@@ -284,10 +334,11 @@ const STRIPE_PRICE_MAP: Record<string, Record<string, string>> = {
 };
 
 function CustomPricingTable() {
+  const entering = useEntering();
   const [checkoutLoading, setCheckoutLoading] = useState<string | null>(null);
   const [checkoutClientSecret, setCheckoutClientSecret] = useState<string | null>(null);
 
-  async function handleCheckout(planSlug: string, period: "month" | "annual" | "lifetime") {
+  async function handleCheckout(planSlug: string, period: BillingPeriod) {
     const priceId = STRIPE_PRICE_MAP[planSlug]?.[period];
     if (!priceId) return;
 
@@ -322,42 +373,115 @@ function CustomPricingTable() {
   // Show embedded checkout when a plan is selected
   if (checkoutClientSecret) {
     return (
-      <CheckoutContainer>
-        <BackToPlansButton onClick={() => setCheckoutClientSecret(null)}>
-          ← Back to plans
-        </BackToPlansButton>
-        <EmbeddedCheckoutProvider stripe={stripePromise} options={{ clientSecret: checkoutClientSecret }}>
-          <EmbeddedCheckout />
-        </EmbeddedCheckoutProvider>
+      <CheckoutContainer immediate size="sm" blur={false}>
+        <BackToPlans>
+          <Button
+            variant="ghost"
+            size="sm"
+            sparkle={false}
+            onClick={() => setCheckoutClientSecret(null)}
+          >
+            <span aria-hidden="true">←</span> Back to plans
+          </Button>
+        </BackToPlans>
+        <CheckoutFrame>
+          <EmbeddedCheckoutProvider
+            stripe={stripePromise}
+            options={{ clientSecret: checkoutClientSecret }}
+          >
+            <EmbeddedCheckout />
+          </EmbeddedCheckoutProvider>
+        </CheckoutFrame>
       </CheckoutContainer>
     );
   }
 
+  // Back from the checkout, the plans return without waiting on the header
+  const ticketDelay = entering ? FIRST_BLOCK_DELAY_MS : 0;
+
   return (
     <PricingGrid>
-      <PlanCard
-        planSlug={PLANS.SUPER_LEGEND}
-        isActive={false}
-        isOtherPlanActive={false}
-        monthlyPrice={4.99}
-        annualMonthlyPrice={4.20}
-        activePlanPeriod={null}
-        onCheckout={(period) => handleCheckout(PLANS.SUPER_LEGEND, period)}
-        onManageSubscription={handleManageSubscription}
-        isCheckoutLoading={checkoutLoading === PLANS.SUPER_LEGEND}
-      />
-      <PlanCard
-        planSlug={PLANS.SUPER_LEGEND_2}
-        isActive={false}
-        isOtherPlanActive={false}
-        monthlyPrice={9.99}
-        annualMonthlyPrice={9.08}
-        activePlanPeriod={null}
-        onCheckout={(period) => handleCheckout(PLANS.SUPER_LEGEND_2, period)}
-        onManageSubscription={handleManageSubscription}
-        isCheckoutLoading={checkoutLoading === PLANS.SUPER_LEGEND_2}
-      />
+      <PlanReveal variant="lift" immediate delay={ticketDelay}>
+        <PlanCard
+          featured
+          planSlug={PLANS.SUPER_LEGEND}
+          isActive={false}
+          isOtherPlanActive={false}
+          monthlyPrice={4.99}
+          annualMonthlyPrice={4.20}
+          activePlanPeriod={null}
+          onCheckout={(period) => handleCheckout(PLANS.SUPER_LEGEND, period)}
+          onManageSubscription={handleManageSubscription}
+          isCheckoutLoading={checkoutLoading === PLANS.SUPER_LEGEND}
+        />
+      </PlanReveal>
+      {/* Beside the ticket it plays straight after it; stacked below the fold on
+          narrow screens, it waits until it scrolls in */}
+      <PlanReveal variant="lift" delay={ticketDelay + PLAN_STAGGER_MS}>
+        <PlanCard
+          planSlug={PLANS.SUPER_LEGEND_2}
+          isActive={false}
+          isOtherPlanActive={false}
+          monthlyPrice={9.99}
+          annualMonthlyPrice={9.08}
+          activePlanPeriod={null}
+          onCheckout={(period) => handleCheckout(PLANS.SUPER_LEGEND_2, period)}
+          onManageSubscription={handleManageSubscription}
+          isCheckoutLoading={checkoutLoading === PLANS.SUPER_LEGEND_2}
+        />
+      </PlanReveal>
     </PricingGrid>
+  );
+}
+
+interface SupportRowProps {
+  href: string;
+  name: string;
+  /** Read before the name by assistive tech, e.g. "Support on" */
+  srPrefix?: string;
+  /** Right-aligned on the name's baseline (handle, domain) */
+  meta?: string;
+  /** A line of body copy under the name */
+  description?: string;
+  external?: boolean;
+  /** Position in its list; drives the draw-on / FadeUp stagger */
+  index: number;
+}
+
+/**
+ * Typographic link row, after the /info "say hi" platform rows (spec §9.6):
+ * a hairline that draws on, then the text (FadeUp sm, +150ms), 50ms apart.
+ */
+function SupportRow({ href, name, srPrefix, meta, description, external, index }: SupportRowProps) {
+  const content: ReactNode = (
+    <>
+      <RowRule delay={index * 50} />
+      <RowText forwardedAs="span" size="sm" delay={150 + index * 50}>
+        <RowLine>
+          <RowName>
+            {srPrefix && <span className="visually-hidden">{srPrefix} </span>}
+            {name}
+          </RowName>
+          {meta && <RowMeta>{meta}</RowMeta>}
+          <RowGlyph aria-hidden="true" data-glyph={external ? "external" : "arrow"}>
+            {external ? "↗" : "→"}
+          </RowGlyph>
+        </RowLine>
+        {description && <RowDescription>{description}</RowDescription>}
+      </RowText>
+    </>
+  );
+
+  return (
+    <li>
+      {external ? (
+        <RowAnchor href={href} target="_blank" rel="noopener noreferrer">
+          {content}
+        </RowAnchor>
+      ) : (
+        <RowLink href={href}>{content}</RowLink>
+      )}
+    </li>
   );
 }
 
@@ -370,129 +494,71 @@ function SubscriberBenefits() {
   const isFounder = status?.founderNumber !== undefined && status?.founderNumber !== null;
 
   return (
-    <BenefitsSection>
-      <SectionTitle $centered>Your Benefits</SectionTitle>
+    <SubSection>
+      <SectionHeader title="Your Benefits" align="center" />
 
       {/* Founder Badge Status - only shown to founders */}
       {!isLoading && isFounder && (
-        <FounderStatusCard>
-          <FounderStatusIcon>
-            <FontAwesomeIcon icon={faCrown} />
+        <FounderStatus size="sm">
+          <FounderStatusIcon aria-hidden="true">
+            <Crown size={20} strokeWidth={1.75} />
           </FounderStatusIcon>
-          <FounderStatusContent>
+          <div>
             <FounderStatusTitle>Founder #{status.founderNumber}</FounderStatusTitle>
             <FounderStatusDescription>
-              You&apos;ve got a special permanent badge &amp; Discord role! Thanks for being an
+              You&apos;ve got a special permanent badge &amp; Discord role. Thanks for being an
               early supporter.
             </FounderStatusDescription>
-          </FounderStatusContent>
-        </FounderStatusCard>
+          </div>
+        </FounderStatus>
       )}
 
       {/* Link to /supporter for full benefits */}
-      <ViewBenefitsCard href="/supporter">
-        <ViewBenefitsContent>
-          <ViewBenefitsTitle>View all your perks</ViewBenefitsTitle>
-          <ViewBenefitsDescription>
-            See your full list of benefits including software perks, content access, badges, and
-            more.
-          </ViewBenefitsDescription>
-        </ViewBenefitsContent>
-        <ViewBenefitsArrow>
-          <FontAwesomeIcon icon={faChevronRight} />
-        </ViewBenefitsArrow>
-      </ViewBenefitsCard>
-    </BenefitsSection>
-  );
-}
-
-function PricingSkeletons() {
-  return (
-    <PricingGrid>
-      <SkeletonCard>
-        <SkeletonTitle />
-        <SkeletonPrice />
-        <SkeletonBilling />
-        <SkeletonDivider />
-        <SkeletonFeatures>
-          <SkeletonFeature style={{ width: "85%" }} />
-          <SkeletonFeature style={{ width: "95%" }} />
-          <SkeletonFeature style={{ width: "60%" }} />
-          <SkeletonFeature style={{ width: "50%" }} />
-          <SkeletonFeature style={{ width: "70%" }} />
-          <SkeletonFeature style={{ width: "75%" }} />
-        </SkeletonFeatures>
-        <SkeletonButton />
-      </SkeletonCard>
-      <SkeletonCard>
-        <SkeletonActiveBadge />
-        <SkeletonTitle />
-        <SkeletonPrice />
-        <SkeletonBilling />
-        <SkeletonDivider />
-        <SkeletonFeatures>
-          <SkeletonFeature style={{ width: "70%" }} />
-          <SkeletonFeature style={{ width: "85%" }} />
-          <SkeletonFeature style={{ width: "75%" }} />
-          <SkeletonFeature style={{ width: "80%" }} />
-          <SkeletonFeature style={{ width: "60%" }} />
-          <SkeletonFeature style={{ width: "85%" }} />
-        </SkeletonFeatures>
-        <SkeletonButton />
-      </SkeletonCard>
-    </PricingGrid>
+      <Rows>
+        <SupportRow
+          index={0}
+          href="/supporter"
+          name="View all your perks"
+          description="See your full list of benefits including software perks, content access, badges, and more."
+        />
+      </Rows>
+      <RowsEnd delay={50} />
+    </SubSection>
   );
 }
 
 export default function Support() {
+  useVeil(SUPPORT_VEIL);
+
   return (
     <SupportView>
-      <RaysBackground>
-        <LightRays
-          raysOrigin="top-center"
-          raysColor="#6b69d6"
-          raysSpeed={0.4}
-          lightSpread={1.2}
-          rayLength={2.5}
-          pulsating
-          fadeDistance={1.2}
-          saturation={0.8}
-          followMouse
-          mouseInfluence={0.05}
-        />
-      </RaysBackground>
+      <SimpleNavbar backRoute="/" />
 
-      <BackButtonWrapper>
-        <BackButton href="/" />
-      </BackButtonWrapper>
-
-      <ContentContainer>
-        <IntroSection>
+      <Main>
+        <Intro>
           <IntroTitle>
-            <span>support</span>
-            <NevuloGroup>
-              <LogoWrapper>
-                <Image src={NevuloLogo} alt="Nevulo Logo" width={48} height={48} />
-              </LogoWrapper>
-              nevulo
-            </NevuloGroup>
+            <RiseWords
+              as="h1"
+              words={["support", <IntroLockup key="lockup" size={40} />]}
+              label="support nevulo"
+              immediate
+              delay={80}
+            />
           </IntroTitle>
-          <IntroDescription>
-            If you enjoy my content and want to support what I do,
-            <br />
-            consider becoming a <SuperLegend>Super Legend</SuperLegend>!
-            <br />
-            Your support helps me create more awesome content 💖
-          </IntroDescription>
-        </IntroSection>
+          <IntroLede forwardedAs="p" immediate delay={260}>
+            Help me make more good stuff.
+          </IntroLede>
+          <IntroBody forwardedAs="p" size="sm" immediate delay={340}>
+            If you enjoy my content and want to support what I do, consider becoming a{" "}
+            <SuperLegend>Super Legend</SuperLegend>.
+          </IntroBody>
+        </Intro>
 
         <FounderBanner />
 
-        <PricingContainer>
-          <CustomPricingTable />
-        </PricingContainer>
+        <CustomPricingTable />
 
-        <LifetimeNote>
+        <LifetimeNote forwardedAs="p" size="sm">
           All plans include full access to Nevi Pro bot features.
         </LifetimeNote>
 
@@ -500,61 +566,45 @@ export default function Support() {
           <SubscriberBenefits />
         </SignedIn>
 
-        <AlternativeSupport>
-          <SectionTitle $centered>Other Ways to Support</SectionTitle>
-          <SupportGrid>
-            {/* Ko-fi */}
-            <SupportCategory>
-              <CategoryHeader $color="#FF6433">
-                <AltIcon viewBox="0 0 24 24" fill="currentColor">
-                  <path d="M23.881 8.948c-.773-4.085-4.859-4.593-4.859-4.593H.723c-.604 0-.679.798-.679.798s-.082 7.324-.022 11.822c.164 2.424 2.586 2.672 2.586 2.672s8.267-.023 11.966-.049c2.438-.426 2.683-2.566 2.658-3.734 4.352.24 7.422-2.831 6.649-6.916zm-11.062 3.511c-1.246 1.453-4.011 3.976-4.011 3.976s-.121.119-.31.023c-.076-.057-.108-.09-.108-.09-.443-.441-3.368-3.049-4.034-3.954-.709-.965-1.041-2.7-.091-3.71.951-1.01 3.005-1.086 4.363.407 0 0 1.565-1.782 3.468-.963 1.904.82 1.832 3.011.723 4.311zm6.173.478c-.928.116-1.682.028-1.682.028V7.284h1.77s1.971.551 1.971 2.638c0 1.913-.985 2.667-2.059 3.015z" />
-                </AltIcon>
-                <CategoryTitle>Ko-fi</CategoryTitle>
-              </CategoryHeader>
-              <AltSubscribeButton
-                href="https://ko-fi.com/nevulo"
-                target="_blank"
-                rel="noopener noreferrer"
-                $color="#FF6433"
-              >
-                Support on Ko-fi
-              </AltSubscribeButton>
-            </SupportCategory>
+        <SubSection>
+          <SectionHeader title="Other ways to support" squiggle="Other" align="center" />
+          <Rows>
+            <SupportRow
+              index={0}
+              href="https://ko-fi.com/nevulo"
+              srPrefix="Support on"
+              name="Ko-fi"
+              meta="ko-fi.com/nevulo"
+              external
+            />
+            <SupportRow
+              index={1}
+              href="https://paypal.me/zblakee"
+              srPrefix="Donate via"
+              name="PayPal"
+              meta="paypal.me/zblakee"
+              external
+            />
+          </Rows>
+          <RowsEnd delay={100} />
+        </SubSection>
+      </Main>
 
-            {/* PayPal */}
-            <SupportCategory>
-              <CategoryHeader $color="#0070BA">
-                <AltIcon viewBox="0 0 24 24" fill="currentColor">
-                  <path d="M7.076 21.337H2.47a.641.641 0 0 1-.633-.74L4.944.901C5.026.382 5.474 0 5.998 0h7.46c2.57 0 4.578.543 5.69 1.81 1.01 1.15 1.304 2.42 1.012 4.287-.023.143-.047.288-.077.437-.983 5.05-4.349 6.797-8.647 6.797h-2.19c-.524 0-.968.382-1.05.9l-1.12 7.106zm14.146-14.42a3.35 3.35 0 0 0-.607-.541c-.013.076-.026.175-.041.254-.93 4.778-4.005 7.201-9.138 7.201h-2.19a.563.563 0 0 0-.556.479l-1.187 7.527h-.506l-.24 1.516a.56.56 0 0 0 .554.647h3.882c.46 0 .85-.334.922-.788.06-.26.76-4.852.816-5.09a.932.932 0 0 1 .923-.788h.58c3.76 0 6.705-1.528 7.565-5.946.36-1.847.174-3.388-.777-4.471z" />
-                </AltIcon>
-                <CategoryTitle>PayPal</CategoryTitle>
-              </CategoryHeader>
-              <AltSubscribeButton
-                href="https://paypal.me/zblakee"
-                target="_blank"
-                rel="noopener noreferrer"
-                $color="#0070BA"
-              >
-                Donate via PayPal
-              </AltSubscribeButton>
-            </SupportCategory>
-          </SupportGrid>
-        </AlternativeSupport>
-      </ContentContainer>
+      <PageFooter />
 
       <Head>
-        <title>nevulo - Support</title>
+        <title>Support | Nevulo</title>
         <meta
           name="description"
           content="Support my work and become a Super Legend! Help me create more content and open source projects."
         />
-        <meta property="og:title" content="nevulo - Support" />
+        <meta property="og:title" content="Support | Nevulo" />
         <meta
           property="og:description"
           content="Support my work and become a Super Legend! Help me create more content and open source projects."
         />
         <meta property="og:url" content="https://nev.so/support" />
-        <meta property="og:site_name" content="nevulo" />
+        <meta property="og:site_name" content="Nevulo" />
         <meta
           property="og:image"
           content="https://nev.so/api/og?title=Support&subtitle=Become%20a%20Super%20Legend"
@@ -562,7 +612,7 @@ export default function Support() {
         <meta property="og:image:width" content="1200" />
         <meta property="og:image:height" content="630" />
         <meta name="twitter:card" content="summary_large_image" />
-        <meta name="twitter:title" content="nevulo - Support" />
+        <meta name="twitter:title" content="Support | Nevulo" />
         <meta name="twitter:description" content="Support my work and become a Super Legend!" />
         <meta
           name="twitter:image"
@@ -577,846 +627,631 @@ export default function Support() {
 // STYLED COMPONENTS
 // ============================================
 
-const SupportView = styled(AnimatedMinimalView)`
+/* No opaque background: the global lava veil shows through (spec §4.1) */
+const SupportView = styled.div`
   display: flex;
   flex-direction: column;
   min-height: 100vh;
-  padding-bottom: 4rem;
-  position: relative;
-  overflow: hidden;
-`;
-
-const RaysBackground = styled.div`
-  position: sticky;
-  top: 0;
-  left: 0;
   width: 100%;
-  height: 100vh;
-  margin-bottom: -100vh;
-  z-index: 0;
-  opacity: 0.35;
-  pointer-events: none;
 `;
 
-const BackButtonWrapper = styled.div`
-  position: absolute;
-  top: 1.5rem;
-  left: 1.5rem;
-  z-index: 1;
-`;
-
-const ContentContainer = styled.div`
-  position: relative;
-  max-width: 1000px;
+const Main = styled.main`
+  width: min(100% - 2 * var(--gutter), var(--col-wide));
   margin: 0 auto;
-  padding: 2rem 1rem;
-  width: 100%;
-
-  @media (min-width: 1024px) {
-    padding: 2rem;
-  }
+  /* the page footer brings its own gap */
 `;
 
-const IntroSection = styled.div`
+// ---- Intro: Fraunces "support" + the lockup (centred, like the homepage section)
+
+const Intro = styled.header`
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-top: clamp(32px, 7vh, 80px);
+  margin-bottom: clamp(36px, 5vw, 56px);
   text-align: center;
-  margin-bottom: 3rem;
 `;
 
-const IntroTitle = styled.h1`
-  font-family: var(--font-display);
-  font-weight: 400;
-  font-size: clamp(32px, 5vw, 48px);
-  color: ${(props) => props.theme.contrast};
-  margin: 0 0 1rem 0;
-  letter-spacing: -1px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 16px;
-  flex-wrap: wrap;
+const IntroTitle = styled.div`
+  max-width: 100%;
+  margin-top: 4px;
 
-  @media (max-width: 500px) {
-    flex-direction: column;
-    gap: 8px;
+  h1 {
+    margin: 0;
+    font-family: var(--font-serif-display);
+    font-style: italic;
+    font-variation-settings: var(--fr-title);
+    font-size: clamp(48px, 5vw + 24px, 96px);
+    font-weight: 360;
+    letter-spacing: -0.03em;
+    line-height: 0.95;
+    text-transform: lowercase;
+    color: var(--ink);
+    text-wrap: balance;
   }
 `;
 
-const NevuloGroup = styled.span`
-  display: flex;
-  align-items: center;
-  gap: 16px;
+/* 0.62x the title, so the lockup reads as the title's second word. Its
+   baseline is the skull's box, which hangs below the centred wordmark; the
+   nudge stands the wordmark, not the box, on the title's baseline. */
+const IntroLockup = styled(NevuloLockup)`
+  && {
+    font-size: clamp(30px, 3.1vw + 15px, 60px);
+    font-style: normal;
+    translate: 0 0.137em;
+  }
 `;
 
-const LogoWrapper = styled.span`
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  vertical-align: middle;
+const IntroLede = styled(FadeUp)`
+  max-width: 46ch;
+  margin: 22px 0 0;
+  font-family: var(--font-serif-display);
+  font-style: italic;
+  font-variation-settings: var(--fr-text);
+  font-size: clamp(20px, 0.9vw + 16px, 28px);
+  font-weight: 360;
+  letter-spacing: -0.005em;
+  line-height: 1.38;
+  color: var(--ink-muted);
 `;
 
-const IntroDescription = styled.p`
-  font-family: var(--font-mono);
-  font-size: 15px;
-  line-height: 1.8;
-  letter-spacing: -0.02em;
-  color: ${(props) => props.theme.textColor};
-  max-width: 600px;
-  margin: 0 auto;
-  opacity: 0.9;
+const IntroBody = styled(FadeUp)`
+  max-width: 48ch;
+  margin: 12px 0 0;
+  font-family: var(--font-sans);
+  font-size: clamp(16px, 0.2vw + 15.3px, 17.5px);
+  line-height: 1.65;
+  letter-spacing: -0.003em;
+  color: var(--ink-muted);
 `;
 
 const SuperLegend = styled.span`
-  font-family: var(--font-sans);
-  font-weight: 700;
-  font-size: 17px;
-  letter-spacing: -0.32px;
-  text-transform: uppercase;
-  background: linear-gradient(135deg, #ffd700, #ff8c00);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
+  font-weight: 600;
+  color: var(--honey);
 `;
 
-// Founder Banner Styles
-const founderGlow = keyframes`
-  0%, 100% {
-    opacity: 0.6;
-  }
-  50% {
-    opacity: 1;
-  }
-`;
+// ---- Founder banner: a dashed "coupon" line, no box of colour
 
-const BannerContainer = styled.div`
-  position: relative;
-  margin-bottom: 1.25rem;
-  padding: 0.625rem 0.875rem;
-  background: rgba(255, 110, 180, 0.06);
-  border: 1px solid rgba(255, 110, 180, 0.2);
-  border-radius: 8px;
-  overflow: hidden;
-`;
-
-const BannerGlow = styled.div`
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    135deg,
-    rgba(255, 110, 180, 0.05) 0%,
-    rgba(255, 110, 180, 0.02) 50%,
-    rgba(255, 110, 180, 0.05) 100%
-  );
-  animation: ${founderGlow} 3s ease-in-out infinite;
-  pointer-events: none;
-`;
-
-const BannerContent = styled.div`
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  z-index: 1;
-
-  @media (max-width: 600px) {
-    flex-direction: row;
-    text-align: left;
-  }
-`;
-
-const TrophyIconWrapper = styled.div`
+const FounderNote = styled(FadeUp)`
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 32px;
-  height: 32px;
-  background: rgba(255, 110, 180, 0.12);
-  border-radius: 6px;
-  color: #ff6eb4;
-  font-size: 14px;
-  flex-shrink: 0;
+  gap: 8px 16px;
+  max-width: 620px;
+  margin: 0 auto clamp(32px, 4vw, 44px);
+  padding: 14px 22px;
+  border: 1px dashed var(--hairline-strong);
+  border-radius: var(--r-lg);
+
+  @media (max-width: 560px) {
+    flex-direction: column;
+    text-align: center;
+  }
 `;
 
-const BannerText = styled.div`
-  flex: 1;
+const LimitedTag = styled.span`
+  flex: none;
+  font-family: var(--font-hand);
+  font-variation-settings: var(--hand-axes);
+  font-weight: 500;
+  font-size: 16px;
+  line-height: 1.2;
+  color: var(--honey);
+  rotate: -4deg;
 `;
 
-const BannerTitle = styled.span`
-  display: inline;
-  font-family: var(--font-sans);
-  font-weight: 600;
-  font-size: 10px;
-  color: #ff6eb4;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-  margin-right: 8px;
-  padding: 2px 6px;
-  background: rgba(255, 110, 180, 0.15);
-  border-radius: 3px;
-`;
-
-const BannerDescription = styled.p`
-  font-family: var(--font-sans);
-  font-size: 13px;
-  line-height: 1.4;
-  color: ${(props) => props.theme.textColor};
+const FounderText = styled.p`
   margin: 0;
-  opacity: 0.9;
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--ink-muted);
 `;
 
-const FounderHighlight = styled.span`
+const FounderWord = styled.span`
   font-weight: 600;
-  color: #ff6eb4;
+  color: var(--rose);
 `;
 
 const SpotsCount = styled.span`
   font-weight: 600;
-  color: #ff6eb4;
-  font-size: 13px;
+  font-variant-numeric: lining-nums tabular-nums;
+  color: var(--rose);
 `;
 
-// Pricing Container
-const PricingContainer = styled.div`
-  margin-bottom: 1.5rem;
-`;
-
-const LifetimeNote = styled.p`
-  text-align: center;
-  font-family: var(--font-sans);
-  font-size: 14px;
-  line-height: 1.6;
-  color: ${(props) => props.theme.textColor};
-  opacity: 0.7;
-  max-width: 500px;
-  margin: 0 auto 3rem;
-`;
-
-const LifetimeLink = styled(Link)`
-  color: #a5a3e8;
-  text-decoration: none;
-
-  &:hover {
-    text-decoration: underline;
-  }
-`;
+// ---- Pricing
 
 const PricingGrid = styled.div`
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 1.5rem;
+  grid-template-columns: repeat(2, minmax(0, 380px));
+  justify-content: center;
+  justify-items: center;
+  align-items: stretch;
+  gap: 32px 40px;
 
-  @media (max-width: 700px) {
-    grid-template-columns: 1fr;
+  @media (max-width: 820px) {
+    grid-template-columns: minmax(0, 380px);
   }
 `;
 
-const CheckoutContainer = styled.div`
-  max-width: 600px;
-  margin: 0 auto;
+/* Each plan reveals on its own; a one-cell grid stretches the plan to the row height */
+const PlanReveal = styled(FadeUp)`
+  display: grid;
+  justify-items: center;
   width: 100%;
 `;
 
-const BackToPlansButton = styled.button`
-  background: none;
-  border: none;
-  color: ${(p) => p.theme.textColor};
-  opacity: 0.6;
-  font-family: var(--font-sans);
-  font-size: 14px;
-  cursor: pointer;
-  padding: 0;
-  margin-bottom: 1.5rem;
-  transition: opacity 0.15s;
-
-  &:hover {
-    opacity: 1;
-  }
-`;
-
-// Pricing Card Styles
-const PricingCard = styled.div<{ $isActive?: boolean }>`
-  position: relative;
-  background: ${(props) => props.theme.postBackground};
-  border: 1.5px solid rgba(79, 77, 193, 0.3);
-  border-radius: 12px;
-  padding: 1.5rem;
-  backdrop-filter: blur(10px);
+const PlanSurface = styled.div`
   display: flex;
   flex-direction: column;
-  transition: all 0.2s ease;
-
-  ${(p) =>
-    p.$isActive &&
-    css`
-      border-color: rgba(79, 77, 193, 0.6);
-      box-shadow: 0 0 20px rgba(79, 77, 193, 0.2);
-    `}
-
-  &:hover {
-    border-color: rgba(79, 77, 193, 0.5);
-  }
+  width: min(100%, 380px);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  border: 1px solid var(--surface-border);
+  box-shadow: var(--surface-shadow);
+  color: var(--ink);
 `;
 
-const ActiveBadge = styled.div`
-  position: absolute;
-  top: 1rem;
-  right: 1rem;
-  background: rgba(79, 77, 193, 0.3);
-  color: #a5a3e8;
+const SurfaceStub = styled.div`
+  padding: 28px 28px 26px;
+`;
+
+const SurfaceRule = styled.div`
+  height: 1px;
+  margin: 0 22px;
+  background: var(--hairline);
+`;
+
+const SurfaceBody = styled.div`
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  padding: 26px 28px 28px;
+`;
+
+const PlanTop = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 24px;
+  margin-bottom: 14px;
+`;
+
+const ActiveTag = styled.span`
+  padding: 4px 10px;
+  border: 1px solid color-mix(in srgb, var(--rose) 45%, transparent);
+  border-radius: var(--r-pill);
   font-family: var(--font-sans);
   font-size: 12px;
   font-weight: 600;
-  padding: 4px 12px;
-  border-radius: 6px;
-  border: 1px solid rgba(79, 77, 193, 0.5);
+  line-height: 1;
+  text-transform: lowercase;
+  color: var(--rose);
 `;
 
-const PlanHeader = styled.div`
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 0.75rem;
-`;
-
-const PlanIconWrapper = styled.div`
-  flex-shrink: 0;
-  width: 14px;
-  height: 14px;
-`;
-
-const PlanName = styled.h3`
-  font-family: var(--font-sans);
-  font-size: 17px;
-  font-weight: 700;
-  letter-spacing: -0.32px;
-  text-transform: uppercase;
-  background: linear-gradient(135deg, #ffd700, #ff8c00);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
+const PlanName = styled.h2<{ $featured: boolean }>`
   margin: 0;
+  font-family: var(--font-serif-display);
+  line-height: 1.1;
+  text-transform: lowercase;
+  color: var(--ink);
+
+  ${(p) =>
+    p.$featured
+      ? css`
+          /* ticket: Fraunces italic 30px */
+          font-style: italic;
+          font-variation-settings: var(--fr-sub);
+          font-size: 30px;
+          font-weight: 420;
+          letter-spacing: -0.015em;
+        `
+      : css`
+          /* card title: Fraunces roman, SOFT 50 */
+          font-style: normal;
+          font-variation-settings:
+            "opsz" 36,
+            "SOFT" 50,
+            "WONK" 0;
+          font-size: 26px;
+          font-weight: 560;
+          letter-spacing: -0.012em;
+        `}
 `;
 
+/* the numeral keeps its case */
 const PlanNumeral = styled.span`
-  font-family: var(--font-mono);
+  text-transform: none;
+  letter-spacing: 0.01em;
 `;
 
 const PriceRow = styled.div`
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
-  gap: 4px;
-  margin-bottom: 0.5rem;
+  gap: 2px 6px;
+  margin: 16px 0 20px;
+`;
+
+const priceIn = keyframes`
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 `;
 
 const PriceAmount = styled.span`
-  font-family: var(--font-sans);
-  font-size: 32px;
-  font-weight: 700;
-  color: ${(props) => props.theme.contrast};
+  display: inline-block;
+  font-family: var(--font-serif-display);
+  font-variation-settings: var(--fr-display);
+  font-variant-numeric: lining-nums;
+  font-size: clamp(52px, 12vw, 72px);
+  font-weight: 300;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  color: var(--ink);
+  animation: ${priceIn} var(--dur-hover) var(--ease-silk) both;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
 `;
 
 const PricePeriod = styled.span`
   font-family: var(--font-sans);
-  font-size: 14px;
-  color: ${(props) => props.theme.textColor};
-  opacity: 0.7;
+  font-size: 15px;
+  color: var(--ink-faint);
 `;
 
-const BillingToggle = styled.div`
+/* Billing period: the chip recipe (spec §7.7) over real radios */
+const BillingChips = styled.div`
   display: flex;
-  align-items: center;
+  flex-wrap: wrap;
   gap: 8px;
-  margin-bottom: 1rem;
 `;
 
-const ToggleSwitch = styled.button<{ $active: boolean }>`
-  width: 40px;
-  height: 22px;
-  border-radius: 11px;
-  border: none;
-  background: ${(p) => (p.$active ? "#4f4dc1" : p.theme.isDark ? "rgba(255, 255, 255, 0.2)" : "rgba(0, 0, 0, 0.15)")};
-  cursor: pointer;
+const BillingChip = styled.label<{ $checked: boolean }>`
   position: relative;
-  transition: background 0.2s ease;
-  padding: 0;
-`;
-
-const ToggleKnob = styled.div<{ $active: boolean }>`
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  background: ${(p) => (p.$active ? "white" : p.theme.isDark ? "white" : "#fff")};
-  box-shadow: ${(p) => (p.theme.isDark ? "none" : "0 1px 3px rgba(0,0,0,0.2)")};
-  position: absolute;
-  top: 2px;
-  left: ${(p) => (p.$active ? "20px" : "2px")};
-  transition: left 0.2s ease;
-`;
-
-const BillingLabel = styled.span`
-  font-family: var(--font-sans);
-  font-size: 13px;
-  color: ${(props) => props.theme.textColor};
-  opacity: 0.7;
-`;
-
-const BillingToggleGroup = styled.div`
-  display: flex;
-  border-radius: 8px;
-  overflow: hidden;
-  border: 1px solid ${(p) => (p.theme.isDark ? "rgba(255, 255, 255, 0.1)" : "rgba(0, 0, 0, 0.1)")};
-  margin-bottom: 1rem;
-`;
-
-const BillingOption = styled.button<{ $active: boolean }>`
-  flex: 1;
-  padding: 6px 0;
-  border: none;
-  font-family: var(--font-sans);
-  font-size: 12px;
-  font-weight: ${(p) => (p.$active ? 600 : 400)};
-  cursor: pointer;
-  transition: all 0.15s ease;
+  display: inline-flex;
+  align-items: center;
+  height: 34px;
+  padding: 0 14px;
+  border: 1px solid ${(p) => (p.$checked ? "var(--rose)" : "var(--hairline-strong)")};
+  border-radius: var(--r-pill);
   background: ${(p) =>
-    p.$active
-      ? p.theme.isDark ? "rgba(79, 77, 193, 0.3)" : "rgba(79, 77, 193, 0.1)"
-      : "transparent"};
-  color: ${(p) =>
-    p.$active
-      ? p.theme.isDark ? "#a5a3f0" : "#4f4dc1"
-      : p.theme.textColor};
-  opacity: ${(p) => (p.$active ? 1 : 0.6)};
+    p.$checked ? "color-mix(in srgb, var(--rose-fill) 14%, transparent)" : "transparent"};
+  font-family: var(--font-sans);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1;
+  text-transform: lowercase;
+  color: ${(p) => (p.$checked ? "var(--ink)" : "var(--ink-muted)")};
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    transform var(--dur-press) var(--ease-silk),
+    background-color var(--dur-micro) var(--ease-silk),
+    border-color var(--dur-micro) var(--ease-silk),
+    color var(--dur-micro) var(--ease-silk);
 
-  &:hover {
+  @media (hover: hover) {
+    &:hover {
+      color: var(--ink);
+      border-color: ${(p) =>
+        p.$checked ? "var(--rose)" : "color-mix(in srgb, var(--rose) 50%, transparent)"};
+    }
+  }
+
+  &:active {
+    transform: scale(0.97);
+  }
+
+  &:has(input:focus-visible) {
+    outline: 2px solid var(--focus);
+    outline-offset: 3px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &:active {
+      transform: none;
+    }
+  }
+`;
+
+const Perks = styled.ul`
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+`;
+
+const Perk = styled.li`
+  display: grid;
+  grid-template-columns: 15px minmax(0, 1fr);
+  column-gap: 12px;
+  align-items: start;
+`;
+
+const PerkBullet = styled.span`
+  display: flex;
+  justify-content: center;
+  /* centres the 10px sparkle on the first 15px line */
+  padding-top: 6px;
+`;
+
+/* the surface card's quiet bullet */
+const PerkDot = styled.span`
+  width: 4px;
+  height: 4px;
+  margin-top: 3px;
+  border-radius: 50%;
+  background: var(--ink-faint);
+`;
+
+const IncludesIcon = styled.span`
+  display: flex;
+  justify-content: center;
+  padding-top: 3px;
+  color: var(--ink-faint);
+`;
+
+const PerkTitle = styled.span`
+  display: block;
+  font-family: var(--font-sans);
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.45;
+  letter-spacing: -0.003em;
+  color: var(--ink-muted);
+`;
+
+const IncludesTitle = styled(PerkTitle)`
+  font-weight: 600;
+  color: var(--ink);
+`;
+
+const PerkDescription = styled.span`
+  display: block;
+  margin-top: 2px;
+  font-family: var(--font-sans);
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--ink-faint);
+`;
+
+const BetaTag = styled.span`
+  display: inline-block;
+  margin-left: 8px;
+  font-family: var(--font-hand);
+  font-variation-settings: var(--hand-axes);
+  font-weight: 500;
+  font-size: 13.5px;
+  line-height: 1;
+  color: var(--honey);
+  rotate: -4deg;
+`;
+
+const PlanAction = styled.div`
+  margin-top: auto;
+  padding-top: 28px;
+
+  & > * {
+    width: 100%;
+  }
+`;
+
+// ---- Embedded checkout
+
+const CheckoutContainer = styled(FadeUp)`
+  width: 100%;
+  max-width: 600px;
+  margin: 0 auto;
+`;
+
+const BackToPlans = styled.div`
+  margin-bottom: 20px;
+`;
+
+const CheckoutFrame = styled.div`
+  overflow: hidden;
+  border: 1px solid var(--surface-border);
+  border-radius: var(--r-lg);
+`;
+
+const LifetimeNote = styled(FadeUp)`
+  max-width: 48ch;
+  margin: 28px auto 0;
+  font-family: var(--font-sans);
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 1.45;
+  letter-spacing: 0.005em;
+  text-align: center;
+  color: var(--ink-faint);
+`;
+
+// ---- Lower sections: typographic rows, no boxes
+
+const SubSection = styled.section`
+  width: 100%;
+  max-width: 760px;
+  margin: var(--section-gap) auto 0;
+`;
+
+const Rows = styled.ul`
+  margin: 0;
+  padding: 0;
+  list-style: none;
+`;
+
+const RowRule = styled(DrawOnLine)`
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: var(--hairline);
+`;
+
+const RowsEnd = styled(DrawOnLine)`
+  height: 1px;
+  background: var(--hairline);
+`;
+
+const RowName = styled.span`
+  display: inline-block;
+  font-family: var(--font-serif-display);
+  font-variation-settings: var(--fr-title);
+  font-size: clamp(32px, 4vw, 48px);
+  font-weight: 340;
+  letter-spacing: -0.02em;
+  line-height: 1.05;
+  text-transform: lowercase;
+  color: var(--ink);
+  transition:
+    transform var(--dur-hover) var(--ease-silk),
+    color var(--dur-micro) var(--ease-silk);
+`;
+
+const RowMeta = styled.span`
+  margin-left: auto;
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--ink-faint);
+`;
+
+const RowGlyph = styled.span`
+  display: inline-block;
+  flex: none;
+  width: 1em;
+  font-family: var(--font-sans);
+  font-size: 15px;
+  color: var(--rose);
+  transition:
+    opacity var(--dur-micro) var(--ease-silk),
+    transform var(--dur-hover) var(--ease-silk);
+
+  @media (hover: hover) {
+    opacity: 0;
+  }
+`;
+
+const RowText = styled(FadeUp)`
+  display: block;
+`;
+
+const RowLine = styled.span`
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 16px;
+`;
+
+const RowDescription = styled.span`
+  display: block;
+  max-width: 52ch;
+  margin-top: 8px;
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--ink-faint);
+`;
+
+const rowLinkStyles = css`
+  position: relative;
+  display: block;
+  padding: 22px 0;
+  color: inherit;
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+
+  @media (hover: hover) {
+    &:hover ${RowName} {
+      color: var(--rose);
+    }
+
+    &:hover ${RowGlyph} {
+      opacity: 1;
+    }
+  }
+
+  /* the name slides and the glyph nudges the way it points; reduced motion keeps the colour only */
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    &:hover ${RowName} {
+      transform: translateX(8px);
+    }
+
+    &:hover ${RowGlyph}[data-glyph="arrow"] {
+      transform: translateX(4px);
+    }
+
+    &:hover ${RowGlyph}[data-glyph="external"] {
+      transform: translate(2px, -2px);
+    }
+  }
+
+  &:focus-visible ${RowName} {
+    color: var(--rose);
+  }
+
+  &:focus-visible ${RowGlyph} {
     opacity: 1;
   }
 `;
 
-const Divider = styled.div`
-  height: 1px;
-  background: ${(props) => props.theme.isDark ? "rgba(255, 255, 255, 0.1)" : "rgba(0, 0, 0, 0.1)"};
-  margin: 1rem 0;
+const RowAnchor = styled.a`
+  ${rowLinkStyles}
 `;
 
-const FeatureList = styled.ul`
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-  flex: 1;
+const RowLink = styled(Link)`
+  ${rowLinkStyles}
 `;
 
-const FeatureItem = styled.li`
-  display: flex;
-  gap: 12px;
-`;
+// ---- Founder status (signed-in founders only): a typographic block, not a card
+// (spec §7.5). The "view all your perks" row's hairline closes it below.
 
-const FeatureIcon = styled.span`
-  color: ${(props) => props.theme.textColor};
-  font-size: 12px;
-  margin-top: 3px;
-  opacity: 0.8;
-`;
-
-const FeatureContent = styled.div`
-  flex: 1;
-`;
-
-const FeatureTitleRow = styled.div`
+const FounderStatus = styled(FadeUp)`
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin-bottom: 2px;
+  gap: 16px;
+  padding: 22px 0;
+  border-top: 1px solid var(--hairline);
 `;
 
-const BetaBadge = styled.span`
-  font-family: var(--font-mono);
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.5px;
-  text-transform: uppercase;
-  color: #a78bfa;
-  background: rgba(167, 139, 250, 0.15);
-  border: 1px solid rgba(167, 139, 250, 0.3);
-  padding: 2px 6px;
-  border-radius: 4px;
-`;
-
-const FeatureTitle = styled.span`
-  font-family: var(--font-sans);
-  font-size: 14px;
-  font-weight: 500;
-  color: ${(props) => props.theme.contrast};
-`;
-
-const FeatureDescription = styled.div`
-  font-family: var(--font-sans);
-  font-size: 12px;
-  color: ${(props) => props.theme.textColor};
-  opacity: 0.6;
-  line-height: 1.4;
-`;
-
-// Special "Includes All" feature for Super Legend II
-const IncludesAllFeature = styled.li`
+const FounderStatusIcon = styled.span`
   display: flex;
-  gap: 12px;
+  flex: none;
+  color: var(--honey);
 `;
 
-const IncludesAllIcon = styled.span`
-  color: ${(p) => p.theme.textColor};
-  opacity: 0.4;
-  margin-top: 3px;
-  margin-left: -3px;
-  font-size: 12px;
-`;
-
-const IncludesAllContent = styled.div`
-  flex: 1;
-`;
-
-const IncludesAllTitle = styled.div`
-  font-family: var(--font-sans);
-  font-size: 14px;
-  font-weight: 600;
-  color: ${(p) => p.theme.textColor};
-  opacity: 0.9;
-`;
-
-const IncludesAllSubtitle = styled.div`
-  font-family: var(--font-sans);
-  font-size: 12px;
-  color: ${(p) => p.theme.textColor};
-  opacity: 0.5;
-  margin-top: 2px;
-`;
-
-const ButtonContainer = styled.div`
-  margin-top: 1.5rem;
-`;
-
-const buttonStyles = css`
-  display: block;
-  width: 100%;
-  text-align: center;
-  font-family: var(--font-sans);
-  font-weight: 600;
-  font-size: 14px;
-  padding: 0.875rem 1.5rem;
-  border-radius: 8px;
-  text-decoration: none;
-  cursor: pointer;
-  transition: all 0.2s ease;
-`;
-
-const SubscribeBtn = styled.button<{ $isSwitch?: boolean }>`
-  ${buttonStyles}
-  background: linear-gradient(135deg, #4f4dc1, #6b69d6);
-  color: white;
-  border: none;
-
-  &:hover {
-    opacity: 0.9;
-    transform: translateY(-1px);
-    box-shadow: 0 4px 12px rgba(79, 77, 193, 0.4);
-  }
-`;
-
-const ManageButton = styled.button`
-  ${buttonStyles}
-  background: transparent;
-  color: ${(props) => props.theme.textColor};
-  border: 1px solid ${(props) => props.theme.isDark ? "rgba(255, 255, 255, 0.2)" : "rgba(0, 0, 0, 0.15)"};
-
-  &:hover {
-    background: ${(props) => props.theme.isDark ? "rgba(255, 255, 255, 0.05)" : "rgba(0, 0, 0, 0.05)"};
-    border-color: ${(props) => props.theme.isDark ? "rgba(255, 255, 255, 0.3)" : "rgba(0, 0, 0, 0.25)"};
-  }
-`;
-
-const SignInPromptButton = styled.a`
-  ${buttonStyles}
-  background: rgba(79, 77, 193, 0.2);
-  color: #a5a3e8;
-  border: 1px solid rgba(79, 77, 193, 0.3);
-
-  &:hover {
-    background: rgba(79, 77, 193, 0.3);
-    border-color: rgba(79, 77, 193, 0.5);
-  }
-`;
-
-// Skeleton Styles
-const shimmer = keyframes`
-  0% {
-    background-position: -200% 0;
-  }
-  100% {
-    background-position: 200% 0;
-  }
-`;
-
-const SkeletonBase = styled.div`
-  background: linear-gradient(
-    90deg,
-    rgba(79, 77, 193, 0.1) 25%,
-    rgba(79, 77, 193, 0.2) 50%,
-    rgba(79, 77, 193, 0.1) 75%
-  );
-  background-size: 200% 100%;
-  animation: ${shimmer} 1.5s ease-in-out infinite;
-  border-radius: 4px;
-`;
-
-const SkeletonCard = styled.div`
-  position: relative;
-  background: ${(props) => props.theme.postBackground};
-  border: 1.5px solid rgba(79, 77, 193, 0.3);
-  border-radius: 12px;
-  padding: 1.5rem;
-  backdrop-filter: blur(10px);
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-  min-height: 500px;
-`;
-
-const SkeletonActiveBadge = styled(SkeletonBase)`
-  position: absolute;
-  top: 1rem;
-  right: 1rem;
-  width: 50px;
-  height: 24px;
-  border-radius: 6px;
-`;
-
-const SkeletonTitle = styled(SkeletonBase)`
-  width: 140px;
-  height: 24px;
-`;
-
-const SkeletonPrice = styled(SkeletonBase)`
-  width: 100px;
-  height: 36px;
-  margin-top: 0.25rem;
-`;
-
-const SkeletonBilling = styled(SkeletonBase)`
-  width: 120px;
-  height: 14px;
-`;
-
-const SkeletonDivider = styled(SkeletonBase)`
-  width: 100%;
-  height: 1px;
-  margin: 0.5rem 0;
-`;
-
-const SkeletonFeatures = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-  margin-top: 0.5rem;
-  flex: 1;
-`;
-
-const SkeletonFeature = styled(SkeletonBase)`
-  height: 40px;
-`;
-
-const SkeletonButton = styled(SkeletonBase)`
-  width: 100%;
-  height: 44px;
-  border-radius: 8px;
-  margin-top: auto;
-`;
-
-// Alternative Support Section
-const AlternativeSupport = styled.div`
-  margin-top: 3rem;
-  padding-top: 3rem;
-  border-top: 1px solid rgba(79, 77, 193, 0.2);
-`;
-
-const SupportGrid = styled.div`
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 2rem;
-
-  @media (max-width: 900px) {
-    grid-template-columns: 1fr;
-  }
-`;
-
-const SupportCategory = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-  background: ${(props) => props.theme.postBackground};
-  border: 1px solid rgba(79, 77, 193, 0.2);
-  border-radius: 12px;
-  padding: 1.5rem;
-  transition: all 0.2s ease;
-
-  &:hover {
-    border-color: rgba(79, 77, 193, 0.4);
-    box-shadow: 0 4px 20px rgba(79, 77, 193, 0.15);
-  }
-`;
-
-const CategoryHeader = styled.div<{ $color: string }>`
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  color: ${(props) => props.$color};
-`;
-
-const AltIcon = styled.svg`
-  width: 28px;
-  height: 28px;
-`;
-
-const CategoryTitle = styled.h4`
-  font-family: var(--font-sans);
-  font-weight: 600;
-  font-size: 18px;
-  margin: 0;
-  color: ${(props) => props.theme.contrast};
-`;
-
-const AltSubscribeButton = styled.a<{ $color: string }>`
-  display: block;
-  text-align: center;
-  font-family: var(--font-sans);
-  font-weight: 600;
-  font-size: 14px;
-  padding: 0.875rem 1.5rem;
-  background: ${(props) => props.$color};
-  color: white;
-  text-decoration: none;
-  border-radius: 8px;
-  transition: all 0.2s ease;
-
-  &:hover {
-    opacity: 0.9;
-    transform: translateY(-1px);
-    box-shadow: 0 4px 12px ${(props) => props.$color}44;
-  }
-`;
-
-// Subscriber Benefits Section
-const BenefitsSection = styled.div`
-  margin-top: 3rem;
-  padding-top: 3rem;
-  border-top: 1px solid rgba(79, 77, 193, 0.2);
-`;
-
-// View Benefits Card - links to /supporter
-const ViewBenefitsCard = styled(Link)`
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-  padding: 1rem 1.25rem;
-  background: rgba(79, 77, 193, 0.08);
-  border: 1px solid rgba(79, 77, 193, 0.25);
-  border-radius: 12px;
-  text-decoration: none;
-  transition: all 0.2s ease;
-
-  &:hover {
-    background: rgba(79, 77, 193, 0.12);
-    border-color: rgba(79, 77, 193, 0.4);
-    transform: translateX(4px);
-  }
-`;
-
-const ViewBenefitsContent = styled.div`
-  flex: 1;
-`;
-
-const ViewBenefitsTitle = styled.h4`
-  font-family: var(--font-sans);
-  font-weight: 600;
-  font-size: 16px;
-  color: ${(props) => props.theme.contrast};
-  margin: 0 0 0.25rem 0;
-`;
-
-const ViewBenefitsDescription = styled.p`
-  font-family: var(--font-sans);
-  font-size: 13px;
-  line-height: 1.4;
-  color: ${(props) => props.theme.textColor};
-  margin: 0;
-  opacity: 0.7;
-`;
-
-const ViewBenefitsArrow = styled.div`
-  width: 32px;
-  height: 32px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: rgba(79, 77, 193, 0.2);
-  color: #a5a3e8;
-  border-radius: 8px;
-  font-size: 14px;
-  flex-shrink: 0;
-`;
-
-// Founder Status Card
-const founderPulse = keyframes`
-  0%, 100% {
-    box-shadow: 0 0 0 0 rgba(255, 110, 180, 0.4);
-  }
-  50% {
-    box-shadow: 0 0 0 8px rgba(255, 110, 180, 0);
-  }
-`;
-
-const FounderStatusCard = styled.div`
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-  padding: 1rem 1.25rem;
-  background: linear-gradient(135deg, rgba(255, 110, 180, 0.08) 0%, rgba(255, 110, 180, 0.03) 100%);
-  border: 1px solid rgba(255, 110, 180, 0.25);
-  border-radius: 12px;
-  margin-bottom: 1.5rem;
-  animation: ${founderPulse} 3s ease-in-out infinite;
-`;
-
-const FounderStatusIcon = styled.div`
-  width: 44px;
-  height: 44px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: rgba(255, 110, 180, 0.15);
-  color: #ff6eb4;
-  border-radius: 10px;
-  font-size: 18px;
-  flex-shrink: 0;
-`;
-
-const FounderStatusContent = styled.div`
-  flex: 1;
-`;
-
-const FounderStatusTitle = styled.h4`
-  font-family: var(--font-mono);
-  font-weight: 700;
-  font-size: 18px;
-  color: #ff6eb4;
-  margin: 0 0 0.25rem 0;
+/* H3 recipe (spec §3.3), in the supporter accent */
+const FounderStatusTitle = styled.h3`
+  margin: 0 0 4px;
+  font-family: var(--font-serif-display);
+  font-style: italic;
+  font-variation-settings: var(--fr-sub);
+  font-size: clamp(24px, 1vw + 18px, 30px);
+  font-weight: 480;
+  letter-spacing: -0.012em;
+  line-height: 1.15;
+  text-transform: lowercase;
+  font-variant-numeric: lining-nums;
+  color: var(--honey);
 `;
 
 const FounderStatusDescription = styled.p`
-  font-family: var(--font-sans);
-  font-size: 14px;
-  line-height: 1.4;
-  color: ${(props) => props.theme.textColor};
   margin: 0;
-  opacity: 0.85;
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--ink-muted);
 `;

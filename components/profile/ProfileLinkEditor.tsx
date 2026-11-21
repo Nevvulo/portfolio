@@ -304,7 +304,7 @@ const Overlay = styled(m.div)`
 const Modal = styled(m.div)`
   background: rgba(20, 17, 32, 0.98);
   border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 16px;
+  border-radius: var(--r-md);
   width: 100%;
   max-width: 520px;
   max-height: 85vh;
@@ -336,7 +336,7 @@ const CloseButton = styled.button`
   height: 36px;
   border: none;
   background: rgba(255, 255, 255, 0.05);
-  border-radius: 8px;
+  border-radius: var(--r-xs);
   color: rgba(255, 255, 255, 0.6);
   cursor: pointer;
   transition: all 0.15s ease;
@@ -354,9 +354,9 @@ const Content = styled.div`
 `;
 
 const ErrorBanner = styled.div`
-  background: rgba(239, 68, 68, 0.15);
-  border: 1px solid rgba(239, 68, 68, 0.3);
-  border-radius: 8px;
+  background: color-mix(in srgb, var(--danger) 15%, transparent);
+  border: 1px solid color-mix(in srgb, var(--danger) 30%, transparent);
+  border-radius: var(--r-xs);
   padding: 10px 14px;
   font-size: 13px;
   color: #f87171;
@@ -385,7 +385,7 @@ const LinkItem = styled.div`
   padding: 10px 12px;
   background: rgba(255, 255, 255, 0.03);
   border: 1px solid rgba(255, 255, 255, 0.06);
-  border-radius: 10px;
+  border-radius: var(--r-sm);
 `;
 
 const LinkIcon = styled.div<{ $color: string }>`
@@ -394,7 +394,7 @@ const LinkIcon = styled.div<{ $color: string }>`
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 8px;
+  border-radius: var(--r-xs);
   background: ${(p) => `${p.$color}18`};
   color: ${(p) => p.$color};
   flex-shrink: 0;
@@ -433,13 +433,13 @@ const SmallButton = styled.button<{ $danger?: boolean }>`
   height: 28px;
   border: none;
   background: rgba(255, 255, 255, 0.05);
-  border-radius: 6px;
+  border-radius: var(--r-xs);
   color: ${(p) => (p.$danger ? "#f87171" : "rgba(255, 255, 255, 0.5)")};
   cursor: pointer;
   transition: all 0.15s ease;
 
   &:hover:not(:disabled) {
-    background: ${(p) => (p.$danger ? "rgba(239, 68, 68, 0.15)" : "rgba(255, 255, 255, 0.1)")};
+    background: ${(p) => (p.$danger ? "color-mix(in srgb, var(--danger) 15%, transparent)" : "rgba(255, 255, 255, 0.1)")};
     color: ${(p) => (p.$danger ? "#ef4444" : "#fff")};
   }
 
@@ -464,7 +464,7 @@ const AddButton = styled.button<{ $secondary?: boolean }>`
   padding: 12px;
   background: ${(p) => (p.$secondary ? "rgba(255, 255, 255, 0.03)" : `${LOUNGE_COLORS.tier1}15`)};
   border: 1px dashed ${(p) => (p.$secondary ? "rgba(255, 255, 255, 0.15)" : `${LOUNGE_COLORS.tier1}40`)};
-  border-radius: 10px;
+  border-radius: var(--r-sm);
   color: ${(p) => (p.$secondary ? "rgba(255, 255, 255, 0.6)" : LOUNGE_COLORS.tier1)};
   font-size: 14px;
   font-weight: 500;
@@ -486,7 +486,7 @@ const CustomLinkHint = styled.p`
 const PickerPanel = styled.div`
   background: rgba(255, 255, 255, 0.02);
   border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 12px;
+  border-radius: var(--r-sm);
   padding: 16px;
 `;
 
@@ -512,7 +512,7 @@ const ServiceOption = styled.button<{ $color: string }>`
   padding: 12px 8px;
   background: rgba(255, 255, 255, 0.03);
   border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 10px;
+  border-radius: var(--r-sm);
   color: ${(p) => p.$color};
   cursor: pointer;
   transition: all 0.15s ease;
@@ -534,7 +534,7 @@ const Input = styled.input`
   padding: 10px 14px;
   background: rgba(0, 0, 0, 0.3);
   border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 8px;
+  border-radius: var(--r-xs);
   color: #fff;
   font-size: 14px;
   outline: none;
@@ -559,7 +559,7 @@ const ActionButton = styled.button`
   padding: 8px 20px;
   background: ${LOUNGE_COLORS.tier1};
   border: none;
-  border-radius: 8px;
+  border-radius: var(--r-xs);
   color: #fff;
   font-size: 14px;
   font-weight: 500;
@@ -598,7 +598,7 @@ const SaveButton = styled.button`
   padding: 12px;
   background: ${LOUNGE_COLORS.tier1};
   border: none;
-  border-radius: 10px;
+  border-radius: var(--r-sm);
   color: #fff;
   font-size: 15px;
   font-weight: 600;

@@ -1,6 +1,6 @@
 "use server";
 
-import { and, eq, sql } from "drizzle-orm";
+import { sql } from "drizzle-orm";
 import { db } from "../index";
 import { widgetInteractions } from "../schema";
 import { requireUser } from "../auth";

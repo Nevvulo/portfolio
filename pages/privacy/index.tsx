@@ -1,17 +1,32 @@
+import { PageFooter } from "@/components/editorial/Colophon";
 import Head from "next/head";
+import { type ReactNode, useEffect, useState } from "react";
 import styled from "styled-components";
 import { TopNavView } from "../../components/layout/topnav";
 import { SimpleNavbar } from "../../components/navbar/simple";
+import { FadeUp, FadeUpGroup } from "@/components/motion/FadeUp";
+import { TextLink } from "@/components/ui/TextLink";
+import { STAGGER } from "@/constants/motion";
+import { useVeil } from "@/lib/veil-store";
+
+/** The first content block follows the PageHeader entrance (spec §5.4) */
+const FIRST_BLOCK_DELAY_MS = 420;
+/** Blocks in a typical section (title and two paragraphs), for queueing the next one */
+const SECTION_STEPS = 3;
 
 export default function Privacy() {
+  useVeil({ intensity: 0.4, dimTo: 1, motion: "still", warm: 0, heroBoost: false });
+
   return (
     <TopNavView>
       <SimpleNavbar title="Privacy Policy" />
 
       <Container>
-        <LastUpdated>Last updated: December 2024</LastUpdated>
+        <FadeUp size="sm" immediate delay={FIRST_BLOCK_DELAY_MS}>
+          <LastUpdated>Last updated: December 2024</LastUpdated>
+        </FadeUp>
 
-        <Section>
+        <Section index={0}>
           <SectionTitle>1. Introduction</SectionTitle>
           <Paragraph>
             This Privacy Policy explains how Blake (&quot;Nevulo&quot;, &quot;I&quot;,
@@ -25,7 +40,7 @@ export default function Privacy() {
           </Paragraph>
         </Section>
 
-        <Section>
+        <Section index={1}>
           <SectionTitle>2. Information I Collect</SectionTitle>
 
           <SubSection>
@@ -86,7 +101,7 @@ export default function Privacy() {
           </SubSection>
         </Section>
 
-        <Section>
+        <Section index={2}>
           <SectionTitle>3. How I Use Your Information</SectionTitle>
           <Paragraph>I use your information to:</Paragraph>
           <List>
@@ -102,77 +117,77 @@ export default function Privacy() {
           </List>
         </Section>
 
-        <Section>
+        <Section index={3}>
           <SectionTitle>4. Third-Party Services</SectionTitle>
           <Paragraph>I use the following third-party services to operate this website:</Paragraph>
           <List>
             <ListItem>
-              <strong>Clerk</strong> — Authentication and user management (
-              <LinkText href="https://clerk.com/privacy" target="_blank" rel="noopener noreferrer">
+              <strong>Clerk</strong>: Authentication and user management (
+              <TextLink href="https://clerk.com/privacy" target="_blank" rel="noopener noreferrer">
                 Privacy Policy
-              </LinkText>
+              </TextLink>
               )
             </ListItem>
             <ListItem>
-              <strong>Convex</strong> — Real-time database for Nevulounge (
-              <LinkText
+              <strong>Convex</strong>: Real-time database for Nevulounge (
+              <TextLink
                 href="https://www.convex.dev/legal/privacy"
                 target="_blank"
                 rel="noopener noreferrer"
               >
                 Privacy Policy
-              </LinkText>
+              </TextLink>
               )
             </ListItem>
             <ListItem>
-              <strong>Upstash</strong> — Redis caching for performance (
-              <LinkText
+              <strong>Upstash</strong>: Redis caching for performance (
+              <TextLink
                 href="https://upstash.com/privacy"
                 target="_blank"
                 rel="noopener noreferrer"
               >
                 Privacy Policy
-              </LinkText>
+              </TextLink>
               )
             </ListItem>
             <ListItem>
-              <strong>Vercel</strong> — Hosting and analytics (
-              <LinkText
+              <strong>Vercel</strong>: Hosting and analytics (
+              <TextLink
                 href="https://vercel.com/legal/privacy-policy"
                 target="_blank"
                 rel="noopener noreferrer"
               >
                 Privacy Policy
-              </LinkText>
+              </TextLink>
               )
             </ListItem>
             <ListItem>
-              <strong>Stripe</strong> — Payment processing (
-              <LinkText href="https://stripe.com/privacy" target="_blank" rel="noopener noreferrer">
+              <strong>Stripe</strong>: Payment processing (
+              <TextLink href="https://stripe.com/privacy" target="_blank" rel="noopener noreferrer">
                 Privacy Policy
-              </LinkText>
+              </TextLink>
               )
             </ListItem>
             <ListItem>
-              <strong>Discord API</strong> — Account linking and role sync (
-              <LinkText
+              <strong>Discord API</strong>: Account linking and role sync (
+              <TextLink
                 href="https://discord.com/privacy"
                 target="_blank"
                 rel="noopener noreferrer"
               >
                 Privacy Policy
-              </LinkText>
+              </TextLink>
               )
             </ListItem>
             <ListItem>
-              <strong>Twitch API</strong> — Subscription detection (
-              <LinkText
+              <strong>Twitch API</strong>: Subscription detection (
+              <TextLink
                 href="https://www.twitch.tv/p/legal/privacy-notice/"
                 target="_blank"
                 rel="noopener noreferrer"
               >
                 Privacy Policy
-              </LinkText>
+              </TextLink>
               )
             </ListItem>
           </List>
@@ -182,7 +197,7 @@ export default function Privacy() {
           </Paragraph>
         </Section>
 
-        <Section>
+        <Section index={4}>
           <SectionTitle>5. Data Retention</SectionTitle>
           <Paragraph>
             I retain your personal information for as long as your account is active or as needed to
@@ -210,7 +225,7 @@ export default function Privacy() {
           </Paragraph>
         </Section>
 
-        <Section>
+        <Section index={5}>
           <SectionTitle>6. Your Rights</SectionTitle>
           <Paragraph>
             Under the Australian Privacy Act 1988 and general privacy principles, you have the right
@@ -237,12 +252,12 @@ export default function Privacy() {
           </List>
           <Paragraph>
             To exercise these rights, contact me at{" "}
-            <LinkText href="mailto:support@nev.so">support@nev.so</LinkText>. I will respond within
+            <TextLink href="mailto:support@nev.so">support@nev.so</TextLink>. I will respond within
             30 days.
           </Paragraph>
         </Section>
 
-        <Section>
+        <Section index={6}>
           <SectionTitle>7. Cookies and Tracking</SectionTitle>
           <Paragraph>
             I use essential cookies required for authentication and site functionality:
@@ -261,7 +276,7 @@ export default function Privacy() {
           </Paragraph>
         </Section>
 
-        <Section>
+        <Section index={7}>
           <SectionTitle>8. Data Security</SectionTitle>
           <Paragraph>
             I implement reasonable security measures to protect your personal information,
@@ -279,18 +294,18 @@ export default function Privacy() {
           </Paragraph>
         </Section>
 
-        <Section>
+        <Section index={8}>
           <SectionTitle>9. Children&apos;s Privacy</SectionTitle>
           <Paragraph>
             This website and the Nevulounge are not intended for users under 16 years of age. I do
             not knowingly collect personal information from children under 16. If you believe a
             child under 16 has provided me with personal information, please contact me at{" "}
-            <LinkText href="mailto:support@nev.so">support@nev.so</LinkText> so I can delete such
+            <TextLink href="mailto:support@nev.so">support@nev.so</TextLink> so I can delete such
             information.
           </Paragraph>
         </Section>
 
-        <Section>
+        <Section index={9}>
           <SectionTitle>10. International Data Transfers</SectionTitle>
           <Paragraph>
             Your data may be processed in countries outside Australia where our service providers
@@ -299,7 +314,7 @@ export default function Privacy() {
           </Paragraph>
         </Section>
 
-        <Section>
+        <Section index={10}>
           <SectionTitle>11. Changes to This Policy</SectionTitle>
           <Paragraph>
             I may update this Privacy Policy from time to time. Significant changes will be
@@ -308,7 +323,7 @@ export default function Privacy() {
           </Paragraph>
         </Section>
 
-        <Section>
+        <Section index={11}>
           <SectionTitle>12. Contact</SectionTitle>
           <Paragraph>
             If you have questions about this Privacy Policy or wish to exercise your privacy rights,
@@ -317,7 +332,7 @@ export default function Privacy() {
           <ContactInfo>
             <Paragraph>
               <strong>Email:</strong>{" "}
-              <LinkText href="mailto:support@nev.so">support@nev.so</LinkText>
+              <TextLink href="mailto:support@nev.so">support@nev.so</TextLink>
             </Paragraph>
             <Paragraph>
               <strong>Location:</strong> Melbourne, Victoria, Australia
@@ -326,19 +341,21 @@ export default function Privacy() {
         </Section>
       </Container>
 
+      <PageFooter />
+
       <Head key="privacy">
-        <title>nevulo - Privacy</title>
+        <title>Privacy | Nevulo</title>
         <meta
           name="description"
           content="Privacy Policy for nev.so and Nevulounge. Learn how we collect, use, and protect your personal information."
         />
-        <meta property="og:title" content="nevulo - Privacy" />
+        <meta property="og:title" content="Privacy | Nevulo" />
         <meta
           property="og:description"
           content="Privacy Policy for nev.so and Nevulounge. Learn how we collect, use, and protect your personal information."
         />
         <meta property="og:url" content="https://nev.so/privacy" />
-        <meta property="og:site_name" content="nevulo" />
+        <meta property="og:site_name" content="Nevulo" />
         <meta
           property="og:image"
           content="https://nev.so/api/og?title=Privacy%20Policy&subtitle=How%20we%20handle%20your%20data"
@@ -346,7 +363,7 @@ export default function Privacy() {
         <meta property="og:image:width" content="1200" />
         <meta property="og:image:height" content="630" />
         <meta name="twitter:card" content="summary_large_image" />
-        <meta name="twitter:title" content="nevulo - Privacy" />
+        <meta name="twitter:title" content="Privacy | Nevulo" />
         <meta name="twitter:description" content="Privacy Policy for nev.so and Nevulounge." />
         <meta
           name="twitter:image"
@@ -357,88 +374,141 @@ export default function Privacy() {
   );
 }
 
-const Container = styled.div`
-  max-width: 800px;
-  margin: 0 auto;
-  padding: 2rem;
-  color: ${(props) => props.theme.contrast};
+/**
+ * True while the page entrance plays (spec §5.4). A section that reveals by
+ * then was on screen at load, so it waits its turn behind the PageHeader.
+ */
+function useEntering(): boolean {
+  const [entering, setEntering] = useState(true);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setEntering(false), FIRST_BLOCK_DELAY_MS);
+    return () => window.clearTimeout(timer);
+  }, []);
+  return entering;
+}
 
-  @media (max-width: 768px) {
-    padding: 1rem;
+/**
+ * A legal section: its blocks reveal one after another as it scrolls in. The
+ * first follows "Last updated" on mount; later sections already on screen at
+ * load queue behind it in page order, and the rest play as they scroll in.
+ */
+function Section({ children, index }: { children: ReactNode; index: number }) {
+  const entering = useEntering();
+  const first = index === 0;
+  const steps = Math.min(1 + index * SECTION_STEPS, STAGGER.maxSteps);
+  return (
+    <SectionGroup
+      forwardedAs="section"
+      size="sm"
+      blur={false}
+      immediate={first}
+      baseDelay={first || entering ? FIRST_BLOCK_DELAY_MS + steps * STAGGER.block : 0}
+    >
+      {children}
+    </SectionGroup>
+  );
+}
+
+/* Legal prose (spec §10.2): Figtree 17px in a 64ch measure, on the page column */
+const Container = styled.main`
+  width: min(100% - 2 * var(--gutter), var(--col-wide));
+  margin: 0 auto;
+  /* the page footer brings its own gap */
+  font-family: var(--font-sans);
+  font-size: 17px;
+  color: var(--ink-muted);
+
+  & > * {
+    max-width: 64ch;
   }
 `;
 
 const LastUpdated = styled.p`
-  font-size: 0.875rem;
-  color: ${(props) => props.theme.textColor};
-  margin-bottom: 2rem;
-  font-style: italic;
+  margin: 0 0 40px;
+  font-size: 13.5px;
+  font-weight: 500;
+  letter-spacing: 0.005em;
+  line-height: 1.45;
+  color: var(--ink-faint);
 `;
 
-const Section = styled.section`
-  margin-bottom: 2.5rem;
+const SectionGroup = styled(FadeUpGroup)`
+  margin-bottom: clamp(40px, 5vw, 56px);
 `;
 
+/* the H3 recipe (spec §3.3) on a semantic h2 */
 const SectionTitle = styled.h2`
-  font-size: 1.25rem;
-  font-weight: 600;
-  color: ${(props) => props.theme.contrast};
-  margin: 0 0 1rem;
-  padding-bottom: 0.5rem;
-  border-bottom: 1px solid ${(props) => props.theme.postBackground};
+  margin: 0 0 16px;
+  font-family: var(--font-serif-display);
+  font-style: italic;
+  font-variation-settings: var(--fr-sub);
+  font-size: clamp(24px, 1vw + 18px, 30px);
+  font-weight: 480;
+  letter-spacing: -0.012em;
+  line-height: 1.15;
+  text-transform: lowercase;
+  color: var(--ink);
 `;
 
 const SubSection = styled.div`
-  margin-bottom: 1.5rem;
+  margin-bottom: 1.5em;
 `;
 
 const SubTitle = styled.h3`
-  font-size: 1rem;
+  margin: 0 0 0.5em;
+  font-size: 1em;
   font-weight: 600;
-  color: ${(props) => props.theme.contrast};
-  margin: 0 0 0.5rem;
+  letter-spacing: -0.003em;
+  line-height: 1.4;
+  color: var(--ink);
 `;
 
 const Paragraph = styled.p`
-  font-size: 0.9375rem;
-  line-height: 1.7;
-  color: ${(props) => props.theme.textColor};
-  margin: 0 0 1rem;
+  margin: 0 0 1em;
+  font-size: 1em;
+  letter-spacing: -0.003em;
+  line-height: 1.65;
+  color: var(--ink-muted);
+
+  strong {
+    font-weight: 600;
+    color: var(--ink);
+  }
 `;
 
 const List = styled.ul`
-  margin: 0 0 1rem;
-  padding-left: 1.5rem;
+  margin: 0 0 1em;
+  padding-left: 1.25em;
+  /* preflight strips list markers; legal lists keep their rose bullets */
+  list-style: disc outside;
+
+  li::marker {
+    color: var(--rose-fill);
+  }
 `;
 
 const ListItem = styled.li`
-  font-size: 0.9375rem;
-  line-height: 1.7;
-  color: ${(props) => props.theme.textColor};
-  margin-bottom: 0.5rem;
+  margin-bottom: 0.5em;
+  padding-left: 0.25em;
+  font-size: 1em;
+  letter-spacing: -0.003em;
+  line-height: 1.65;
+  color: var(--ink-muted);
 
   strong {
-    color: ${(props) => props.theme.contrast};
+    font-weight: 600;
+    color: var(--ink);
   }
 `;
 
-const LinkText = styled.a`
-  color: ${(props) => props.theme.linkColor};
-  text-decoration: none;
-
-  &:hover {
-    text-decoration: underline;
-  }
-`;
-
+/* hairlines replace boxes */
 const ContactInfo = styled.div`
-  background: ${(props) => props.theme.postBackground};
-  padding: 1rem 1.5rem;
-  border-radius: 8px;
-  margin-top: 1rem;
+  margin-top: 1em;
+  padding-left: 20px;
+  border-left: 1px solid var(--hairline-strong);
 
   p {
-    margin-bottom: 0.5rem;
+    margin-bottom: 0.4em;
 
     &:last-child {
       margin-bottom: 0;

@@ -67,6 +67,8 @@
     "@upstash/redis": "^1.35.7",
     "@upstash/search": "^0.1.7",
     "@upstash/vector": "^1.2.2",
+    "@workos-inc/authkit-nextjs": "^4.6.3",
+    "@workos-inc/node": "^12.4.0",
     "ai": "^6.0.27",
     "autoprefixer": "^10.4.22",
     "class-variance-authority": "^0.7.1",

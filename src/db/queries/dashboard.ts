@@ -1,8 +1,6 @@
 import { and, count, desc, eq, gte, sql } from "drizzle-orm";
 import { db } from "../index";
 import {
-  blogPosts,
-  blogReactions,
   notifications,
   userInventory,
   userLootboxes,

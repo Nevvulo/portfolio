@@ -1,5 +1,6 @@
 import { SignInButton, UserButton, useUser } from "@clerk/nextjs";
 import { useQuery as useRQ } from "@tanstack/react-query";
+import { useId } from "react";
 import styled, { keyframes } from "styled-components";
 import { getMyExperience } from "@/src/db/actions/experience";
 
@@ -79,14 +80,12 @@ function LoadingState() {
   );
 }
 
+/* Signed out: one quiet button in the house voice, nothing more */
 function SignedOutState() {
   return (
-    <SignedOutContainer>
-      <SignedOutText>Sign in for a personalized experience</SignedOutText>
-      <SignInButton mode="modal">
-        <SignInBtn>login</SignInBtn>
-      </SignInButton>
-    </SignedOutContainer>
+    <SignInButton mode="modal">
+      <SignInBtn>log in to earn xp</SignInBtn>
+    </SignInButton>
   );
 }
 
@@ -95,35 +94,29 @@ function CircularProgress({ progress, children }: { progress: number; children: 
   const radius = 20;
   const circumference = 2 * Math.PI * radius;
   const offset = circumference - (progress / 100) * circumference;
+  const gradientId = `xpGradient-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
 
   return (
     <ProgressContainer>
-      <ProgressSvg viewBox="0 0 48 48">
+      <ProgressSvg viewBox="0 0 48 48" aria-hidden>
         {/* Background circle */}
-        <circle
-          cx="24"
-          cy="24"
-          r={radius}
-          fill="none"
-          stroke="rgba(255,255,255,0.1)"
-          strokeWidth="3"
-        />
+        <TrackCircle cx="24" cy="24" r={radius} fill="none" strokeWidth="3" />
         {/* Progress circle */}
         <ProgressCircle
           cx="24"
           cy="24"
           r={radius}
           fill="none"
-          stroke="url(#xpGradient)"
+          stroke={`url(#${gradientId})`}
           strokeWidth="3"
           strokeLinecap="round"
           strokeDasharray={circumference}
           strokeDashoffset={offset}
         />
         <defs>
-          <linearGradient id="xpGradient" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#9074f2" />
-            <stop offset="100%" stopColor="#b794f6" />
+          <linearGradient id={gradientId} x1="0%" y1="0%" x2="100%" y2="100%">
+            <GradientStop offset="0%" $tone="rose" />
+            <GradientStop offset="100%" $tone="lilac" />
           </linearGradient>
         </defs>
       </ProgressSvg>
@@ -133,20 +126,26 @@ function CircularProgress({ progress, children }: { progress: number; children: 
 }
 
 // Styled Components
+
+/* No box: signed out it is a quiet button; signed in, a hairline pill */
 const CardContainer = styled.div`
-  background: linear-gradient(135deg, rgba(144, 116, 242, 0.15) 0%, rgba(144, 116, 242, 0.05) 100%);
-  border: 1px solid rgba(144, 116, 242, 0.3);
-  border-radius: 10px;
-  padding: 8px 14px;
-  backdrop-filter: blur(10px);
   flex-shrink: 0;
   width: fit-content;
+  max-width: 100%;
+
+  /* nothing to show (e.g. no sign-in available): take no slot in the row */
+  &:empty {
+    display: none;
+  }
 `;
 
 const CardContent = styled.div`
   display: flex;
   align-items: center;
   gap: 12px;
+  padding: 4px 14px 4px 4px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-pill);
 `;
 
 const ProgressContainer = styled.div`
@@ -163,8 +162,16 @@ const ProgressSvg = styled.svg`
   transform: rotate(-90deg);
 `;
 
+const TrackCircle = styled.circle`
+  stroke: var(--hairline);
+`;
+
+const GradientStop = styled.stop<{ $tone: "rose" | "lilac" }>`
+  stop-color: ${(p) => (p.$tone === "rose" ? "var(--rose-fill)" : "var(--lilac)")};
+`;
+
 const ProgressCircle = styled.circle`
-  transition: stroke-dashoffset 0.5s ease;
+  transition: stroke-dashoffset 0.5s var(--ease-silk);
 `;
 
 const AvatarCenter = styled.div`
@@ -183,33 +190,27 @@ const AvatarWrapper = styled.div`
 
 const XpDisplay = styled.div`
   display: flex;
-  align-items: center;
+  align-items: baseline;
   gap: 6px;
-  padding: 6px 10px;
-  height: 28px;
-  box-sizing: border-box;
-  background: rgba(255, 255, 255, 0.05);
-  border-radius: 6px;
+  font-family: var(--font-sans);
+  font-size: 13.5px;
+  font-variant-numeric: tabular-nums;
 `;
 
 const XpNumbers = styled.div`
-  font-size: 11px;
-  color: ${(props) => props.theme.textColor};
-  font-family: var(--font-mono);
-  opacity: 0.7;
+  font-weight: 500;
+  color: var(--ink-faint);
 `;
 
 const LevelText = styled.div`
-  font-size: 11px;
   font-weight: 600;
-  color: #9074f2;
-  font-family: var(--font-mono);
+  color: var(--rose);
 `;
 
 const DisplayName = styled.div`
   font-size: 15px;
   font-weight: 600;
-  color: ${(props) => props.theme.contrast};
+  color: var(--ink);
   font-family: var(--font-sans);
 `;
 
@@ -229,49 +230,46 @@ const LoadingAvatar = styled.div`
   width: 48px;
   height: 48px;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.1);
-  animation: ${pulse} 1.5s ease-in-out infinite;
+  background: var(--hairline);
+  animation: ${pulse} 1.5s var(--ease-sway) infinite;
   flex-shrink: 0;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
 `;
 
 const LoadingText = styled.div`
   width: 80px;
   height: 16px;
-  border-radius: 4px;
-  background: rgba(255, 255, 255, 0.1);
-  animation: ${pulse} 1.5s ease-in-out infinite;
+  border-radius: var(--r-xs);
+  background: var(--hairline);
+  animation: ${pulse} 1.5s var(--ease-sway) infinite;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
 `;
 
 // Signed out state styles
-const SignedOutContainer = styled.div`
-  display: flex;
-  align-items: center;
-  gap: 12px;
-`;
-
-const SignedOutText = styled.p`
-  margin: 0;
-  font-size: 13px;
-  color: ${(props) => props.theme.textColor};
-`;
-
 const SignInBtn = styled.button`
-  font-family: var(--font-mono);
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 1.2px;
-  color: ${(props) => props.theme.contrast};
-  background: rgba(79, 77, 193, 0.2);
-  border: 1px solid rgba(79, 77, 193, 0.4);
-  padding: 6px 12px;
-  border-radius: 6px;
+  position: relative;
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: var(--font-sans);
+  font-size: 14px;
+  font-weight: 500;
+  text-transform: lowercase;
+  color: var(--ink-muted);
   cursor: pointer;
-  transition: all 0.2s ease;
-  margin-left: auto;
+  transition: color var(--dur-micro) var(--ease-silk);
 
-  &:hover {
-    background: rgba(79, 77, 193, 0.3);
-    border-color: rgba(79, 77, 193, 0.6);
+  @media (hover: hover) {
+    &:hover {
+      color: var(--ink);
+    }
   }
 `;
 

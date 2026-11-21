@@ -8,10 +8,10 @@ import { type ReactNode, useEffect, useRef } from "react";
  * Wraps its child in a `display: contents` element so grids/flex layouts are
  * unaffected, then drives the effect imperatively on the child itself:
  *
- * - near the element (mouse only): a shimmer ring lights up along the border,
- *   following the cursor (`shimmer`)
+ * - near the element (mouse only): a rose shimmer ring lights up along the
+ *   border, following the cursor (`shimmer`)
  * - hovered: the element "latches on", translating up to ±`strength`px with
- *   the cursor (`move`), and the page's cursor glow narrows onto it (`glow`)
+ *   the cursor (`move`), and the lava's cursor glow narrows onto it (`glow`)
  *
  * All instances share ONE pointermove listener and one rAF-batched update.
  * Touch devices (`hover: none`) never activate anything.
@@ -25,13 +25,13 @@ interface MagnetizeProps {
   move?: boolean;
   /** Border shimmer when the cursor is near — for cards. */
   shimmer?: boolean;
-  /** Fill the child's SVG icons purple while latched (hero socials). */
+  /** Fill the child's SVG icons rose while latched (hero socials). */
   fill?: boolean;
   /** Max translation in px on each axis while latched. */
   strength?: number;
   /** Distance in px from the border at which the shimmer starts. */
   proximity?: number;
-  /** How the page cursor glow reacts on latch: narrow onto the element, snap tight, or ignore. */
+  /** How the lava's cursor glow reacts on latch: narrow onto the element, snap tight, or ignore. */
   glow?: GlowMode;
   disabled?: boolean;
 }
@@ -60,9 +60,9 @@ interface Entry {
 }
 
 /**
- * Read by the page's cursor-following glow (MouseGlow on the homepage): when
- * set, the glow should shrink to `scale` and track the element's center
- * instead of the raw cursor.
+ * Read by LavaVeil's cursor ball: when set, the glow targets the element's
+ * centre and scales its strength by `scale` instead of following the raw
+ * cursor.
  */
 export const magnetGlow: {
   active: { el: HTMLElement; scale: number } | null;
@@ -71,7 +71,29 @@ export const magnetGlow: {
 const GLOW_SCALE: Record<GlowMode, number> = { narrow: 0.55, snap: 0.28, none: 1 };
 
 const STYLE_ID = "magnetize-styles";
+/* Rosewater ring (spec §10.4). The dark values are the spec's; light mode
+   swaps to deeper rose/lilac so the shimmer still reads on a pale page. */
 const CSS = `
+:root, [data-theme="dark"] {
+  --mag-ring-near: rgba(255, 228, 244, 0.85);
+  --mag-ring-near-mid: rgba(245, 163, 199, 0.4);
+  --mag-ring-hover: rgba(255, 236, 248, 0.95);
+  --mag-ring-hover-mid: rgba(201, 177, 255, 0.55);
+}
+[data-theme="light"] {
+  --mag-ring-near: rgba(232, 106, 166, 0.7);
+  --mag-ring-near-mid: rgba(209, 71, 127, 0.28);
+  --mag-ring-hover: rgba(232, 106, 166, 0.85);
+  --mag-ring-hover-mid: rgba(138, 92, 224, 0.4);
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme]) {
+    --mag-ring-near: rgba(232, 106, 166, 0.7);
+    --mag-ring-near-mid: rgba(209, 71, 127, 0.28);
+    --mag-ring-hover: rgba(232, 106, 166, 0.85);
+    --mag-ring-hover-mid: rgba(138, 92, 224, 0.4);
+  }
+}
 .mag-ring {
   position: absolute;
   inset: 0;
@@ -81,8 +103,8 @@ const CSS = `
   z-index: 6;
   background: radial-gradient(
     220px circle at var(--mag-mx, 50%) var(--mag-my, 50%),
-    rgba(220, 210, 255, 0.85),
-    rgba(144, 116, 242, 0.4) 45%,
+    var(--mag-ring-near),
+    var(--mag-ring-near-mid) 45%,
     transparent 72%
   );
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
@@ -94,19 +116,20 @@ const CSS = `
 .mag-hover > .mag-ring {
   background: radial-gradient(
     150px circle at var(--mag-mx, 50%) var(--mag-my, 50%),
-    rgba(232, 224, 255, 0.95),
-    rgba(144, 116, 242, 0.55) 50%,
+    var(--mag-ring-hover),
+    var(--mag-ring-hover-mid) 50%,
     transparent 78%
   );
 }
+/* a longer, softer follow: the card drifts after the cursor with some mass */
 .mag-move {
-  transition: translate 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: translate 0.6s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .mag-fill svg {
   transition: color 0.25s ease;
 }
 .mag-fill.mag-hover svg {
-  color: #9074f2 !important;
+  color: var(--rose-fill, #f5a3c7) !important;
 }
 `;
 
@@ -219,7 +242,8 @@ function updateEntry(entry: Entry, x: number, y: number) {
   const { width, height } = rect;
   const inside = x >= left && x <= left + width && y >= top && y <= top + height;
 
-  if (entry.opts.shimmer) {
+  // `allowMove` is false under reduced motion: no spotlight chasing the pointer
+  if (entry.opts.shimmer && allowMove) {
     const dx = Math.max(left - x, 0, x - (left + width));
     const dy = Math.max(top - y, 0, y - (top + height));
     const distance = Math.hypot(dx, dy);

@@ -1,3 +1,4 @@
+import { scrollBehavior } from "@/lib/motion";
 import { useUser } from "@clerk/nextjs";
 import { useQuery as useRQ } from "@tanstack/react-query";
 import { m } from "framer-motion";
@@ -14,7 +15,6 @@ import {
 import { useRouter } from "next/navigation";
 import { type RefObject, useCallback, useEffect, useState } from "react";
 import styled from "styled-components";
-import { LOUNGE_COLORS } from "@/constants/theme";
 import { canEditPost } from "@/src/db/actions/blog";
 import { ReactionFan } from "./ReactionFan";
 import { ReportModal } from "./ReportModal";
@@ -132,7 +132,7 @@ export function FloatingToolbar({
       // Use manual scroll with offset to prevent title being cut off by fixed header
       const offset = 120;
       const elementPosition = element.getBoundingClientRect().top + window.scrollY;
-      window.scrollTo({ top: elementPosition - offset, behavior: "smooth" });
+      window.scrollTo({ top: elementPosition - offset, behavior: scrollBehavior() });
     }
   }, []);
 
@@ -153,7 +153,7 @@ export function FloatingToolbar({
   }, [headings, activeHeading, scrollToHeading]);
 
   const scrollToTop = useCallback(() => {
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    window.scrollTo({ top: 0, behavior: scrollBehavior() });
   }, []);
 
   const handleShare = useCallback(async () => {
@@ -169,7 +169,7 @@ export function FloatingToolbar({
         await navigator.share(shareData);
       } catch (err) {
         // User cancelled or error
-        console.log("Share cancelled");
+        // share sheet dismissed: nothing to do
       }
     } else {
       // Fallback: copy to clipboard
@@ -301,18 +301,16 @@ const ToolbarContainer = styled(m.div)`
   flex-direction: column;
   gap: 8px;
   padding: 8px;
-  background: rgba(16, 13, 27, 0.6);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid ${LOUNGE_COLORS.glassBorder};
-  border-radius: 14px;
-  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.3);
+  background: color-mix(in srgb, var(--bg-raised) 94%, transparent);
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-md);
+  box-shadow: var(--surface-shadow);
 `;
 
 const Divider = styled.div`
   width: 24px;
   height: 1px;
-  background: rgba(255, 255, 255, 0.1);
+  background: var(--hairline);
   margin: 4px auto;
 `;
 
@@ -347,7 +345,7 @@ export function MobileToolbarContent({
     if (element) {
       const offset = 120;
       const elementPosition = element.getBoundingClientRect().top + window.scrollY;
-      window.scrollTo({ top: elementPosition - offset, behavior: "smooth" });
+      window.scrollTo({ top: elementPosition - offset, behavior: scrollBehavior() });
     }
   }, []);
 
@@ -368,7 +366,7 @@ export function MobileToolbarContent({
   }, [headings, activeHeading, scrollToHeading]);
 
   const scrollToTop = useCallback(() => {
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    window.scrollTo({ top: 0, behavior: scrollBehavior() });
   }, []);
 
   const handleShare = useCallback(async () => {
@@ -383,7 +381,7 @@ export function MobileToolbarContent({
       try {
         await navigator.share(shareData);
       } catch (err) {
-        console.log("Share cancelled");
+        // share sheet dismissed: nothing to do
       }
     } else {
       await navigator.clipboard.writeText(url);
@@ -496,7 +494,7 @@ export function MobileToolbarContent({
 const MobileDivider = styled.div`
   width: 24px;
   height: 1px;
-  background: rgba(255, 255, 255, 0.1);
+  background: var(--hairline);
   margin: 4px auto;
 `;
 

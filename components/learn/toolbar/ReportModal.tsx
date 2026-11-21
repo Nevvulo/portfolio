@@ -18,7 +18,6 @@ import Link from "next/link";
 import React, { useCallback, useState } from "react";
 import { createPortal } from "react-dom";
 import styled from "styled-components";
-import { LOUNGE_COLORS } from "@/constants/theme";
 import { submitContentReport } from "@/src/db/actions/blog";
 
 type ReportCategory =
@@ -224,7 +223,7 @@ export function ReportModal({ isOpen, onClose, postId }: ReportModalProps) {
                   )}
                   <HeaderTitle>
                     <Flag size={18} />
-                    <span>Report Content</span>
+                    <span>report content</span>
                   </HeaderTitle>
                 </HeaderLeft>
                 <CloseButton onClick={onClose}>
@@ -367,9 +366,7 @@ export function ReportModal({ isOpen, onClose, postId }: ReportModalProps) {
 const Overlay = styled(m.div)`
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.6);
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
+  background: color-mix(in srgb, var(--bg-deep) 72%, transparent);
   z-index: 1100;
 `;
 
@@ -384,11 +381,11 @@ const ModalWrapper = styled.div`
 `;
 
 const ModalContainer = styled(m.div)`
-  background: rgba(16, 13, 27, 0.98);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  border: 1px solid ${LOUNGE_COLORS.glassBorder};
-  border-radius: 16px;
+  background: color-mix(in srgb, var(--bg-raised) 98%, transparent);
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-lg);
+  box-shadow: var(--surface-shadow);
+  font-family: var(--font-sans);
   width: 100%;
   max-width: 480px;
   max-height: 80vh;
@@ -402,7 +399,7 @@ const ModalHeader = styled.div`
   align-items: center;
   justify-content: space-between;
   padding: 16px 20px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  border-bottom: 1px solid var(--hairline);
 `;
 
 const HeaderLeft = styled.div`
@@ -418,15 +415,19 @@ const BackButton = styled.button`
   width: 28px;
   height: 28px;
   border: none;
-  background: rgba(255, 255, 255, 0.1);
-  border-radius: 6px;
-  color: rgba(255, 255, 255, 0.7);
+  background: color-mix(in srgb, var(--ink) 10%, transparent);
+  border-radius: var(--r-xs);
+  color: var(--ink-muted);
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition:
+    color var(--dur-micro) var(--ease-silk),
+    background-color var(--dur-micro) var(--ease-silk),
+    border-color var(--dur-micro) var(--ease-silk),
+    transform var(--dur-hover) var(--ease-silk);
 
   &:hover {
-    background: rgba(255, 255, 255, 0.15);
-    color: white;
+    background: color-mix(in srgb, var(--ink) 15%, transparent);
+    color: var(--ink);
   }
 `;
 
@@ -434,12 +435,12 @@ const HeaderTitle = styled.div`
   display: flex;
   align-items: center;
   gap: 8px;
-  color: white;
+  color: var(--ink);
   font-weight: 600;
   font-size: 15px;
 
   svg {
-    color: ${LOUNGE_COLORS.tier1};
+    color: var(--rose);
   }
 `;
 
@@ -451,14 +452,18 @@ const CloseButton = styled.button`
   height: 28px;
   border: none;
   background: transparent;
-  border-radius: 6px;
-  color: rgba(255, 255, 255, 0.5);
+  border-radius: var(--r-xs);
+  color: var(--ink-faint);
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition:
+    color var(--dur-micro) var(--ease-silk),
+    background-color var(--dur-micro) var(--ease-silk),
+    border-color var(--dur-micro) var(--ease-silk),
+    transform var(--dur-hover) var(--ease-silk);
 
   &:hover {
-    background: rgba(255, 255, 255, 0.1);
-    color: white;
+    background: color-mix(in srgb, var(--ink) 10%, transparent);
+    color: var(--ink);
   }
 `;
 
@@ -475,15 +480,21 @@ const ScreenContainer = styled(m.div)`
 
 const ScreenTitle = styled.h3`
   margin: 0 0 8px;
-  font-size: 18px;
-  font-weight: 600;
-  color: white;
+  font-family: var(--font-serif-display);
+  font-style: italic;
+  font-variation-settings: var(--fr-sub);
+  font-size: 22px;
+  font-weight: 480;
+  letter-spacing: -0.012em;
+  line-height: 1.15;
+  text-transform: lowercase;
+  color: var(--ink);
 `;
 
 const ScreenSubtitle = styled.p`
   margin: 0 0 20px;
   font-size: 14px;
-  color: rgba(255, 255, 255, 0.6);
+  color: var(--ink-faint);
   line-height: 1.5;
 `;
 
@@ -499,21 +510,25 @@ const OptionButton = styled.button<{ $isRedirect?: boolean }>`
   gap: 12px;
   width: 100%;
   padding: 12px 14px;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 10px;
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-sm);
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition:
+    color var(--dur-micro) var(--ease-silk),
+    background-color var(--dur-micro) var(--ease-silk),
+    border-color var(--dur-micro) var(--ease-silk),
+    transform var(--dur-hover) var(--ease-silk);
   text-align: left;
 
   &:hover {
-    background: rgba(144, 116, 242, 0.1);
-    border-color: rgba(144, 116, 242, 0.3);
+    background: color-mix(in srgb, var(--rose-fill) 10%, transparent);
+    border-color: color-mix(in srgb, var(--rose) 45%, transparent);
   }
 
   > svg:last-child {
     margin-left: auto;
-    color: rgba(255, 255, 255, 0.4);
+    color: var(--ink-faint);
     flex-shrink: 0;
   }
 `;
@@ -524,9 +539,9 @@ const OptionIcon = styled.div`
   justify-content: center;
   width: 36px;
   height: 36px;
-  background: rgba(144, 116, 242, 0.15);
-  border-radius: 8px;
-  color: ${LOUNGE_COLORS.tier1};
+  background: color-mix(in srgb, var(--rose-fill) 15%, transparent);
+  border-radius: var(--r-sm);
+  color: var(--rose);
   flex-shrink: 0;
 `;
 
@@ -538,26 +553,26 @@ const OptionText = styled.div`
 const OptionLabel = styled.div`
   font-size: 14px;
   font-weight: 500;
-  color: white;
+  color: var(--ink);
   margin-bottom: 2px;
 `;
 
 const OptionDescription = styled.div`
   font-size: 12px;
-  color: rgba(255, 255, 255, 0.5);
+  color: var(--ink-muted);
 `;
 
 const RedirectNotice = styled.div`
   margin-top: 16px;
   padding: 14px;
-  background: rgba(144, 116, 242, 0.1);
-  border: 1px solid rgba(144, 116, 242, 0.2);
-  border-radius: 10px;
+  background: color-mix(in srgb, var(--rose-fill) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--rose) 35%, transparent);
+  border-radius: var(--r-sm);
 
   p {
     margin: 0 0 12px;
     font-size: 13px;
-    color: rgba(255, 255, 255, 0.7);
+    color: var(--ink-muted);
     line-height: 1.5;
   }
 `;
@@ -566,7 +581,7 @@ const ContactLink = styled(Link)`
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  color: ${LOUNGE_COLORS.tier1};
+  color: var(--rose);
   font-size: 13px;
   font-weight: 500;
   text-decoration: none;
@@ -579,10 +594,11 @@ const ContactLink = styled(Link)`
 const TextArea = styled.textarea`
   width: 100%;
   padding: 12px 14px;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.15);
-  border-radius: 10px;
-  color: white;
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--r-sm);
+  color: var(--ink);
+  caret-color: var(--rose);
   font-size: 14px;
   font-family: inherit;
   resize: vertical;
@@ -590,34 +606,54 @@ const TextArea = styled.textarea`
   margin-bottom: 16px;
 
   &::placeholder {
-    color: rgba(255, 255, 255, 0.4);
+    color: var(--ink-faint);
   }
 
   &:focus {
     outline: none;
-    border-color: ${LOUNGE_COLORS.tier1};
+    border-color: var(--rose);
   }
 `;
 
 const SubmitButton = styled.button`
   width: 100%;
-  padding: 12px 20px;
-  background: ${LOUNGE_COLORS.tier1};
+  height: 46px;
+  padding: 0 22px;
+  background: var(--grad-candy);
   border: none;
-  border-radius: 10px;
-  color: white;
-  font-size: 14px;
+  border-radius: var(--r-pill);
+  box-shadow: var(--candy-bevel);
+  color: var(--on-candy);
+  font-family: var(--font-sans);
+  font-size: 15px;
   font-weight: 600;
+  text-transform: lowercase;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition:
+    color var(--dur-micro) var(--ease-silk),
+    background-color var(--dur-micro) var(--ease-silk),
+    border-color var(--dur-micro) var(--ease-silk),
+    transform var(--dur-hover) var(--ease-silk);
 
   &:hover:not(:disabled) {
-    background: #7c5dd3;
+    transform: translateY(-2px);
+  }
+
+  &:active:not(:disabled) {
+    transform: scale(0.97);
+    transition-duration: var(--dur-press);
   }
 
   &:disabled {
     opacity: 0.5;
     cursor: not-allowed;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &:hover,
+    &:active {
+      transform: none;
+    }
   }
 `;
 
@@ -647,18 +683,25 @@ const WarningIcon = styled.div`
 
 const DoneButton = styled.button`
   width: 100%;
-  padding: 12px 20px;
-  background: rgba(255, 255, 255, 0.1);
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  border-radius: 10px;
-  color: white;
-  font-size: 14px;
-  font-weight: 500;
+  height: 46px;
+  padding: 0 22px;
+  background: transparent;
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--r-pill);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  font-weight: 600;
+  text-transform: lowercase;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition:
+    color var(--dur-micro) var(--ease-silk),
+    background-color var(--dur-micro) var(--ease-silk),
+    border-color var(--dur-micro) var(--ease-silk),
+    transform var(--dur-hover) var(--ease-silk);
   margin-top: 8px;
 
   &:hover {
-    background: rgba(255, 255, 255, 0.15);
+    border-color: color-mix(in srgb, var(--rose) 60%, transparent);
   }
 `;

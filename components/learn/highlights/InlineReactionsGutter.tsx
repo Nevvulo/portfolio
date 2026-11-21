@@ -178,16 +178,15 @@ const ClusterWrapper = styled(m.div)`
   align-items: center;
   gap: 4px;
   padding: 4px 6px;
-  border-radius: 16px;
-  background: rgba(255, 255, 255, 0.05);
-  backdrop-filter: blur(4px);
+  border-radius: var(--r-md);
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
   transform: translateY(-50%);
   cursor: pointer;
   pointer-events: auto;
   transition: background 0.15s ease;
 
   &:hover {
-    background: rgba(255, 255, 255, 0.1);
+    background: color-mix(in srgb, var(--ink) 10%, transparent);
   }
 `;
 
@@ -217,9 +216,9 @@ const EmojiCard = styled.span<{
   height: 24px;
   font-size: 14px;
   line-height: 1;
-  background: rgba(30, 27, 45, 0.95);
-  border-radius: 6px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: color-mix(in srgb, var(--bg-raised) 95%, transparent);
+  border-radius: var(--r-xs);
+  border: 1px solid var(--hairline);
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
   transition: transform 0.2s ease, box-shadow 0.2s ease;
 
@@ -251,8 +250,8 @@ const EmojiCount = styled.span`
   padding: 0 3px;
   font-size: 9px;
   font-weight: 600;
-  color: white;
-  background: rgba(144, 116, 242, 0.9);
+  color: var(--ink);
+  background: color-mix(in srgb, var(--rose-fill) 90%, transparent);
   border-radius: 7px;
   display: flex;
   align-items: center;
@@ -263,7 +262,7 @@ const EmojiCount = styled.span`
 const TotalCount = styled.span`
   font-size: 11px;
   font-weight: 500;
-  color: rgba(255, 255, 255, 0.7);
+  color: var(--ink-muted);
   margin-left: 2px;
 `;
 

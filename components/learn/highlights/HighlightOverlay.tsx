@@ -2,7 +2,6 @@ import { AnimatePresence, m } from "framer-motion";
 import type React from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import styled, { css, keyframes } from "styled-components";
-import { LOUNGE_COLORS } from "@/constants/theme";
 import { findAllHighlightPositions, mergeOverlappingPositions } from "./textAnchor";
 
 // Emoji mapping for reaction types
@@ -439,15 +438,15 @@ const OverlayContainer = styled.div`
 `;
 
 const highlightPulse = keyframes`
-  0% { background-color: rgba(144, 116, 242, 0.5); }
-  100% { background-color: rgba(144, 116, 242, 0.2); }
+  0% { background-color: color-mix(in srgb, var(--rose-fill) 50%, transparent); }
+  100% { background-color: color-mix(in srgb, var(--rose-fill) 20%, transparent); }
 `;
 
 const highlightFlash = keyframes`
-  0%, 100% { background-color: rgba(144, 116, 242, 0.25); }
-  25% { background-color: rgba(144, 116, 242, 0.7); box-shadow: 0 0 12px rgba(144, 116, 242, 0.5); }
-  50% { background-color: rgba(144, 116, 242, 0.4); }
-  75% { background-color: rgba(144, 116, 242, 0.6); box-shadow: 0 0 8px rgba(144, 116, 242, 0.4); }
+  0%, 100% { background-color: color-mix(in srgb, var(--rose-fill) 25%, transparent); }
+  25% { background-color: color-mix(in srgb, var(--rose-fill) 70%, transparent); }
+  50% { background-color: color-mix(in srgb, var(--rose-fill) 40%, transparent); }
+  75% { background-color: color-mix(in srgb, var(--rose-fill) 60%, transparent); }
 `;
 
 const HighlightMark = styled.div<{
@@ -462,9 +461,9 @@ const HighlightMark = styled.div<{
   transition: background-color 0.15s ease;
 
   background-color: ${(props) => {
-    if (props.$isHovered) return "rgba(144, 116, 242, 0.35)";
-    if (props.$isOwn) return "rgba(144, 116, 242, 0.25)";
-    return "rgba(144, 116, 242, 0.15)";
+    if (props.$isHovered) return "color-mix(in srgb, var(--rose-fill) 35%, transparent)";
+    if (props.$isOwn) return "color-mix(in srgb, var(--rose-fill) 25%, transparent)";
+    return "color-mix(in srgb, var(--rose-fill) 15%, transparent)";
   }};
 
   ${(props) =>
@@ -474,7 +473,7 @@ const HighlightMark = styled.div<{
     `}
 
   &:hover {
-    background-color: rgba(144, 116, 242, 0.35);
+    background-color: color-mix(in srgb, var(--rose-fill) 35%, transparent);
   }
 
   &.highlight-flash {
@@ -489,9 +488,9 @@ const CommentBadge = styled.span`
   min-width: 16px;
   height: 16px;
   padding: 0 4px;
-  border-radius: 8px;
-  background: ${LOUNGE_COLORS.tier1};
-  color: white;
+  border-radius: var(--r-pill);
+  background: var(--rose-fill);
+  color: var(--on-candy);
   font-size: 10px;
   font-weight: 600;
   display: flex;
@@ -529,9 +528,11 @@ const Emoji = styled.span`
   align-items: center;
   justify-content: center;
   border-radius: 50%;
-  background: rgba(30, 27, 45, 0.9);
-  border: 2px solid rgba(144, 116, 242, 0.3);
-  transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+  background: color-mix(in srgb, var(--bg-raised) 94%, transparent);
+  border: 2px solid color-mix(in srgb, var(--rose) 45%, transparent);
+  transition:
+    opacity 250ms var(--ease-petal),
+    transform 250ms var(--ease-petal);
 
   /* Overlap: each emoji shifts left over the previous */
   &[data-index="1"] { margin-left: -12px; }

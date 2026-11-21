@@ -12,7 +12,7 @@ export const SectionTitle = styled.h2<{
   font-weight: 600;
   font-size: 1.5em;
   letter-spacing: -1.25px;
-  color: ${(props) => props.theme.contrast};
+  color: var(--ink);
   text-align: ${(props) => (props.$centered ? "center" : "left")};
   margin: 0 0 1.5rem 0;
 
@@ -37,7 +37,7 @@ export const Title = styled(m.h1)<{
   align-items: center;
   font-family: var(--font-sans);
   font-weight: 900;
-  color: ${(props) => props.theme.contrast};
+  color: var(--ink);
   font-size: ${(props) => props.fontSize ?? "42px"};
   padding: ${(props) => props.padding ?? "0px"};
   margin: 0px;

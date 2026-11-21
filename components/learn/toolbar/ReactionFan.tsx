@@ -1,21 +1,34 @@
 import { useUser } from "@clerk/nextjs";
 import { useQuery as useRQ, useQueryClient } from "@tanstack/react-query";
-import { AnimatePresence, m } from "framer-motion";
+import { AnimatePresence, m, useReducedMotion } from "framer-motion";
 import { Heart, Lightbulb, Smile, ThumbsUp } from "lucide-react";
 import type React from "react";
 import { useEffect, useRef, useState } from "react";
 import styled, { css, keyframes } from "styled-components";
-import { LOUNGE_COLORS } from "@/constants/theme";
 import { getReactionCounts, getMyReactions, getAnonymousReactionBudget } from "@/src/db/actions/reactions";
 import { toggleReaction, addAnonymousReaction } from "@/src/db/actions/blog";
+import { DUR, EASE_ARRAY } from "@/constants/motion";
 
 type ReactionType = "like" | "helpful" | "insightful";
 
+/**
+ * Text-safe accents (spec §2.2), so an icon or count painted in its reaction
+ * colour holds contrast on the raised surface in both modes
+ */
 const REACTIONS: { type: ReactionType; icon: React.ReactNode; label: string; color: string }[] = [
-  { type: "like", icon: <Heart size={16} />, label: "Like", color: "#ff6b6b" },
-  { type: "helpful", icon: <ThumbsUp size={16} />, label: "Helpful", color: "#4ecdc4" },
-  { type: "insightful", icon: <Lightbulb size={16} />, label: "Insightful", color: "#ffe66d" },
+  { type: "like", icon: <Heart size={16} />, label: "Like", color: "var(--rose)" },
+  { type: "helpful", icon: <ThumbsUp size={16} />, label: "Helpful", color: "var(--lilac)" },
+  { type: "insightful", icon: <Lightbulb size={16} />, label: "Insightful", color: "var(--honey)" },
 ];
+
+/** A reaction colour at `percent` strength over whatever is behind it */
+const tint = (color: string, percent: number) =>
+  `color-mix(in srgb, ${color} ${percent}%, transparent)`;
+
+const FAN_ENTER = { duration: DUR.hover / 1000, ease: EASE_ARRAY.silk };
+const FAN_EXIT = { duration: DUR.exit / 1000, ease: EASE_ARRAY.exit };
+/** Reduced motion: the fan only fades (spec §5.2) */
+const FAN_FADE = { duration: DUR.micro / 1000, ease: "linear" as const };
 
 interface ReactionFanProps {
   postId: number;
@@ -47,6 +60,7 @@ export function ReactionFan({
 }: ReactionFanProps) {
   const { isSignedIn } = useUser();
   const queryClient = useQueryClient();
+  const reduceMotion = useReducedMotion() ?? false;
   const [isLoading, setIsLoading] = useState(false);
   const [clientIp, setClientIp] = useState<string | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -174,8 +188,9 @@ export function ReactionFan({
         $reactionColor={
           myReaction ? REACTIONS.find((r) => r.type === myReaction)?.color : undefined
         }
-        whileHover={{ scale: 1.08 }}
-        whileTap={{ scale: 0.95 }}
+        whileHover={reduceMotion ? undefined : { scale: 1.08 }}
+        whileTap={reduceMotion ? undefined : { scale: 0.95 }}
+        transition={FAN_ENTER}
         title="React to this post"
       >
         <Smile size={18} />
@@ -186,15 +201,18 @@ export function ReactionFan({
         {isExpanded && (
           <FanContainer
             initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.15 }}
+            animate={{ opacity: 1, transition: reduceMotion ? FAN_FADE : FAN_ENTER }}
+            exit={{ opacity: 0, transition: reduceMotion ? FAN_FADE : FAN_EXIT }}
             $expandDirection={expandDirection}
           >
             {REACTIONS.map((reaction, index) => {
               const count = counts?.[reaction.type] ?? 0;
               const isActive = myReaction === reaction.type;
               const xOffset = expandDirection === "left" ? -(index * 44) : index * 44;
+              // Each button rests at its slot; the slide in from the trigger is motion only
+              const tuckedX = reduceMotion ? xOffset : expandDirection === "left" ? 8 : -8;
+              const tuckedScale = reduceMotion ? 1 : 0.8;
+              const stepDelay = reduceMotion ? 0 : index * 0.03;
 
               const punchIntensity = punchingTypes[reaction.type];
 
@@ -207,21 +225,22 @@ export function ReactionFan({
                   $isActive={isActive}
                   $expandDirection={expandDirection}
                   custom={index}
-                  initial={{ opacity: 0, x: expandDirection === "left" ? 8 : -8, scale: 0.8 }}
+                  initial={{ opacity: 0, x: tuckedX, scale: tuckedScale }}
                   animate={{
                     opacity: 1,
                     x: xOffset,
                     scale: 1,
+                    transition: { ...(reduceMotion ? FAN_FADE : FAN_ENTER), delay: stepDelay },
                   }}
-                  exit={{ opacity: 0, x: expandDirection === "left" ? 8 : -8, scale: 0.8 }}
-                  transition={{
-                    delay: index * 0.03,
-                    type: "spring",
-                    stiffness: 500,
-                    damping: 25,
+                  exit={{
+                    opacity: 0,
+                    x: tuckedX,
+                    scale: tuckedScale,
+                    transition: reduceMotion ? FAN_FADE : FAN_EXIT,
                   }}
-                  whileHover={{ scale: 1.15 }}
-                  whileTap={{ scale: 0.9 }}
+                  transition={FAN_ENTER}
+                  whileHover={reduceMotion ? undefined : { scale: 1.15 }}
+                  whileTap={reduceMotion ? undefined : { scale: 0.9 }}
                   title={`${reaction.label}${count > 0 ? ` (${count})` : ""}`}
                 >
                   {reaction.icon}
@@ -272,31 +291,31 @@ const TriggerButton = styled(m.button)<{
   width: 40px;
   height: 40px;
   border: none;
-  border-radius: 10px;
+  border-radius: var(--r-sm);
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition:
+    color var(--dur-micro) var(--ease-silk),
+    border-color var(--dur-micro) var(--ease-silk),
+    background-color var(--dur-micro) var(--ease-silk);
 
   background: ${(props) =>
     props.$hasReaction && props.$reactionColor
-      ? `${props.$reactionColor}22`
-      : "rgba(16, 13, 27, 0.92)"};
-
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+      ? tint(props.$reactionColor, 13)
+      : "color-mix(in srgb, var(--bg-raised) 94%, transparent)"};
 
   border: 1px solid
     ${(props) =>
       props.$hasReaction && props.$reactionColor
-        ? `${props.$reactionColor}44`
-        : LOUNGE_COLORS.glassBorder};
+        ? tint(props.$reactionColor, 27)
+        : "var(--hairline)"};
 
   color: ${(props) =>
-    props.$hasReaction && props.$reactionColor ? props.$reactionColor : "rgba(255, 255, 255, 0.7)"};
+    props.$hasReaction && props.$reactionColor ? props.$reactionColor : "var(--ink-muted)"};
 
   &:hover {
-    background: rgba(144, 116, 242, 0.15);
-    border-color: rgba(144, 116, 242, 0.3);
-    color: ${LOUNGE_COLORS.tier1};
+    background: color-mix(in srgb, var(--rose-fill) 15%, transparent);
+    border-color: color-mix(in srgb, var(--rose) 45%, transparent);
+    color: var(--rose);
   }
 `;
 
@@ -307,11 +326,13 @@ const Badge = styled.span`
   min-width: 18px;
   height: 18px;
   padding: 0 5px;
-  background: ${LOUNGE_COLORS.tier1};
-  border-radius: 9px;
+  background: var(--rose-fill);
+  border-radius: var(--r-pill);
+  font-family: var(--font-sans);
   font-size: 10px;
   font-weight: 600;
-  color: white;
+  font-variant-numeric: tabular-nums;
+  color: var(--on-candy);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -326,11 +347,10 @@ const FanContainer = styled(m.div)<{ $expandDirection: "right" | "left" }>`
   align-items: center;
   ${(props) => (props.$expandDirection === "left" ? "margin-right: 8px;" : "margin-left: 8px;")}
   padding: 6px 10px;
-  background: rgba(16, 13, 27, 0.95);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid ${LOUNGE_COLORS.glassBorder};
-  border-radius: 24px;
+  background: color-mix(in srgb, var(--bg-raised) 95%, transparent);
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-pill);
+  box-shadow: var(--surface-shadow);
   z-index: 10;
 `;
 
@@ -351,13 +371,14 @@ const ReactionButton = styled(m.button)<{
   cursor: pointer;
   transition: background 0.15s ease, border-color 0.15s ease;
 
-  background: ${(props) => (props.$isActive ? `${props.$color}33` : "rgba(255, 255, 255, 0.08)")};
+  background: ${(props) =>
+    props.$isActive ? tint(props.$color, 20) : "color-mix(in srgb, var(--ink) 8%, transparent)"};
   border: 2px solid
     ${(props) => (props.$isActive ? props.$color : "transparent")};
-  color: ${(props) => (props.$isActive ? props.$color : "rgba(255, 255, 255, 0.8)")};
+  color: ${(props) => (props.$isActive ? props.$color : "var(--ink-muted)")};
 
   &:hover:not(:disabled) {
-    background: ${(props) => `${props.$color}44`};
+    background: ${(props) => tint(props.$color, 27)};
     color: ${(props) => props.$color};
   }
 
@@ -395,10 +416,12 @@ const ReactionCount = styled.span<{
   height: 16px;
   padding: 0 4px;
   background: ${(props) => props.$color};
-  border-radius: 8px;
+  border-radius: var(--r-pill);
   font-size: 9px;
   font-weight: 700;
-  color: white;
+  font-variant-numeric: tabular-nums;
+  /* the page base reads on every text-safe accent, in both modes */
+  color: var(--bg);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -412,6 +435,10 @@ const ReactionCount = styled.span<{
     css`
       animation: ${punchAnimation} 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
     `}
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
 `;
 
 export default ReactionFan;

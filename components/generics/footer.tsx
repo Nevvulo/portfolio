@@ -6,7 +6,7 @@ export const Footer = styled(Container)`
   padding: 0.65em;
   margin: 1em;
   border: 0.25px solid rgba(50, 25, 50, 0.5);
-  border-radius: 8px;
+  border-radius: var(--r-xs);
   color: ${(props) => props.theme.pure};
   font-family: var(--font-sans);
   letter-spacing: -0.5px;

@@ -1,17 +1,32 @@
+import { PageFooter } from "@/components/editorial/Colophon";
 import Head from "next/head";
+import { type ReactNode, useEffect, useState } from "react";
 import styled from "styled-components";
 import { TopNavView } from "../../components/layout/topnav";
 import { SimpleNavbar } from "../../components/navbar/simple";
+import { FadeUp, FadeUpGroup } from "@/components/motion/FadeUp";
+import { TextLink } from "@/components/ui/TextLink";
+import { STAGGER } from "@/constants/motion";
+import { useVeil } from "@/lib/veil-store";
+
+/** The first content block follows the PageHeader entrance (spec §5.4) */
+const FIRST_BLOCK_DELAY_MS = 420;
+/** Blocks in a typical section (title and two paragraphs), for queueing the next one */
+const SECTION_STEPS = 3;
 
 export default function Terms() {
+  useVeil({ intensity: 0.4, dimTo: 1, motion: "still", warm: 0, heroBoost: false });
+
   return (
     <TopNavView>
       <SimpleNavbar title="Terms of Service" />
 
       <Container>
-        <LastUpdated>Last updated: December 2024</LastUpdated>
+        <FadeUp size="sm" immediate delay={FIRST_BLOCK_DELAY_MS}>
+          <LastUpdated>Last updated: December 2024</LastUpdated>
+        </FadeUp>
 
-        <Section>
+        <Section index={0}>
           <SectionTitle>1. Acceptance of Terms</SectionTitle>
           <Paragraph>
             By accessing or using nev.so and its associated services, including the Nevulounge
@@ -25,7 +40,7 @@ export default function Terms() {
           </Paragraph>
         </Section>
 
-        <Section>
+        <Section index={1}>
           <SectionTitle>2. Eligibility</SectionTitle>
           <Paragraph>
             You must be at least <strong>16 years of age</strong> to use these Services. By using
@@ -37,7 +52,7 @@ export default function Terms() {
           </Paragraph>
         </Section>
 
-        <Section>
+        <Section index={2}>
           <SectionTitle>3. Account Registration</SectionTitle>
           <Paragraph>
             To access certain features, you must create an account. When registering, you agree to:
@@ -55,7 +70,7 @@ export default function Terms() {
           </Paragraph>
         </Section>
 
-        <Section>
+        <Section index={3}>
           <SectionTitle>4. Nevulounge Community</SectionTitle>
           <Paragraph>
             The Nevulounge is an exclusive community platform for supporters. By participating, you
@@ -90,7 +105,7 @@ export default function Terms() {
           </SubSection>
         </Section>
 
-        <Section>
+        <Section index={4}>
           <SectionTitle>5. User Content</SectionTitle>
           <Paragraph>
             You retain ownership of content you submit (&quot;User Content&quot;), including
@@ -109,7 +124,7 @@ export default function Terms() {
           </Paragraph>
         </Section>
 
-        <Section>
+        <Section index={5}>
           <SectionTitle>6. Supporter Subscriptions</SectionTitle>
           <Paragraph>
             The Services offer paid supporter tiers (&quot;Super Legend&quot; and &quot;Super Legend
@@ -135,7 +150,7 @@ export default function Terms() {
               Supporter subscriptions are generally non-refundable. However, this does not affect
               your rights under the Australian Consumer Law. If you believe you are entitled to a
               refund under consumer protection laws, please contact{" "}
-              <LinkText href="mailto:support@nev.so">support@nev.so</LinkText>.
+              <TextLink href="mailto:support@nev.so">support@nev.so</TextLink>.
             </Paragraph>
           </SubSection>
           <SubSection>
@@ -147,7 +162,7 @@ export default function Terms() {
           </SubSection>
         </Section>
 
-        <Section>
+        <Section index={6}>
           <SectionTitle>7. Blog and Educational Content</SectionTitle>
           <Paragraph>
             The blog and educational content on this website are provided for informational purposes
@@ -164,11 +179,11 @@ export default function Terms() {
           </List>
           <Paragraph>
             If you find errors or outdated information, please let me know at{" "}
-            <LinkText href="mailto:support@nev.so">support@nev.so</LinkText> so I can correct it.
+            <TextLink href="mailto:support@nev.so">support@nev.so</TextLink> so I can correct it.
           </Paragraph>
         </Section>
 
-        <Section>
+        <Section index={7}>
           <SectionTitle>8. Projects and Third-Party Software</SectionTitle>
           <Paragraph>
             This website showcases various personal and professional projects. Please note:
@@ -188,7 +203,7 @@ export default function Terms() {
           </List>
         </Section>
 
-        <Section>
+        <Section index={8}>
           <SectionTitle>9. Intellectual Property</SectionTitle>
           <Paragraph>
             Unless otherwise stated, I own or licence all intellectual property rights in the
@@ -206,7 +221,7 @@ export default function Terms() {
           </Paragraph>
         </Section>
 
-        <Section>
+        <Section index={9}>
           <SectionTitle>10. Disclaimer of Warranties</SectionTitle>
           <Paragraph>
             The Services are provided &quot;as is&quot; and &quot;as available&quot; without
@@ -225,7 +240,7 @@ export default function Terms() {
           </Paragraph>
         </Section>
 
-        <Section>
+        <Section index={10}>
           <SectionTitle>11. Limitation of Liability</SectionTitle>
           <Paragraph>
             To the maximum extent permitted by law, I shall not be liable for any indirect,
@@ -243,7 +258,7 @@ export default function Terms() {
           </Paragraph>
         </Section>
 
-        <Section>
+        <Section index={11}>
           <SectionTitle>12. Australian Consumer Law</SectionTitle>
           <Highlight>
             <Paragraph>
@@ -259,7 +274,7 @@ export default function Terms() {
           </Highlight>
         </Section>
 
-        <Section>
+        <Section index={12}>
           <SectionTitle>13. Indemnification</SectionTitle>
           <Paragraph>
             You agree to indemnify and hold me harmless from any claims, damages, losses, or
@@ -273,7 +288,7 @@ export default function Terms() {
           </List>
         </Section>
 
-        <Section>
+        <Section index={13}>
           <SectionTitle>14. Termination</SectionTitle>
           <Paragraph>
             I may suspend or terminate your access to the Services at any time, with or without
@@ -292,7 +307,7 @@ export default function Terms() {
           </Paragraph>
         </Section>
 
-        <Section>
+        <Section index={14}>
           <SectionTitle>15. Changes to Terms</SectionTitle>
           <Paragraph>
             I may modify these Terms at any time. Material changes will be communicated via the
@@ -302,7 +317,7 @@ export default function Terms() {
           <Paragraph>I encourage you to review these Terms periodically.</Paragraph>
         </Section>
 
-        <Section>
+        <Section index={15}>
           <SectionTitle>16. Governing Law</SectionTitle>
           <Paragraph>
             These Terms are governed by the laws of Victoria, Australia. Any disputes shall be
@@ -311,7 +326,7 @@ export default function Terms() {
           </Paragraph>
         </Section>
 
-        <Section>
+        <Section index={16}>
           <SectionTitle>17. Severability</SectionTitle>
           <Paragraph>
             If any provision of these Terms is found to be unenforceable, the remaining provisions
@@ -320,7 +335,7 @@ export default function Terms() {
           </Paragraph>
         </Section>
 
-        <Section>
+        <Section index={17}>
           <SectionTitle>18. Entire Agreement</SectionTitle>
           <Paragraph>
             These Terms, together with the Privacy Policy, constitute the entire agreement between
@@ -328,13 +343,13 @@ export default function Terms() {
           </Paragraph>
         </Section>
 
-        <Section>
+        <Section index={18}>
           <SectionTitle>19. Contact</SectionTitle>
           <Paragraph>If you have questions about these Terms, please contact me at:</Paragraph>
           <ContactInfo>
             <Paragraph>
               <strong>Email:</strong>{" "}
-              <LinkText href="mailto:support@nev.so">support@nev.so</LinkText>
+              <TextLink href="mailto:support@nev.so">support@nev.so</TextLink>
             </Paragraph>
             <Paragraph>
               <strong>Location:</strong> Melbourne, Victoria, Australia
@@ -343,19 +358,21 @@ export default function Terms() {
         </Section>
       </Container>
 
+      <PageFooter />
+
       <Head key="terms">
-        <title>nevulo - Terms</title>
+        <title>Terms | Nevulo</title>
         <meta
           name="description"
           content="Terms of Service for nev.so and Nevulounge. Read our terms governing the use of our services."
         />
-        <meta property="og:title" content="nevulo - Terms" />
+        <meta property="og:title" content="Terms | Nevulo" />
         <meta
           property="og:description"
           content="Terms of Service for nev.so and Nevulounge. Read our terms governing the use of our services."
         />
         <meta property="og:url" content="https://nev.so/terms" />
-        <meta property="og:site_name" content="nevulo" />
+        <meta property="og:site_name" content="Nevulo" />
         <meta
           property="og:image"
           content="https://nev.so/api/og?title=Terms%20of%20Service&subtitle=Rules%20and%20guidelines%20for%20using%20our%20services"
@@ -363,7 +380,7 @@ export default function Terms() {
         <meta property="og:image:width" content="1200" />
         <meta property="og:image:height" content="630" />
         <meta name="twitter:card" content="summary_large_image" />
-        <meta name="twitter:title" content="nevulo - Terms" />
+        <meta name="twitter:title" content="Terms | Nevulo" />
         <meta name="twitter:description" content="Terms of Service for nev.so and Nevulounge." />
         <meta
           name="twitter:image"
@@ -374,103 +391,158 @@ export default function Terms() {
   );
 }
 
-const Container = styled.div`
-  max-width: 800px;
-  margin: 0 auto;
-  padding: 2rem;
-  color: ${(props) => props.theme.contrast};
+/**
+ * True while the page entrance plays (spec §5.4). A section that reveals by
+ * then was on screen at load, so it waits its turn behind the PageHeader.
+ */
+function useEntering(): boolean {
+  const [entering, setEntering] = useState(true);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setEntering(false), FIRST_BLOCK_DELAY_MS);
+    return () => window.clearTimeout(timer);
+  }, []);
+  return entering;
+}
 
-  @media (max-width: 768px) {
-    padding: 1rem;
+/**
+ * A legal section: its blocks reveal one after another as it scrolls in. The
+ * first follows "Last updated" on mount; later sections already on screen at
+ * load queue behind it in page order, and the rest play as they scroll in.
+ */
+function Section({ children, index }: { children: ReactNode; index: number }) {
+  const entering = useEntering();
+  const first = index === 0;
+  const steps = Math.min(1 + index * SECTION_STEPS, STAGGER.maxSteps);
+  return (
+    <SectionGroup
+      forwardedAs="section"
+      size="sm"
+      blur={false}
+      immediate={first}
+      baseDelay={first || entering ? FIRST_BLOCK_DELAY_MS + steps * STAGGER.block : 0}
+    >
+      {children}
+    </SectionGroup>
+  );
+}
+
+/* Legal prose (spec §10.2): Figtree 17px in a 64ch measure, on the page column */
+const Container = styled.main`
+  width: min(100% - 2 * var(--gutter), var(--col-wide));
+  margin: 0 auto;
+  /* the page footer brings its own gap */
+  font-family: var(--font-sans);
+  font-size: 17px;
+  color: var(--ink-muted);
+
+  & > * {
+    max-width: 64ch;
   }
 `;
 
 const LastUpdated = styled.p`
-  font-size: 0.875rem;
-  color: ${(props) => props.theme.textColor};
-  margin-bottom: 2rem;
-  font-style: italic;
+  margin: 0 0 40px;
+  font-size: 13.5px;
+  font-weight: 500;
+  letter-spacing: 0.005em;
+  line-height: 1.45;
+  color: var(--ink-faint);
 `;
 
-const Section = styled.section`
-  margin-bottom: 2.5rem;
+const SectionGroup = styled(FadeUpGroup)`
+  margin-bottom: clamp(40px, 5vw, 56px);
 `;
 
+/* the H3 recipe (spec §3.3) on a semantic h2 */
 const SectionTitle = styled.h2`
-  font-size: 1.25rem;
-  font-weight: 600;
-  color: ${(props) => props.theme.contrast};
-  margin: 0 0 1rem;
-  padding-bottom: 0.5rem;
-  border-bottom: 1px solid ${(props) => props.theme.postBackground};
+  margin: 0 0 16px;
+  font-family: var(--font-serif-display);
+  font-style: italic;
+  font-variation-settings: var(--fr-sub);
+  font-size: clamp(24px, 1vw + 18px, 30px);
+  font-weight: 480;
+  letter-spacing: -0.012em;
+  line-height: 1.15;
+  text-transform: lowercase;
+  color: var(--ink);
 `;
 
 const SubSection = styled.div`
-  margin-bottom: 1.5rem;
+  margin-bottom: 1.5em;
 `;
 
 const SubTitle = styled.h3`
-  font-size: 1rem;
+  margin: 0 0 0.5em;
+  font-size: 1em;
   font-weight: 600;
-  color: ${(props) => props.theme.contrast};
-  margin: 0 0 0.5rem;
+  letter-spacing: -0.003em;
+  line-height: 1.4;
+  color: var(--ink);
 `;
 
 const Paragraph = styled.p`
-  font-size: 0.9375rem;
-  line-height: 1.7;
-  color: ${(props) => props.theme.textColor};
-  margin: 0 0 1rem;
+  margin: 0 0 1em;
+  font-size: 1em;
+  letter-spacing: -0.003em;
+  line-height: 1.65;
+  color: var(--ink-muted);
 
   strong {
-    color: ${(props) => props.theme.contrast};
+    font-weight: 600;
+    color: var(--ink);
   }
 `;
 
 const List = styled.ul`
-  margin: 0 0 1rem;
-  padding-left: 1.5rem;
+  margin: 0 0 1em;
+  padding-left: 1.25em;
+  /* preflight strips list markers; legal lists keep their rose bullets */
+  list-style: disc outside;
+
+  li::marker {
+    color: var(--rose-fill);
+  }
 `;
 
 const ListItem = styled.li`
-  font-size: 0.9375rem;
-  line-height: 1.7;
-  color: ${(props) => props.theme.textColor};
-  margin-bottom: 0.5rem;
-`;
+  margin-bottom: 0.5em;
+  padding-left: 0.25em;
+  font-size: 1em;
+  letter-spacing: -0.003em;
+  line-height: 1.65;
+  color: var(--ink-muted);
 
-const LinkText = styled.a`
-  color: ${(props) => props.theme.linkColor};
-  text-decoration: none;
-
-  &:hover {
-    text-decoration: underline;
+  strong {
+    font-weight: 600;
+    color: var(--ink);
   }
 `;
 
-const Highlight = styled.div`
-  background: ${(props) => props.theme.postBackground};
-  border-left: 4px solid ${(props) => props.theme.linkColor};
-  padding: 1rem 1.5rem;
-  border-radius: 0 8px 8px 0;
-  margin: 1rem 0;
-
-  p:last-child {
-    margin-bottom: 0;
-  }
-`;
-
+/* hairlines replace boxes */
 const ContactInfo = styled.div`
-  background: ${(props) => props.theme.postBackground};
-  padding: 1rem 1.5rem;
-  border-radius: 8px;
-  margin-top: 1rem;
+  margin-top: 1em;
+  padding-left: 20px;
+  border-left: 1px solid var(--hairline-strong);
 
   p {
-    margin-bottom: 0.5rem;
+    margin-bottom: 0.4em;
 
     &:last-child {
       margin-bottom: 0;
     }
+  }
+`;
+
+const Highlight = styled.div`
+  margin: 1em 0;
+  padding: 2px 0 2px 20px;
+  border-left: 2px solid var(--rose-fill);
+
+  p {
+    color: var(--ink);
+  }
+
+  p:last-child {
+    margin-bottom: 0;
   }
 `;

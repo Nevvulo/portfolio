@@ -83,7 +83,8 @@ export default function ProfilePage() {
 
   if (user === undefined) {
     return (
-      <Container>
+      <Container data-theme="dark">
+        <SimpleNavbar />
         <LoadingText>Loading profile...</LoadingText>
       </Container>
     );
@@ -93,9 +94,10 @@ export default function ProfilePage() {
     return (
       <>
         <Head>
-          <title>User not found | nevulo</title>
+          <title>User not found | Nevulo</title>
         </Head>
-        <Container>
+        <Container data-theme="dark">
+          <SimpleNavbar />
           <NotFoundCard>
             <NotFoundTitle>User not found</NotFoundTitle>
             <NotFoundText>
@@ -134,15 +136,17 @@ export default function ProfilePage() {
           {user.displayName} (@{user.username}) - nevulo
         </title>
         <meta name="description" content={user.bio || `${user.displayName}'s profile on nevulo`} />
-        <meta property="og:title" content={`${user.displayName} - nevulo`} />
+        <meta property="og:title" content={`${user.displayName} | Nevulo`} />
         <meta property="og:description" content={user.bio || `${user.displayName}'s profile`} />
-        <meta property="og:site_name" content="nevulo" />
+        <meta property="og:site_name" content="Nevulo" />
         {user.avatarUrl && <meta property="og:image" content={user.avatarUrl} />}
         <meta name="twitter:card" content="summary_large_image" />
-        <meta name="twitter:title" content={`${user.displayName} - nevulo`} />
+        <meta name="twitter:title" content={`${user.displayName} | Nevulo`} />
       </Head>
 
-      <Container>
+      <Container data-theme="dark">
+        <SimpleNavbar />
+
         {/* Banner */}
         <BannerWrapper>
           <Banner $url={user.bannerUrl} $focalY={user.bannerFocalY ?? 50}>
@@ -254,9 +258,7 @@ export default function ProfilePage() {
           />
         )}
 
-        <Footer>
-          <SimpleNavbar />
-        </Footer>
+        <BottomSpacer />
       </Container>
     </>
   );
@@ -264,12 +266,15 @@ export default function ProfilePage() {
 
 // ── Styled Components ──
 
+/* The profile is dark-only: data-theme="dark" re-scopes the tokens so the
+   nested SiteNav reads light-on-dark in both modes (the /work mechanism) */
 const Container = styled.div`
   min-height: 100vh;
   display: flex;
   flex-direction: column;
   align-items: center;
-  background: linear-gradient(135deg, #0f0a1f 0%, #1a0f2e 50%, #0d0a1a 100%);
+  color: var(--ink);
+  /* no background of its own: the site veil shows through */
 `;
 
 const Spacer = styled.div`
@@ -277,14 +282,14 @@ const Spacer = styled.div`
 `;
 
 const LoadingText = styled.p`
-  color: rgba(255, 255, 255, 0.5);
+  color: var(--ink-faint);
   margin-top: 4rem;
 `;
 
 const NotFoundCard = styled.div`
-  background: ${LOUNGE_COLORS.glassBackground};
-  border: 1px solid ${LOUNGE_COLORS.glassBorder};
-  border-radius: 16px;
+  background: var(--surface);
+  border: 1px solid var(--surface-border);
+  border-radius: var(--r-md);
   padding: 2rem;
   text-align: center;
   max-width: 400px;
@@ -294,12 +299,12 @@ const NotFoundCard = styled.div`
 const NotFoundTitle = styled.h1`
   font-size: 1.5rem;
   font-weight: 700;
-  color: #fff;
+  color: var(--ink);
   margin: 0 0 0.5rem;
 `;
 
 const NotFoundText = styled.p`
-  color: rgba(255, 255, 255, 0.6);
+  color: var(--ink-muted);
   margin: 0 0 1.5rem;
 `;
 
@@ -307,7 +312,7 @@ const BackLink = styled(Link)`
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  color: ${LOUNGE_COLORS.tier1};
+  color: var(--lilac);
   text-decoration: none;
   font-weight: 500;
 
@@ -342,14 +347,14 @@ const BannerGradient = styled.div<{ $tier: Tier }>`
     p.$tier === "tier2"
       ? `linear-gradient(135deg, ${LOUNGE_COLORS.tier2}44 0%, ${LOUNGE_COLORS.tier1}44 100%)`
       : p.$tier === "tier1"
-        ? `linear-gradient(135deg, ${LOUNGE_COLORS.tier1}44 0%, rgba(144, 116, 242, 0.2) 100%)`
+        ? `linear-gradient(135deg, ${LOUNGE_COLORS.tier1}44 0%, color-mix(in srgb, var(--lilac) 20%, transparent) 100%)`
         : `linear-gradient(135deg, rgba(107, 114, 128, 0.3) 0%, rgba(55, 65, 81, 0.3) 100%)`};
 `;
 
 const BannerOverlay = styled.div`
   position: absolute;
   inset: 0;
-  background: linear-gradient(to top, rgba(15, 10, 31, 0.95) 0%, transparent 60%);
+  background: linear-gradient(to top, color-mix(in srgb, var(--bg) 95%, transparent) 0%, transparent 60%);
 `;
 
 const BannerEditButton = styled.button`
@@ -363,17 +368,17 @@ const BannerEditButton = styled.button`
   height: 36px;
   background: rgba(0, 0, 0, 0.5);
   backdrop-filter: blur(8px);
-  border: 1px solid rgba(255, 255, 255, 0.15);
-  border-radius: 10px;
-  color: rgba(255, 255, 255, 0.8);
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--r-sm);
+  color: var(--ink-muted);
   cursor: pointer;
   transition: all 0.15s ease;
   z-index: 2;
 
   &:hover:not(:disabled) {
     background: rgba(0, 0, 0, 0.7);
-    border-color: rgba(255, 255, 255, 0.3);
-    color: #fff;
+    border-color: var(--hairline-strong);
+    color: var(--ink);
   }
 
   &:disabled {
@@ -398,8 +403,8 @@ const Avatar = styled.img`
   width: 104px;
   height: 104px;
   border-radius: 50%;
-  border: 4px solid #0f0a1f;
-  background: rgba(16, 13, 27, 0.85);
+  border: 4px solid var(--bg);
+  background: rgba(20, 11, 23, 0.85);
   object-fit: cover;
 
   @media (max-width: 640px) {
@@ -450,7 +455,7 @@ const UsernameRow = styled.div`
   align-items: center;
   gap: 6px;
   font-size: 0.85rem;
-  color: rgba(255, 255, 255, 0.5);
+  color: var(--ink-faint);
   margin: 0.25rem 0 0.75rem;
 `;
 
@@ -458,7 +463,7 @@ const Dot = styled.span`
   width: 3px;
   height: 3px;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.3);
+  background: var(--hairline-strong);
 `;
 
 const BadgesLine = styled.div`
@@ -482,12 +487,12 @@ const TierBadge = styled.span<{ $tier: Tier }>`
       : p.$tier === "tier1"
         ? LOUNGE_COLORS.tier1Background
         : "rgba(107, 114, 128, 0.1)"};
-  border-radius: 6px;
+  border-radius: var(--r-xs);
 `;
 
 const Bio = styled.p`
   font-size: 0.9rem;
-  color: rgba(255, 255, 255, 0.8);
+  color: var(--ink-muted);
   line-height: 1.5;
   margin: 0 0 0.75rem;
   max-width: 480px;
@@ -517,19 +522,19 @@ const EditLinksButton = styled.button`
   gap: 8px;
   width: 100%;
   padding: 12px;
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px dashed rgba(255, 255, 255, 0.15);
-  border-radius: 12px;
-  color: rgba(255, 255, 255, 0.6);
+  background: color-mix(in srgb, var(--ink) 4%, transparent);
+  border: 1px dashed var(--hairline-strong);
+  border-radius: var(--r-sm);
+  color: var(--ink-muted);
   font-size: 14px;
   font-weight: 500;
   cursor: pointer;
   transition: all 0.15s ease;
 
   &:hover {
-    background: rgba(144, 116, 242, 0.1);
-    border-color: rgba(144, 116, 242, 0.3);
-    color: ${LOUNGE_COLORS.tier1};
+    background: color-mix(in srgb, var(--lilac) 12%, transparent);
+    border-color: color-mix(in srgb, var(--lilac) 40%, transparent);
+    color: var(--lilac);
   }
 `;
 
@@ -547,26 +552,26 @@ const ContributionsButton = styled.button`
   gap: 10px;
   width: 100%;
   padding: 14px 20px;
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 12px;
-  color: rgba(255, 255, 255, 0.8);
+  background: color-mix(in srgb, var(--ink) 4%, transparent);
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-sm);
+  color: var(--ink-muted);
   font-size: 14px;
   font-weight: 500;
   cursor: pointer;
   transition: all 0.15s ease;
 
   &:hover {
-    background: rgba(144, 116, 242, 0.1);
-    border-color: rgba(144, 116, 242, 0.3);
-    color: ${LOUNGE_COLORS.tier1};
+    background: color-mix(in srgb, var(--lilac) 12%, transparent);
+    border-color: color-mix(in srgb, var(--lilac) 40%, transparent);
+    color: var(--lilac);
   }
 
   svg {
-    color: ${LOUNGE_COLORS.tier1};
+    color: var(--lilac);
   }
 `;
 
-const Footer = styled.footer`
+const BottomSpacer = styled.div`
   padding: 2rem 0;
 `;

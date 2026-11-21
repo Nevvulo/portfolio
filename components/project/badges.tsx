@@ -44,19 +44,19 @@ export const ProjectBadges: React.FC<BadgesProps> = ({ roles, technologies }) =>
 };
 
 type BadgeProps = { $background: string };
+/* A pill in the role/technology's own colour (white text on it) */
 const Badge = styled(m.div)<BadgeProps>`
-  padding: 0.6em 0.75em;
+  padding: 0.5em 0.9em;
   font-family: var(--font-sans);
-  letter-spacing: -0.2px;
+  letter-spacing: -0.005em;
   font-weight: 600;
-  border-radius: 6px;
+  border-radius: var(--r-pill);
   background: ${(props) => props.$background};
   margin-right: 12px;
   margin-bottom: 6px;
-  font-size: 0.875em;
+  font-size: 0.8125em;
   white-space: nowrap;
   color: white;
-  text-transform: uppercase;
   display: inline-flex;
   align-items: center;
   line-height: 1.2;
@@ -77,8 +77,9 @@ const Badge = styled(m.div)<BadgeProps>`
 `;
 
 const BadgesContainer = styled(Container)`
-  border-radius: 12px;
-  background-color: rgba(0, 0, 0, 0.25);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  border: 1px solid var(--surface-border);
   padding: 1em 12px;
   overflow-x: auto;
   margin: 12px 0;
@@ -103,14 +104,17 @@ const BadgeRow = styled(Container)`
   }
 `;
 
+/* No uppercase eyebrows (spec §1): a small Fraunces italic label */
 const Subtitle = styled.p`
-  text-transform: uppercase;
-  font-size: 14px;
-  font-family: var(--font-sans);
-  letter-spacing: -0.25px;
+  text-transform: lowercase;
+  font-size: 16px;
+  font-family: var(--font-serif-display);
+  font-style: italic;
+  font-variation-settings: var(--fr-sub);
+  letter-spacing: -0.005em;
   margin: 0.5em 0 0.4em 0;
-  font-weight: 600;
-  color: ${(props) => props.theme.textColor};
+  font-weight: 440;
+  color: var(--ink-muted);
 
   @media (max-width: 468px) {
     font-size: 12px;

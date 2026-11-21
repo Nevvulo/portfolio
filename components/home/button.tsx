@@ -1,61 +1,79 @@
 import { m } from "framer-motion";
-import styled from "styled-components";
+import styled, { css } from "styled-components";
 import { Container } from "../container";
 
-export const Button = styled(m.button)`
+/**
+ * Legacy pill buttons (the detailed navbar). New code uses
+ * `@/components/ui/Button`; these share its ghost recipe so nothing on the
+ * site still paints the old dark gradient.
+ */
+const ghostPill = css`
+  position: relative;
   text-decoration: none;
-  opacity: 0.85;
   cursor: pointer;
-  background: linear-gradient(to bottom, #212121, #171717);
-  padding: 0.75em 1.5em;
+  margin: 0;
+  outline-offset: 3px;
   font-family: var(--font-sans);
   font-weight: 600;
-  font-size: clamp(1rem, 1.4rem, 2rem);
-  margin: 0;
-  border: 0;
-  outline: 0;
-  color: white;
-  border-radius: 6px;
-  transition: opacity 0.2s ease, transform 0.2s ease;
+  letter-spacing: -0.005em;
+  line-height: 1;
+  color: var(--ink);
+  background: transparent;
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--r-pill);
+  transition:
+    transform var(--dur-hover) var(--ease-silk),
+    border-color var(--dur-micro) var(--ease-silk);
 
-  &:hover {
-    opacity: 1;
-    transform: translateY(-2px);
+  /* faint rose wash; opacity-only */
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: var(--rose-fill);
+    opacity: 0;
+    transition: opacity var(--dur-micro) var(--ease-silk);
+    pointer-events: none;
   }
 
-  &:focus-visible {
-    outline: 2px solid #4f4dc1;
-    outline-offset: 2px;
+  @media (hover: hover) {
+    &:hover {
+      transform: translateY(-2px);
+      border-color: color-mix(in srgb, var(--rose) 60%, transparent);
+    }
+
+    &:hover::before {
+      opacity: 0.06;
+    }
+  }
+
+  &:active {
+    transform: scale(0.97);
+    transition-duration: var(--dur-press);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &,
+    &:hover,
+    &:active {
+      transform: none;
+    }
   }
 `;
 
+export const Button = styled(m.button)`
+  ${ghostPill}
+  padding: 0.75em 1.5em;
+  font-size: clamp(1rem, 1.4rem, 2rem);
+`;
+
 export const ButtonLink = styled.a`
-  text-decoration: none;
-  opacity: 0.85;
-  cursor: pointer;
-  background: linear-gradient(to bottom, #212121, #171717);
-  padding: 0.6em 1.2em;
-  font-family: var(--font-sans);
-  font-weight: 600;
-  font-size: clamp(1rem, 1.2rem, 1.4rem);
-  margin: 0;
-  border: 0;
-  outline: 0;
-  color: white;
-  border-radius: 6px;
-  transition: opacity 0.2s ease, transform 0.2s ease;
+  ${ghostPill}
   display: inline-block;
   white-space: nowrap;
-
-  &:hover {
-    opacity: 1;
-    transform: translateY(-2px);
-  }
-
-  &:focus-visible {
-    outline: 2px solid #4f4dc1;
-    outline-offset: 2px;
-  }
+  padding: 0.6em 1.2em;
+  font-size: clamp(1rem, 1.2rem, 1.4rem);
 
   @media (max-width: 600px) {
     font-size: clamp(0.9rem, 1rem, 1.1rem);

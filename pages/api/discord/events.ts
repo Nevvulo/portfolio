@@ -1,4 +1,3 @@
-import { eq } from "drizzle-orm";
 import type { NextApiRequest, NextApiResponse } from "next";
 import { db } from "@/src/db";
 import { discordEvents } from "@/src/db/schema";

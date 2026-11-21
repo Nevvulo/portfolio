@@ -2,7 +2,7 @@ import { useUser } from "@clerk/nextjs";
 import { faHeart, faLightbulb, faThumbsUp } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { useQuery as useRQ, useQueryClient } from "@tanstack/react-query";
-import { AnimatePresence, m } from "framer-motion";
+import { AnimatePresence, m, useReducedMotion } from "framer-motion";
 import { Eraser, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import styled, { css, keyframes } from "styled-components";
@@ -17,6 +17,7 @@ import {
   removeAllHighlightsFromPost,
 } from "@/src/db/actions/reactions";
 import { grantReactionXp } from "@/src/db/actions/experience";
+import { DUR, EASE_ARRAY } from "@/constants/motion";
 import { ReactionToast } from "./ReactionToast";
 
 interface ReactionBarProps {
@@ -26,11 +27,24 @@ interface ReactionBarProps {
 
 type ReactionType = "like" | "helpful" | "insightful";
 
+/**
+ * Text-safe accents (spec §2.2): the active icon, its count and the +1 are
+ * painted in these, so they must hold contrast on the page in both modes
+ */
 const REACTIONS: { type: ReactionType; icon: typeof faHeart; label: string; color: string }[] = [
-  { type: "like", icon: faHeart, label: "Like", color: "#ff6b6b" },
-  { type: "helpful", icon: faThumbsUp, label: "Helpful", color: "#4ecdc4" },
-  { type: "insightful", icon: faLightbulb, label: "Insightful", color: "#ffe66d" },
+  { type: "like", icon: faHeart, label: "Like", color: "var(--rose)" },
+  { type: "helpful", icon: faThumbsUp, label: "Helpful", color: "var(--lilac)" },
+  { type: "insightful", icon: faLightbulb, label: "Insightful", color: "var(--honey)" },
 ];
+
+/** A reaction colour at `percent` strength over whatever is behind it */
+const tint = (color: string, percent: number) =>
+  `color-mix(in srgb, ${color} ${percent}%, transparent)`;
+
+const MENU_ENTER = { duration: DUR.hover / 1000, ease: EASE_ARRAY.silk };
+const MENU_EXIT = { duration: DUR.exit / 1000, ease: EASE_ARRAY.exit };
+/** Reduced motion: opacity only (spec §5.2) */
+const FADE = { duration: DUR.micro / 1000, ease: "linear" as const };
 
 const HOLD_INTERVAL_START_MS = 350; // Initial interval (~3/s)
 const HOLD_INTERVAL_MIN_MS = 65; // Max speed interval (~15/s)
@@ -67,6 +81,7 @@ interface FloatingNumber {
 
 export function ReactionBar({ postId, variant = "hero" }: ReactionBarProps) {
   const { isSignedIn } = useUser();
+  const reduceMotion = useReducedMotion() ?? false;
   const [mounted, setMounted] = useState(false);
   const [shakingButton, setShakingButton] = useState<ReactionType | null>(null);
   const [glowingButton, setGlowingButton] = useState<ReactionType | null>(null);
@@ -596,7 +611,7 @@ export function ReactionBar({ postId, variant = "hero" }: ReactionBarProps) {
               }}
               onTouchEnd={stopHold}
               title={hasReachedCap ? `${label} - Limit reached` : `${label} - Hold to add more`}
-              whileTap={{ scale: 0.92 }}
+              whileTap={reduceMotion ? undefined : { scale: 0.92 }}
               transition={{ type: "spring", stiffness: 400, damping: 20 }}
             >
               <IconCircle
@@ -606,8 +621,8 @@ export function ReactionBar({ postId, variant = "hero" }: ReactionBarProps) {
                 $isGlowing={isGlowing}
                 $glowColor={isGlowing ? "#ef4444" : color}
                 $capReached={hasReachedCap && isActive}
-                whileHover={{ scale: 1.05 }}
-                whileTap={{ scale: 0.95 }}
+                whileHover={reduceMotion ? undefined : { scale: 1.05 }}
+                whileTap={reduceMotion ? undefined : { scale: 0.95 }}
                 transition={{ type: "spring", stiffness: 400, damping: 20 }}
               >
                 <IconWrapper $active={isActive} $color={color}>
@@ -617,11 +632,15 @@ export function ReactionBar({ postId, variant = "hero" }: ReactionBarProps) {
               <Count
                 $active={isActive}
                 $color={color}
-                animate={{
-                  scale: isHolding ? 1.3 : 1,
-                  y: isHolding ? -8 + microY : 0,
-                  rotate: microRotate,
-                }}
+                animate={
+                  reduceMotion
+                    ? undefined
+                    : {
+                        scale: isHolding ? 1.3 : 1,
+                        y: isHolding ? -8 + microY : 0,
+                        rotate: microRotate,
+                      }
+                }
                 transition={{
                   type: "spring",
                   stiffness: 500,
@@ -640,8 +659,8 @@ export function ReactionBar({ postId, variant = "hero" }: ReactionBarProps) {
           <ClearButtonWrapper ref={dropdownRef} $visible={!!hasAnyReactions}>
             <ClearButton
               onClick={() => setShowClearDropdown(!showClearDropdown)}
-              whileTap={{ scale: 0.92 }}
-              whileHover={{ scale: 1.05 }}
+              whileTap={reduceMotion ? undefined : { scale: 0.92 }}
+              whileHover={reduceMotion ? undefined : { scale: 1.05 }}
               transition={{ type: "spring", stiffness: 400, damping: 20 }}
               title="Clear reactions"
               disabled={!hasAnyReactions}
@@ -654,16 +673,24 @@ export function ReactionBar({ postId, variant = "hero" }: ReactionBarProps) {
             <AnimatePresence>
               {showClearDropdown && hasAnyReactions && (
                 <Dropdown
-                  initial={{ opacity: 0, y: -8, scale: 0.95 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={{ opacity: 0, y: -8, scale: 0.95 }}
-                  transition={{ type: "spring", stiffness: 400, damping: 25 }}
+                  initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -8, scale: 0.95 }}
+                  animate={{
+                    opacity: 1,
+                    y: 0,
+                    scale: 1,
+                    transition: reduceMotion ? FADE : MENU_ENTER,
+                  }}
+                  exit={
+                    reduceMotion
+                      ? { opacity: 0, transition: FADE }
+                      : { opacity: 0, y: -8, scale: 0.95, transition: MENU_EXIT }
+                  }
                 >
                   <DropdownItem
                     onClick={handleClearAll}
                     disabled={isClearing}
-                    whileHover={{ backgroundColor: "rgba(239, 68, 68, 0.15)" }}
-                    whileTap={{ scale: 0.98 }}
+                    whileHover={{ backgroundColor: "color-mix(in srgb, var(--danger) 15%, transparent)" }}
+                    whileTap={reduceMotion ? undefined : { scale: 0.98 }}
                   >
                     <span>Remove all reactions</span>
                     <DropdownHint>Clears highlights + reactions</DropdownHint>
@@ -671,8 +698,7 @@ export function ReactionBar({ postId, variant = "hero" }: ReactionBarProps) {
                   <DropdownItem
                     onClick={handleClearPostReactions}
                     disabled={isClearing}
-                    whileHover={{ backgroundColor: "rgba(255, 255, 255, 0.08)" }}
-                    whileTap={{ scale: 0.98 }}
+                    whileTap={reduceMotion ? undefined : { scale: 0.98 }}
                   >
                     <Eraser size={14} />
                     <span>Clear post reactions</span>
@@ -692,10 +718,10 @@ export function ReactionBar({ postId, variant = "hero" }: ReactionBarProps) {
             key={float.id}
             $color={float.color}
             style={{ left: float.x, top: float.y }}
-            initial={{ opacity: 0, y: 0, scale: 0.5, x: "-50%" }}
+            initial={{ opacity: 0, y: 0, scale: reduceMotion ? 1 : 0.5, x: "-50%" }}
             animate={{
               opacity: [0, 1, 1, 0],
-              y: -50,
+              y: reduceMotion ? 0 : -50,
               scale: 1,
               x: "-50%",
             }}
@@ -743,9 +769,10 @@ const shake = keyframes`
   80% { transform: translateX(1px) rotate(0deg); }
 `;
 
+/* The red glow is pre-painted on a pseudo; only its opacity animates */
 const errorGlow = keyframes`
-  0%, 100% { box-shadow: 0 4px 16px rgba(0,0,0,0.1), inset 0 1px 0 rgba(255,255,255,0.15); }
-  50% { box-shadow: 0 4px 16px rgba(0,0,0,0.1), 0 0 24px rgba(239, 68, 68, 0.5), inset 0 1px 0 rgba(255,255,255,0.15); }
+  0%, 100% { opacity: 0; }
+  50% { opacity: 1; }
 `;
 
 const GlassButton = styled(m.button)<{ $capReached?: boolean }>`
@@ -777,6 +804,7 @@ const IconCircle = styled(m.div)<{
   $glowColor: string;
   $capReached?: boolean;
 }>`
+  position: relative;
   width: 48px;
   height: 48px;
   border-radius: 50%;
@@ -784,40 +812,54 @@ const IconCircle = styled(m.div)<{
   align-items: center;
   justify-content: center;
 
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    box-shadow: 0 0 24px color-mix(in srgb, var(--danger) 50%, transparent);
+    opacity: 0;
+    pointer-events: none;
+  }
+
   /* iOS 26 Liquid Glass */
   background: ${(props) =>
-    props.$active ? `rgba(255, 255, 255, 0.12)` : `rgba(255, 255, 255, 0.06)`};
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
+    props.$active
+      ? "color-mix(in srgb, var(--ink) 12%, transparent)"
+      : "color-mix(in srgb, var(--ink) 6%, transparent)"};
   border: 1px solid ${(props) =>
     props.$capReached
       ? `rgba(76, 175, 80, 0.5)` // Green border when cap reached to indicate "complete"
       : props.$active
-        ? `${props.$color}40`
-        : `rgba(255, 255, 255, 0.12)`};
+        ? tint(props.$color, 25)
+        : "var(--hairline-strong)"};
   box-shadow:
     0 4px 16px rgba(0, 0, 0, 0.1),
     ${(props) => (props.$capReached ? `0 0 12px rgba(76, 175, 80, 0.3),` : "")}
     inset 0 1px 0 rgba(255, 255, 255, 0.15);
 
-  transition: all 0.2s ease;
+  transition:
+    color var(--dur-micro) var(--ease-silk),
+    background-color var(--dur-micro) var(--ease-silk),
+    border-color var(--dur-micro) var(--ease-silk),
+    transform var(--dur-hover) var(--ease-silk);
 
   /* Hover glow */
   ${GlassButton}:hover:not(:disabled) & {
-    background: rgba(255, 255, 255, 0.12);
+    background: color-mix(in srgb, var(--ink) 12%, transparent);
     box-shadow:
       0 4px 20px rgba(0, 0, 0, 0.15),
-      0 0 20px ${(props) => props.$color}30,
+      0 0 20px ${(props) => tint(props.$color, 19)},
       inset 0 1px 0 rgba(255, 255, 255, 0.2);
-    border-color: ${(props) => props.$color}50;
+    border-color: ${(props) => tint(props.$color, 31)};
   }
 
   /* Active/pressed glow */
   ${GlassButton}:active:not(:disabled) & {
-    background: rgba(255, 255, 255, 0.15);
+    background: color-mix(in srgb, var(--ink) 15%, transparent);
     box-shadow:
       0 2px 12px rgba(0, 0, 0, 0.1),
-      0 0 28px ${(props) => props.$color}40,
+      0 0 28px ${(props) => tint(props.$color, 25)},
       inset 0 1px 0 rgba(255, 255, 255, 0.25);
   }
 
@@ -828,11 +870,17 @@ const IconCircle = styled(m.div)<{
       animation: ${shake} 0.4s ease-out;
     `}
 
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+
   /* Error glow animation */
   ${(props) =>
     props.$isGlowing &&
     css`
-      animation: ${errorGlow} 0.4s ease-out;
+      &::after {
+        animation: ${errorGlow} 0.4s ease-out;
+      }
     `}
 `;
 
@@ -841,7 +889,7 @@ const IconWrapper = styled.span<{ $active: boolean; $color: string }>`
   align-items: center;
   justify-content: center;
   font-size: 20px;
-  color: ${(props) => (props.$active ? props.$color : "rgba(255, 255, 255, 0.7)")};
+  color: ${(props) => (props.$active ? props.$color : "var(--ink-muted)")};
   transition: color 0.2s ease, transform 0.15s ease;
 
   ${GlassButton}:hover:not(:disabled) & {
@@ -853,13 +901,13 @@ const Count = styled(m.span)<{
   $active: boolean;
   $color: string;
 }>`
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 14px;
   font-weight: 600;
   min-width: 16px;
-  color: ${(props) => (props.$active ? props.$color : "rgba(255, 255, 255, 0.6)")};
-  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
-  transition: color 0.2s ease;
+  color: ${(props) => (props.$active ? props.$color : "var(--ink-faint)")};
+  font-variant-numeric: tabular-nums;
+  transition: color var(--dur-micro) var(--ease-silk);
   display: inline-block;
 
   ${GlassButton}:hover & {
@@ -870,11 +918,12 @@ const Count = styled(m.span)<{
 const FloatingPlusOne = styled(m.span)<{ $color: string }>`
   position: fixed;
   pointer-events: none;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
   font-weight: 700;
   font-size: 18px;
   color: ${(props) => props.$color};
-  text-shadow: 0 2px 12px ${(props) => props.$color}80;
+  text-shadow: 0 2px 12px ${(props) => tint(props.$color, 50)};
   z-index: 10001;
 `;
 
@@ -907,25 +956,27 @@ const ClearIconCircle = styled.div<{ $isOpen: boolean }>`
 
   /* iOS 26 Liquid Glass - slightly smaller */
   background: ${(props) =>
-    props.$isOpen ? "rgba(239, 68, 68, 0.15)" : "rgba(255, 255, 255, 0.06)"};
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
+    props.$isOpen ? "color-mix(in srgb, var(--danger) 15%, transparent)" : "color-mix(in srgb, var(--ink) 6%, transparent)"};
   border: 1px solid ${(props) =>
-    props.$isOpen ? "rgba(239, 68, 68, 0.3)" : "rgba(255, 255, 255, 0.12)"};
+    props.$isOpen ? "color-mix(in srgb, var(--danger) 30%, transparent)" : "var(--hairline-strong)"};
   box-shadow:
     0 4px 16px rgba(0, 0, 0, 0.1),
     inset 0 1px 0 rgba(255, 255, 255, 0.15);
 
-  transition: all 0.2s ease;
-  color: ${(props) => (props.$isOpen ? "#ef4444" : "rgba(255, 255, 255, 0.5)")};
+  transition:
+    color var(--dur-micro) var(--ease-silk),
+    background-color var(--dur-micro) var(--ease-silk),
+    border-color var(--dur-micro) var(--ease-silk),
+    transform var(--dur-hover) var(--ease-silk);
+  color: ${(props) => (props.$isOpen ? "#ef4444" : "var(--ink-faint)")};
 
   ${ClearButton}:hover & {
-    background: rgba(239, 68, 68, 0.15);
-    border-color: rgba(239, 68, 68, 0.3);
-    color: #ef4444;
+    background: color-mix(in srgb, var(--danger) 15%, transparent);
+    border-color: color-mix(in srgb, var(--danger) 30%, transparent);
+    color: var(--danger);
     box-shadow:
       0 4px 20px rgba(0, 0, 0, 0.15),
-      0 0 16px rgba(239, 68, 68, 0.2),
+      0 0 16px color-mix(in srgb, var(--danger) 20%, transparent),
       inset 0 1px 0 rgba(255, 255, 255, 0.2);
   }
 `;
@@ -936,16 +987,10 @@ const Dropdown = styled(m.div)`
   right: 0;
   min-width: 200px;
   padding: 6px;
-  border-radius: 12px;
-
-  /* iOS 26 Liquid Glass */
-  background: rgba(16, 13, 27, 0.95);
-  backdrop-filter: blur(24px);
-  -webkit-backdrop-filter: blur(24px);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  box-shadow:
-    0 8px 32px rgba(0, 0, 0, 0.3),
-    inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  border-radius: var(--r-md);
+  background: color-mix(in srgb, var(--bg-raised) 96%, transparent);
+  border: 1px solid var(--hairline-strong);
+  box-shadow: var(--surface-shadow);
 
   z-index: 100;
 `;
@@ -958,14 +1003,18 @@ const DropdownItem = styled(m.button)`
   width: 100%;
   padding: 10px 12px;
   border: none;
-  border-radius: 8px;
+  border-radius: var(--r-xs);
   background: transparent;
   cursor: pointer;
   text-align: left;
-  color: rgba(255, 255, 255, 0.9);
+  color: var(--ink);
   font-size: 13px;
   font-weight: 500;
-  transition: background 0.15s ease;
+  transition: background-color var(--dur-micro) var(--ease-silk);
+
+  &:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--ink) 8%, transparent);
+  }
 
   &:disabled {
     opacity: 0.5;
@@ -989,7 +1038,7 @@ const DropdownItem = styled(m.button)`
 
 const DropdownHint = styled.span`
   font-size: 11px;
-  color: rgba(255, 255, 255, 0.4);
+  color: var(--ink-muted);
   font-weight: 400;
   margin-left: 22px;
 `;

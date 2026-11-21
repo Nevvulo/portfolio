@@ -32,7 +32,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         set: { clerkId },
       })
       .returning();
-    user = newUser ?? null;
+    user = newUser;
   }
 
   if (!user) {

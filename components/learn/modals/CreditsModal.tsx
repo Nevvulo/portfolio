@@ -8,7 +8,6 @@ import {
   type AIDisclosureStatus,
   getEffectiveAIStatus,
 } from "@/components/badges/ai-disclosure-badge";
-import { LOUNGE_COLORS } from "@/constants/theme";
 
 interface AuthorInfo {
   id: number;
@@ -108,7 +107,7 @@ export function CreditsModal({ isOpen, onClose, post }: CreditsModalProps) {
               <ModalHeader>
                 <HeaderTitle>
                   <FileText size={18} />
-                  <span>Credits</span>
+                  <span>credits</span>
                 </HeaderTitle>
                 <CloseButton onClick={onClose}>
                   <X size={18} />
@@ -256,9 +255,7 @@ export function CreditsModal({ isOpen, onClose, post }: CreditsModalProps) {
 const Overlay = styled(m.div)`
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.6);
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
+  background: color-mix(in srgb, var(--bg-deep) 72%, transparent);
   z-index: 1100;
 `;
 
@@ -273,11 +270,11 @@ const ModalWrapper = styled.div`
 `;
 
 const ModalContainer = styled(m.div)`
-  background: rgba(16, 13, 27, 0.98);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  border: 1px solid ${LOUNGE_COLORS.glassBorder};
-  border-radius: 16px;
+  background: color-mix(in srgb, var(--bg-raised) 98%, transparent);
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-lg);
+  box-shadow: var(--surface-shadow);
+  font-family: var(--font-sans);
   width: 100%;
   max-width: 420px;
   max-height: 80vh;
@@ -291,19 +288,19 @@ const ModalHeader = styled.div`
   align-items: center;
   justify-content: space-between;
   padding: 16px 20px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  border-bottom: 1px solid var(--hairline);
 `;
 
 const HeaderTitle = styled.div`
   display: flex;
   align-items: center;
   gap: 8px;
-  color: white;
+  color: var(--ink);
   font-weight: 600;
   font-size: 15px;
 
   svg {
-    color: ${LOUNGE_COLORS.tier1};
+    color: var(--rose);
   }
 `;
 
@@ -315,14 +312,18 @@ const CloseButton = styled.button`
   height: 28px;
   border: none;
   background: transparent;
-  border-radius: 6px;
-  color: rgba(255, 255, 255, 0.5);
+  border-radius: var(--r-xs);
+  color: var(--ink-faint);
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition:
+    color var(--dur-micro) var(--ease-silk),
+    background-color var(--dur-micro) var(--ease-silk),
+    border-color var(--dur-micro) var(--ease-silk),
+    transform var(--dur-hover) var(--ease-silk);
 
   &:hover {
-    background: rgba(255, 255, 255, 0.1);
-    color: white;
+    background: color-mix(in srgb, var(--ink) 10%, transparent);
+    color: var(--ink);
   }
 `;
 
@@ -336,7 +337,7 @@ const ArticleTitle = styled.h3`
   margin: 0 0 20px;
   font-size: 16px;
   font-weight: 600;
-  color: white;
+  color: var(--ink);
   line-height: 1.4;
 `;
 
@@ -352,11 +353,13 @@ const SectionLabel = styled.div`
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 11px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-  color: rgba(255, 255, 255, 0.5);
+  font-family: var(--font-serif-display);
+  font-style: italic;
+  font-variation-settings: var(--fr-sub);
+  font-size: 15px;
+  font-weight: 480;
+  text-transform: lowercase;
+  color: var(--ink-muted);
   margin-bottom: 10px;
 
   svg {
@@ -382,7 +385,7 @@ const AvatarPlaceholder = styled.div<{ $small?: boolean }>`
   width: ${(p) => (p.$small ? "28px" : "32px")};
   height: ${(p) => (p.$small ? "28px" : "32px")};
   border-radius: 50%;
-  background: rgba(144, 116, 242, 0.2);
+  background: color-mix(in srgb, var(--rose-fill) 20%, transparent);
   flex-shrink: 0;
 `;
 
@@ -391,30 +394,34 @@ const PersonLink = styled(Link)`
   align-items: center;
   gap: 10px;
   padding: 8px 12px;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 10px;
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-sm);
   text-decoration: none;
-  transition: all 0.15s ease;
+  transition:
+    color var(--dur-micro) var(--ease-silk),
+    background-color var(--dur-micro) var(--ease-silk),
+    border-color var(--dur-micro) var(--ease-silk),
+    transform var(--dur-hover) var(--ease-silk);
 
   &:hover {
-    background: rgba(144, 116, 242, 0.1);
-    border-color: rgba(144, 116, 242, 0.3);
+    background: color-mix(in srgb, var(--rose-fill) 10%, transparent);
+    border-color: color-mix(in srgb, var(--rose) 45%, transparent);
   }
 `;
 
 const PersonName = styled.span`
   font-size: 14px;
   font-weight: 500;
-  color: white;
+  color: var(--ink);
 `;
 
 const StatsRow = styled.div`
   display: flex;
   gap: 16px;
   padding: 16px;
-  background: rgba(255, 255, 255, 0.03);
-  border-radius: 12px;
+  background: color-mix(in srgb, var(--ink) 3%, transparent);
+  border-radius: var(--r-sm);
   margin-bottom: 20px;
 `;
 
@@ -425,25 +432,25 @@ const StatItem = styled.div`
 `;
 
 const StatIcon = styled.div`
-  color: ${LOUNGE_COLORS.tier1};
+  color: var(--rose);
   opacity: 0.8;
 `;
 
 const StatValue = styled.span`
   font-size: 15px;
   font-weight: 600;
-  color: white;
+  color: var(--ink);
 `;
 
 const StatLabel = styled.span`
   font-size: 13px;
-  color: rgba(255, 255, 255, 0.5);
+  color: var(--ink-muted);
 `;
 
 const ExternalLink = styled.a`
   display: inline-flex;
   align-items: center;
-  color: ${LOUNGE_COLORS.tier1};
+  color: var(--rose);
   font-size: 14px;
   font-weight: 500;
   text-decoration: none;
@@ -455,7 +462,7 @@ const ExternalLink = styled.a`
 
 const CreditText = styled.span`
   font-size: 14px;
-  color: rgba(255, 255, 255, 0.8);
+  color: var(--ink-muted);
 `;
 
 const TagList = styled.div`
@@ -465,28 +472,35 @@ const TagList = styled.div`
 `;
 
 const TagLink = styled(Link)`
-  background: rgba(79, 77, 193, 0.15);
-  padding: 0.1em 0.6em;
-  border: 1px solid rgba(79, 77, 193, 0.3);
-  font-family: var(--font-mono);
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 10px;
+  background: color-mix(in srgb, var(--rose-fill) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--rose) 30%, transparent);
+  font-family: var(--font-sans);
   font-size: 11px;
-  font-weight: 500;
-  border-radius: 4px;
-  color: #a5a3f5;
+  font-weight: 600;
+  border-radius: var(--r-pill);
+  color: var(--rose);
   text-transform: lowercase;
   text-decoration: none;
-  transition: all 0.15s ease;
+  transition:
+    color var(--dur-micro) var(--ease-silk),
+    background-color var(--dur-micro) var(--ease-silk),
+    border-color var(--dur-micro) var(--ease-silk),
+    transform var(--dur-hover) var(--ease-silk);
 
   &:hover {
-    background: rgba(79, 77, 193, 0.25);
-    border-color: rgba(79, 77, 193, 0.5);
+    background: color-mix(in srgb, var(--rose-fill) 25%, transparent);
+    border-color: color-mix(in srgb, var(--rose) 65%, transparent);
   }
 `;
 
 const AIDisclosureWrapper = styled.div`
   margin-top: 20px;
   padding-top: 16px;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  border-top: 1px solid var(--hairline);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -496,7 +510,7 @@ const AIDisclosureRow = styled.div`
   display: flex;
   align-items: center;
   gap: 8px;
-  color: rgba(255, 255, 255, 0.4);
+  color: var(--ink-muted);
 
   svg {
     opacity: 0.6;
@@ -510,11 +524,11 @@ const AIDisclosureText = styled.span`
 
 const AIDisclosureLink = styled(Link)`
   font-size: 11px;
-  color: rgba(255, 255, 255, 0.3);
+  color: var(--ink-muted);
   text-decoration: none;
 
   &:hover {
-    color: rgba(255, 255, 255, 0.5);
+    color: var(--ink);
     text-decoration: underline;
   }
 `;

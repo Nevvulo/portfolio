@@ -112,12 +112,12 @@ const Card = styled.div`
   position: relative;
   background: ${(props) => props.theme.postBackground};
   border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 14px;
+  border-radius: var(--r-md);
   overflow: hidden;
   transition: all 0.2s ease;
 
   &:hover {
-    border-color: rgba(144, 116, 242, 0.4);
+    border-color: color-mix(in srgb, var(--lilac) 40%, transparent);
     transform: translateY(-1px);
     box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
   }
@@ -152,7 +152,7 @@ const PlayButton = styled.div`
   transition: all 0.2s ease;
 
   ${Card}:hover & {
-    background: rgba(144, 116, 242, 0.9);
+    background: color-mix(in srgb, var(--lilac) 90%, transparent);
     transform: translate(-50%, -50%) scale(1.1);
   }
 `;
@@ -246,7 +246,7 @@ export function HomeFeedSkeleton() {
 const SkeletonCard = styled.div`
   background: ${(props) => props.theme.postBackground};
   border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 14px;
+  border-radius: var(--r-md);
   overflow: hidden;
 
   &::before {
@@ -263,7 +263,7 @@ const SkeletonCard = styled.div`
     height: 80px;
     margin: 14px 16px 16px;
     background: rgba(255, 255, 255, 0.03);
-    border-radius: 8px;
+    border-radius: var(--r-xs);
   }
 
   animation: pulse 1.5s ease-in-out infinite;

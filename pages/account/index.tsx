@@ -470,9 +470,9 @@ export default function AccountPage() {
       )}
 
       <Head>
-        <title>Account - Nevulo</title>
+        <title>Account | Nevulo</title>
         <meta name="description" content="Manage your Nevulo account" />
-        <meta name="robots" content="noindex, nofollow" />
+        <meta name="robots" content="noindex, nofollow" key="robots" />
       </Head>
     </AccountView>
   );
@@ -483,7 +483,7 @@ const AccountView = styled.div`
   display: flex;
   flex-direction: column;
   min-height: 100vh;
-  background: ${(props) => props.theme.background};
+  /* no background of its own: the site veil shows through */
   padding-bottom: 4rem;
 `;
 
@@ -534,8 +534,8 @@ const SectionDescription = styled.p`
 
 const ProfileCard = styled.div`
   background: ${(props) => props.theme.postBackground};
-  border: 1px solid rgba(79, 77, 193, 0.2);
-  border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--lilac) 20%, transparent);
+  border-radius: var(--r-sm);
   padding: 1.5rem;
 `;
 
@@ -549,7 +549,7 @@ const Avatar = styled.img`
   width: 64px;
   height: 64px;
   border-radius: 50%;
-  border: 2px solid rgba(79, 77, 193, 0.3);
+  border: 2px solid color-mix(in srgb, var(--lilac) 30%, transparent);
 `;
 
 const ProfileDetails = styled.div``;
@@ -577,8 +577,8 @@ const ConnectionsGrid = styled.div`
 const ConnectionCard = styled.div<{ $connected?: boolean }>`
   background: ${(props) => props.theme.postBackground};
   border: 1.5px solid
-    ${(props) => (props.$connected ? "rgba(79, 77, 193, 0.5)" : "rgba(79, 77, 193, 0.2)")};
-  border-radius: 12px;
+    ${(props) => (props.$connected ? "color-mix(in srgb, var(--lilac) 50%, transparent)" : "color-mix(in srgb, var(--lilac) 20%, transparent)")};
+  border-radius: var(--r-sm);
   padding: 1.25rem;
   display: flex;
   align-items: center;
@@ -586,7 +586,7 @@ const ConnectionCard = styled.div<{ $connected?: boolean }>`
   transition: all 0.2s ease;
 
   &:hover {
-    border-color: rgba(79, 77, 193, 0.4);
+    border-color: color-mix(in srgb, var(--lilac) 40%, transparent);
   }
 `;
 
@@ -612,16 +612,16 @@ const ConnectionName = styled.div`
 const ConnectionStatus = styled.div<{ $connected?: boolean }>`
   font-family: var(--font-sans);
   font-size: 13px;
-  color: ${(props) => (props.$connected ? "#4f4dc1" : props.theme.contrast)};
+  color: ${(props) => (props.$connected ? "var(--lilac)" : props.theme.contrast)};
   opacity: ${(props) => (props.$connected ? 1 : 0.7)};
 `;
 
 const ConnectButton = styled.button`
-  background: rgba(79, 77, 193, 0.2);
-  border: 1.5px solid rgba(79, 77, 193, 0.4);
+  background: color-mix(in srgb, var(--lilac) 20%, transparent);
+  border: 1.5px solid color-mix(in srgb, var(--lilac) 40%, transparent);
   color: ${(props) => props.theme.contrast};
   padding: 8px 16px;
-  border-radius: 8px;
+  border-radius: var(--r-xs);
   font-family: var(--font-mono);
   font-size: 12px;
   font-weight: 600;
@@ -629,8 +629,8 @@ const ConnectButton = styled.button`
   transition: all 0.2s ease;
 
   &:hover {
-    background: rgba(79, 77, 193, 0.3);
-    border-color: rgba(79, 77, 193, 0.6);
+    background: color-mix(in srgb, var(--lilac) 30%, transparent);
+    border-color: color-mix(in srgb, var(--lilac) 60%, transparent);
   }
 `;
 
@@ -639,19 +639,19 @@ const SyncButton = styled.button<{ $status?: string }>`
     props.$status === "success"
       ? "rgba(34, 197, 94, 0.2)"
       : props.$status === "error"
-        ? "rgba(239, 68, 68, 0.2)"
+        ? "color-mix(in srgb, var(--danger) 20%, transparent)"
         : "rgba(88, 101, 242, 0.2)"};
   border: 1.5px solid
     ${(props) =>
       props.$status === "success"
         ? "rgba(34, 197, 94, 0.4)"
         : props.$status === "error"
-          ? "rgba(239, 68, 68, 0.4)"
+          ? "color-mix(in srgb, var(--danger) 40%, transparent)"
           : "rgba(88, 101, 242, 0.4)"};
   color: ${(props) =>
     props.$status === "success" ? "#22c55e" : props.$status === "error" ? "#ef4444" : "#5865F2"};
   padding: 8px 16px;
-  border-radius: 8px;
+  border-radius: var(--r-xs);
   font-family: var(--font-mono);
   font-size: 12px;
   font-weight: 600;
@@ -672,15 +672,15 @@ const SyncButton = styled.button<{ $status?: string }>`
 const SyncError = styled.div`
   font-family: var(--font-sans);
   font-size: 11px;
-  color: #ef4444;
+  color: var(--danger);
   margin-top: 4px;
 `;
 
 const SupporterCard = styled.div<{ $hasSubscription?: boolean }>`
   background: ${(props) => props.theme.postBackground};
   border: 1.5px solid
-    ${(props) => (props.$hasSubscription ? "rgba(79, 77, 193, 0.5)" : "rgba(79, 77, 193, 0.2)")};
-  border-radius: 12px;
+    ${(props) => (props.$hasSubscription ? "color-mix(in srgb, var(--lilac) 50%, transparent)" : "color-mix(in srgb, var(--lilac) 20%, transparent)")};
+  border-radius: var(--r-sm);
   padding: 1.5rem;
   display: flex;
   align-items: center;
@@ -733,15 +733,15 @@ const SubscriptionStatus = styled.span<{ $status?: string }>`
   text-transform: uppercase;
   letter-spacing: 1px;
   padding: 4px 8px;
-  border-radius: 4px;
+  border-radius: var(--r-xs);
   background: ${(props) =>
     props.$status === "active"
       ? "rgba(34, 197, 94, 0.2)"
       : props.$status === "past_due"
         ? "rgba(251, 191, 36, 0.2)"
-        : "rgba(79, 77, 193, 0.2)"};
+        : "color-mix(in srgb, var(--lilac) 20%, transparent)"};
   color: ${(props) =>
-    props.$status === "active" ? "#22c55e" : props.$status === "past_due" ? "#fbbf24" : "#4f4dc1"};
+    props.$status === "active" ? "#22c55e" : props.$status === "past_due" ? "#fbbf24" : "var(--lilac)"};
 `;
 
 const NextPayment = styled.span`
@@ -752,11 +752,11 @@ const NextPayment = styled.span`
 `;
 
 const SupporterLink = styled(Link)`
-  background: rgba(79, 77, 193, 0.2);
-  border: 1.5px solid rgba(79, 77, 193, 0.4);
+  background: color-mix(in srgb, var(--lilac) 20%, transparent);
+  border: 1.5px solid color-mix(in srgb, var(--lilac) 40%, transparent);
   color: ${(props) => props.theme.contrast};
   padding: 10px 20px;
-  border-radius: 8px;
+  border-radius: var(--r-xs);
   font-family: var(--font-mono);
   font-size: 13px;
   font-weight: 600;
@@ -764,8 +764,8 @@ const SupporterLink = styled(Link)`
   transition: all 0.2s ease;
 
   &:hover {
-    background: rgba(79, 77, 193, 0.3);
-    border-color: rgba(79, 77, 193, 0.6);
+    background: color-mix(in srgb, var(--lilac) 30%, transparent);
+    border-color: color-mix(in srgb, var(--lilac) 60%, transparent);
   }
 `;
 
@@ -773,9 +773,9 @@ const SignOutButton = styled.button`
   width: 100%;
   background: rgba(200, 50, 50, 0.2);
   border: 1.5px solid rgba(200, 50, 50, 0.4);
-  color: #ff6b6b;
+  color: var(--danger);
   padding: 12px 24px;
-  border-radius: 8px;
+  border-radius: var(--r-xs);
   font-family: var(--font-sans);
   font-weight: 600;
   font-size: 14px;
@@ -863,8 +863,8 @@ const RobloxIcon = () => (
 // Badges section styled components
 const BadgesCard = styled.div`
   background: ${(props) => props.theme.postBackground};
-  border: 1.5px solid rgba(79, 77, 193, 0.2);
-  border-radius: 12px;
+  border: 1.5px solid color-mix(in srgb, var(--lilac) 20%, transparent);
+  border-radius: var(--r-sm);
   padding: 1.5rem;
   display: flex;
   flex-direction: column;
@@ -887,11 +887,11 @@ const BadgesActions = styled.div`
 `;
 
 const SyncBadgesButton = styled.button`
-  background: rgba(79, 77, 193, 0.2);
-  border: 1.5px solid rgba(79, 77, 193, 0.4);
+  background: color-mix(in srgb, var(--lilac) 20%, transparent);
+  border: 1.5px solid color-mix(in srgb, var(--lilac) 40%, transparent);
   color: ${(props) => props.theme.contrast};
   padding: 8px 16px;
-  border-radius: 8px;
+  border-radius: var(--r-xs);
   font-family: var(--font-mono);
   font-size: 12px;
   font-weight: 600;
@@ -899,8 +899,8 @@ const SyncBadgesButton = styled.button`
   transition: all 0.2s ease;
 
   &:hover:not(:disabled) {
-    background: rgba(79, 77, 193, 0.3);
-    border-color: rgba(79, 77, 193, 0.6);
+    background: color-mix(in srgb, var(--lilac) 30%, transparent);
+    border-color: color-mix(in srgb, var(--lilac) 60%, transparent);
   }
 
   &:disabled {
@@ -919,8 +919,8 @@ const LastSynced = styled.span`
 // Privacy Settings styled components
 const SettingsCard = styled.div`
   background: ${(props) => props.theme.postBackground};
-  border: 1.5px solid rgba(79, 77, 193, 0.2);
-  border-radius: 12px;
+  border: 1.5px solid color-mix(in srgb, var(--lilac) 20%, transparent);
+  border-radius: var(--r-sm);
   padding: 1.5rem;
 `;
 
@@ -951,7 +951,7 @@ const SettingDescription = styled.div`
 `;
 
 const CreditsLink = styled(Link)`
-  color: #4f4dc1;
+  color: var(--lilac);
   text-decoration: none;
   font-weight: 600;
 
@@ -963,11 +963,11 @@ const CreditsLink = styled(Link)`
 const ToggleSwitch = styled.button<{ $enabled: boolean; $disabled: boolean }>`
   width: 48px;
   height: 28px;
-  border-radius: 14px;
+  border-radius: var(--r-md);
   background: ${(props) =>
     props.$enabled ? "linear-gradient(135deg, #4f4dc1, #6b69d6)" : "rgba(255, 255, 255, 0.1)"};
   border: 1.5px solid
-    ${(props) => (props.$enabled ? "rgba(79, 77, 193, 0.6)" : "rgba(255, 255, 255, 0.2)")};
+    ${(props) => (props.$enabled ? "color-mix(in srgb, var(--lilac) 60%, transparent)" : "rgba(255, 255, 255, 0.2)")};
   padding: 2px;
   cursor: ${(props) => (props.$disabled ? "not-allowed" : "pointer")};
   opacity: ${(props) => (props.$disabled ? 0.5 : 1)};
@@ -977,7 +977,7 @@ const ToggleSwitch = styled.button<{ $enabled: boolean; $disabled: boolean }>`
 
   &:hover:not(:disabled) {
     border-color: ${(props) =>
-      props.$enabled ? "rgba(79, 77, 193, 0.8)" : "rgba(255, 255, 255, 0.4)"};
+      props.$enabled ? "color-mix(in srgb, var(--lilac) 80%, transparent)" : "rgba(255, 255, 255, 0.4)"};
   }
 `;
 
@@ -994,8 +994,8 @@ const ToggleKnob = styled.div<{ $enabled: boolean }>`
 // Inventory styled components
 const ItemsCard = styled.div`
   background: ${(props) => props.theme.postBackground};
-  border: 1.5px solid rgba(79, 77, 193, 0.2);
-  border-radius: 12px;
+  border: 1.5px solid color-mix(in srgb, var(--lilac) 20%, transparent);
+  border-radius: var(--r-sm);
   padding: 1.25rem;
 `;
 
@@ -1040,10 +1040,10 @@ const CompactFilterBar = styled.div`
 
 const CompactFilterChip = styled.button<{ $active: boolean; $color?: string }>`
   padding: 4px 12px;
-  background: ${(p) => (p.$active ? (p.$color ? `${p.$color}22` : "rgba(79, 77, 193, 0.2)") : "rgba(255, 255, 255, 0.05)")};
-  border: 1px solid ${(p) => (p.$active ? (p.$color || "rgba(79, 77, 193, 0.4)") : "rgba(255, 255, 255, 0.08)")};
-  border-radius: 16px;
-  color: ${(p) => (p.$active ? (p.$color || "#4f4dc1") : p.theme.contrast)};
+  background: ${(p) => (p.$active ? (p.$color ? `${p.$color}22` : "color-mix(in srgb, var(--lilac) 20%, transparent)") : "rgba(255, 255, 255, 0.05)")};
+  border: 1px solid ${(p) => (p.$active ? (p.$color || "color-mix(in srgb, var(--lilac) 40%, transparent)") : "rgba(255, 255, 255, 0.08)")};
+  border-radius: var(--r-md);
+  color: ${(p) => (p.$active ? (p.$color || "var(--lilac)") : p.theme.contrast)};
   opacity: ${(p) => (p.$active ? 1 : 0.7)};
   font-family: var(--font-sans);
   font-size: 11px;

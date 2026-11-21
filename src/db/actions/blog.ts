@@ -25,9 +25,7 @@ import { grantCommentXp, grantReactionXp } from "./experience";
 // REACTIONS
 // ============================================
 
-const REACTION_POINTS: Record<string, number> = { like: 3, helpful: 4, insightful: 5 };
 const MAX_REACTIONS_PER_POST = 50;
-const MAX_REACTIONS_PER_24H = 100;
 
 export async function toggleReaction(postId: number, type: "like" | "helpful" | "insightful") {
   const user = await requireUser();
@@ -245,7 +243,10 @@ export async function toggleCommentReaction(
 // ============================================
 
 export async function recordView(postId: number) {
-  const user = await requireUser();
+  // Called for every reader as an article loads: signed-out readers are simply
+  // not counted, rather than raising "Authentication required" on each visit
+  const user = await getCurrentUser();
+  if (!user) return;
 
   // Deduplicate: one view per user per post
   const existing = await db.query.blogViews.findFirst({
@@ -852,7 +853,7 @@ export async function getCreditsPage() {
   const twitchT2 = allUsers.filter((u) => u.twitchSubTier === 2);
   const twitchT1 = allUsers.filter((u) => u.twitchSubTier === 1);
   const discordBoosters = allUsers.filter((u) => u.discordBooster);
-  const contributors = allUsers.filter((u) => false); // placeholder — no isContributor column in Postgres
+  const contributors = allUsers.filter((_u) => false); // placeholder — no isContributor column in Postgres
 
   return {
     staff: paginate(staff),

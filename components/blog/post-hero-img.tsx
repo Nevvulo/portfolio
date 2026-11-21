@@ -4,11 +4,18 @@ import styled from "styled-components";
 
 // Base opacity values at 100% intensity
 const GRADIENT_BASE = {
-  start: 1, // rgba(144, 116, 242, X)
-  middle: 0.88, // rgb(38 23 90 / X%)
-  end: 0.96, // rgb(61 38 38 / X%)
+  start: 1, // rose-tinted plum
+  middle: 0.88, // dusk lilac-plum
+  end: 0.96, // page plum
 };
 
+/*
+ * With a cover photo, the band is a photo with a tinted overlay and light text
+ * in both modes, so it is a dark token subtree (data-theme="dark") on an
+ * opaque plum base: everything inside, including the reactions and labels,
+ * reads light-on-plum. Without one there is nothing to protect, so the band
+ * follows the page theme and lets the veil show through its tint.
+ */
 const PostHeroImgContainer = styled(m.div)<{ $img?: string; $intensity: number }>`
   display: flex;
   position: relative;
@@ -20,25 +27,36 @@ const PostHeroImgContainer = styled(m.div)<{ $img?: string; $intensity: number }
   margin-top: 1rem;
   margin-bottom: 12px;
 
-  transition: border 0.3s;
   align-items: center;
   justify-content: flex-start;
-  border: 2.5px solid #212121;
-  background: #131313;
+  color: var(--ink);
+  background-color: ${(props) => (props.$img ? "var(--bg)" : "transparent")};
 
   object-fit: contain;
   background-image: radial-gradient(
       ellipse at 30% 30%,
-      rgba(0, 0, 0, 0.6) 0%,
-      rgba(0, 0, 0, 0) 70%
+      color-mix(in srgb, var(--bg-deep) 60%, transparent) 0%,
+      transparent 70%
     ),
     linear-gradient(
       249deg,
-      rgba(144, 116, 242, ${(props) => GRADIENT_BASE.start * props.$intensity}) 0%,
-      rgb(38 23 90 / ${(props) => GRADIENT_BASE.middle * props.$intensity * 100}%) 50%,
-      rgb(61 38 38 / ${(props) => GRADIENT_BASE.end * props.$intensity * 100}%) 98%
-    ),
-    url("${(props) => props.$img}");
+      color-mix(
+          in srgb,
+          color-mix(in srgb, var(--rose-fill) 42%, var(--bg))
+            ${(props) => GRADIENT_BASE.start * props.$intensity * 100}%,
+          transparent
+        )
+        0%,
+      color-mix(
+          in srgb,
+          color-mix(in srgb, var(--lilac) 14%, var(--bg))
+            ${(props) => GRADIENT_BASE.middle * props.$intensity * 100}%,
+          transparent
+        )
+        50%,
+      color-mix(in srgb, var(--bg) ${(props) => GRADIENT_BASE.end * props.$intensity * 100}%, transparent)
+        98%
+    )${(props) => (props.$img ? `, url("${props.$img}")` : "")};
   background-size: cover;
   background-position: center;
 
@@ -62,16 +80,22 @@ const PostHeroImgContainer = styled(m.div)<{ $img?: string; $intensity: number }
 const CoverAuthorContainer = styled.div`
   position: absolute;
   font-size: 10px;
-  background: rgba(0, 0, 0, 0.4);
+  background: color-mix(in srgb, var(--bg) 60%, transparent);
   bottom: 0;
   right: 0;
-  font-family: "Inter", system-ui, sans-serif;
-  padding: 0.4em;
+  font-family: var(--font-sans);
+  padding: 0.4em 0.6em;
+  border-top-left-radius: 6px;
 `;
 
 const CoverAuthor = styled.a`
-  color: rgb(225, 225, 225);
+  color: var(--ink-muted);
   text-decoration: underline;
+  text-underline-offset: 2px;
+
+  &:hover {
+    color: var(--ink);
+  }
 `;
 
 type PostHeroImgProps = {
@@ -86,7 +110,12 @@ export function PostHeroImg(props: PropsWithChildren<PostHeroImgProps>) {
   const intensity = (props.gradientIntensity ?? 100) / 100;
 
   return (
-    <PostHeroImgContainer $img={props.src} $intensity={intensity} style={props.style}>
+    <PostHeroImgContainer
+      data-theme={props.src ? "dark" : undefined}
+      $img={props.src || undefined}
+      $intensity={intensity}
+      style={props.style}
+    >
       {props.children}
       {props.coverAuthor && (
         <CoverAuthorContainer>

@@ -52,7 +52,7 @@ export function useRecommendations(options: UseRecommendationsOptions = {}) {
     if (!rawPosts) return undefined;
     let filtered = rawPosts;
     if (excludeNews) filtered = filtered.filter((p) => p.contentType !== "news");
-    if (excludeShorts) filtered = filtered.filter((p) => !p.labels?.includes("short"));
+    if (excludeShorts) filtered = filtered.filter((p) => !(p.labels as string[] | null)?.includes("short"));
     return filtered;
   }, [rawPosts, excludeNews, excludeShorts]);
 
