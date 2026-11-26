@@ -114,6 +114,7 @@
     "sharp": "^0.33.2",
     "stripe": "^20.4.1",
     "styled-components": "^6.1.8",
+    "swr": "^2.3.4",
     "tailwind-merge": "^3.4.0",
     "tailwindcss": "^4.1.17",
     "three": "^0.182.0",

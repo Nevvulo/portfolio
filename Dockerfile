@@ -1,5 +1,7 @@
 FROM node:22-alpine AS base
-RUN npm install -g bun
+# pinned to the bun that wrote bun.lock: a newer bun rewrites it and
+# --frozen-lockfile fails
+RUN npm install -g bun@1.2.20
 
 FROM base AS deps
 WORKDIR /app
@@ -32,6 +34,8 @@ ARG NEXT_PUBLIC_CONSULTANCY_HEADLINE
 
 # Server-side vars needed while prerendering pages at build time (DB reads)
 ARG DATABASE_URL
+# Next's build needs more heap than Node's default
+ARG NODE_OPTIONS
 
 RUN bun run build
 
