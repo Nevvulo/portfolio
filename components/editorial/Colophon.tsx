@@ -27,14 +27,13 @@ const SOCIALS: Array<{ label: string; href: string; icon: IconDefinition }> = [
 /** The small print every page should be one click from */
 const SMALL_PRINT = [
   { label: "credits", href: "/credits" },
-  { label: "ai disclosure", href: "/ai-disclosure" },
   { label: "privacy", href: "/privacy" },
   { label: "terms", href: "/terms" },
 ] as const;
 
 /**
  * The quiet sign-off at the foot of every page (spec §8): a Divider, then the
- * lockup, a one-line credit and the socials, with the small-print links
+ * lockup and the socials, with the small-print links
  * beneath. Stacks and centres on mobile. Pages mount it through `PageFooter`,
  * which adds the standard gap above it.
  */
@@ -46,7 +45,6 @@ export function Colophon() {
         <Brand>
           <NevuloLockup size={14} href="/" />
         </Brand>
-        <Credit>made in melbourne by blake</Credit>
         <Meta>
           <SocialList>
             {SOCIALS.map((social) => (
@@ -129,7 +127,7 @@ const Root = styled.footer`
 
 const Row = styled(FadeUp)`
   display: grid;
-  grid-template-columns: 1fr auto 1fr;
+  grid-template-columns: 1fr auto;
   align-items: center;
   gap: 16px 24px;
   margin-top: 28px;
@@ -148,18 +146,6 @@ const Brand = styled.div`
   @media (max-width: 700px) {
     justify-self: center;
   }
-`;
-
-const Credit = styled.p`
-  margin: 0;
-  font-family: var(--font-serif-display);
-  font-style: italic;
-  font-variation-settings: var(--fr-text);
-  font-size: 15px;
-  font-weight: 400;
-  line-height: 1.4;
-  color: var(--ink-muted);
-  white-space: nowrap;
 `;
 
 const Meta = styled.div`

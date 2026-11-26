@@ -8,6 +8,7 @@ import { Skeleton } from "../generics/skeleton";
 import { Title } from "../generics/title";
 import { Label, Labels } from "./labels";
 import { SkeletonImage } from "./skeleton-image";
+import { formatMinutes } from "../learn/card-media";
 
 /** Difficulty tints as tokens, so they are right in both modes before hydration */
 function getDifficultyBackground(difficulty: Difficulty | undefined) {
@@ -75,7 +76,7 @@ export function PostPreview({
               {readTimeMins && (
                 <ReadTimeContainer>
                   <FontAwesomeIcon icon={faClock} />
-                  <span>{readTimeMins} mins</span>
+                  <span>{formatMinutes(readTimeMins)}</span>
                 </ReadTimeContainer>
               )}
               {difficultyBackground && (

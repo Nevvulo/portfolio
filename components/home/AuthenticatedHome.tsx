@@ -1,21 +1,27 @@
-import { useUser } from "@clerk/nextjs";
+import { useUser } from "@/src/lib/auth";
 import { useQuery as useRQ } from "@tanstack/react-query";
-import { ChevronRight, Sparkles } from "lucide-react";
 import Image from "next/image";
-import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { type ReactNode } from "react";
 import styled from "styled-components";
 import { getMe } from "@/src/db/client/me";
 import { getMyWidgetInteractions } from "@/src/db/actions/dashboard";
-import { LOUNGE_COLORS } from "../../constants/theme";
 import { useBentoLayout } from "../../hooks/useBentoLayout";
 import { useRecommendations } from "../../hooks/useRecommendations";
 import type { DiscordWidget } from "../../types/discord";
-import { AuthenticatedNavbar } from "../navbar/AuthenticatedNavbar";
+import { Annotation } from "@/components/decor/Annotation";
+import { FadeUp } from "@/components/motion/FadeUp";
+import { VIDEO_PRIORITY } from "@/constants/features";
+import { useVeil } from "@/lib/veil-store";
+import { SectionHeader } from "@/components/editorial/SectionHeader";
+import { Button } from "@/components/ui/Button";
+import { glassRim } from "@/components/ui/glass-rim";
+import { SiteNav } from "../navbar/SiteNav";
 import { HomeFeed, HomeFeedSkeleton } from "./HomeFeed";
 import { LevelProgress } from "./LevelProgress";
 import { QuickAccessBar } from "./QuickAccessBar";
+import { HomeColophon } from "./sections/Colophon";
+import { StarField } from "./StarField";
 import {
   ActivityWidget,
   BENTO_SIZES,
@@ -40,17 +46,29 @@ interface AuthenticatedHomeProps {
   featuredGames?: any[];
 }
 
+/** The signed-out homepage's lava, minus the hero boost (there's no hero here) */
+const SIGNED_IN_VEIL = {
+  intensity: 1,
+  dimTo: 0.72,
+  motion: "live",
+  warm: "scroll",
+  heroBoost: false,
+  cursor: true,
+} as const;
+
 function getGreeting(): string {
   const hour = new Date().getHours();
-  if (hour < 12) return "Good morning";
-  if (hour < 18) return "Good afternoon";
-  return "Good evening";
+  if (hour < 12) return "good morning";
+  if (hour < 18) return "good afternoon";
+  return "good evening";
 }
 
 export function AuthenticatedHome({ discordWidget, allWidgetPosts, featuredContent, featuredGames }: AuthenticatedHomeProps) {
+  useVeil(SIGNED_IN_VEIL);
   const { user: clerkUser } = useUser();
   const searchParams = useSearchParams();
-  const mockLevel = searchParams.get("mockLevel") ? Number(searchParams.get("mockLevel")) : undefined;
+  const mockLevelParam = searchParams?.get("mockLevel");
+  const mockLevel = mockLevelParam ? Number(mockLevelParam) : undefined;
 
   const { data: dbUser } = useRQ({
     queryKey: ["me"],
@@ -59,7 +77,8 @@ export function AuthenticatedHome({ discordWidget, allWidgetPosts, featuredConte
   });
 
   const displayName = dbUser?.displayName || clerkUser?.firstName || "there";
-  const avatarUrl = dbUser?.avatarUrl || clerkUser?.imageUrl;
+  // The signed-in provider picture, the same one the nav shows
+  const avatarUrl = clerkUser?.imageUrl || dbUser?.avatarUrl;
 
   // Widget interaction ordering
   const { data: interactions } = useRQ({
@@ -67,7 +86,15 @@ export function AuthenticatedHome({ discordWidget, allWidgetPosts, featuredConte
     queryFn: () => getMyWidgetInteractions(),
     staleTime: 60_000,
   });
-  const sortedWidgets = useBentoLayout(interactions);
+  const laidOutWidgets = useBentoLayout(interactions);
+  // while videos are deprioritised, their widget always sits last
+  const sortedWidgets =
+    VIDEO_PRIORITY === "low"
+      ? [
+          ...laidOutWidgets.filter((w) => w.id !== "videos"),
+          ...laidOutWidgets.filter((w) => w.id === "videos"),
+        ]
+      : laidOutWidgets;
 
   const WIDGET_RENDERERS: Record<string, (size: string) => ReactNode> = {
     "latest-content": (size) => <LatestContentWidget compact={size === "small" || size === "medium"} posts={allWidgetPosts ?? undefined} />,
@@ -90,225 +117,192 @@ export function AuthenticatedHome({ discordWidget, allWidgetPosts, featuredConte
 
   const hasPosts = articlePosts.length > 0;
 
+  const firstName = displayName.split(" ")[0];
+
   return (
     <>
-      <AuthenticatedNavbar hideBadges />
+      {/* The same nav as the signed-out homepage, with the skull docked */}
+      <SiteNav variant="home" heroMarkVisible={false} />
 
-      <PageContainer>
-        {/* Welcome Header */}
-        <WelcomeSection>
-          <WelcomeContent>
+      <Page>
+        <StarField />
+        <Column>
+          {/* Greeting: a handwritten note over the italic serif name, as on the hero */}
+          <Welcome forwardedAs="header" immediate>
             {avatarUrl && (
-              <AvatarWrapper>
-                <Image
-                  src={avatarUrl}
-                  alt={displayName}
-                  width={56}
-                  height={56}
-                  style={{ borderRadius: "50%", objectFit: "cover" }}
-                />
-              </AvatarWrapper>
+              <Avatar>
+                <Image src={avatarUrl} alt="" width={72} height={72} />
+              </Avatar>
             )}
             <WelcomeText>
-              <WelcomeGreeting>{getGreeting()}, {displayName.split(" ")[0]}</WelcomeGreeting>
-              <LevelProgress compact showBadges mockLevel={mockLevel} />
+              <Annotation immediate delay={160}>
+                {getGreeting()}
+              </Annotation>
+              <WelcomeName>{firstName}</WelcomeName>
             </WelcomeText>
-          </WelcomeContent>
-        </WelcomeSection>
+          </Welcome>
+          <LevelRow immediate delay={120}>
+            <LevelProgress compact showBadges mockLevel={mockLevel} />
+          </LevelRow>
 
-        {/* Quick Access */}
-        <QuickAccessSection>
-          <QuickAccessBar />
-        </QuickAccessSection>
+          <QuickAccessSection forwardedAs="section" immediate delay={200}>
+            <QuickAccessBar />
+          </QuickAccessSection>
 
-        {/* Featured Content Carousel */}
-        <WidgetSection>
-          <FeaturedCarousel items={featuredContent} />
-        </WidgetSection>
+          <WidgetSection forwardedAs="section" immediate delay={280}>
+            <FeaturedCarousel items={featuredContent} />
+          </WidgetSection>
 
-        {/* Bento widget grid — sorted by interaction count */}
-        <BentoWidgetGrid loading={!interactions}>
-          {sortedWidgets
-            .filter((widget) => {
-              // Hide perks widget for free users
-              if (widget.id === "perks" && dbUser?.tier === "free") {
-                return false;
-              }
-              return true;
-            })
-            .map((widget) => {
-              const content = WIDGET_RENDERERS[widget.id]?.(widget.effectiveSize);
-              if (!content) return null;
-              const size = BENTO_SIZES[widget.effectiveSize];
-              return (
-                <BentoCell key={widget.id} $cols={size.cols}>
-                  <WidgetTracker widgetId={widget.id}>{content}</WidgetTracker>
-                </BentoCell>
-              );
-            })}
-        </BentoWidgetGrid>
+          {/* Bento widget grid — sorted by interaction count */}
+          <FadeUp delay={80}>
+          <BentoWidgetGrid loading={!interactions}>
+            {sortedWidgets
+              .filter((widget) => {
+                // Hide perks widget for free users
+                if (widget.id === "perks" && dbUser?.tier === "free") {
+                  return false;
+                }
+                return true;
+              })
+              .map((widget) => {
+                const content = WIDGET_RENDERERS[widget.id]?.(widget.effectiveSize);
+                if (!content) return null;
+                const size = BENTO_SIZES[widget.effectiveSize];
+                return (
+                  <BentoCell key={widget.id} $cols={size.cols}>
+                    <WidgetTracker widgetId={widget.id}>{content}</WidgetTracker>
+                  </BentoCell>
+                );
+              })}
+          </BentoWidgetGrid>
+          </FadeUp>
 
-        {/* For You Section */}
-        <FeedSection>
-          <SectionHeader>
-            <SectionTitle>
-              <Sparkles size={18} />
-              <span>For You</span>
-            </SectionTitle>
-            <ViewAllLink href="/learn">
-              Explore all
-              <ChevronRight size={16} />
-            </ViewAllLink>
-          </SectionHeader>
-
-          {isLoading ? (
-            <HomeFeedSkeleton />
-          ) : (
-            <HomeFeed posts={articlePosts} />
-          )}
-
-          {/* Infinite scroll trigger */}
-          {hasPosts && (
-            <LoadMoreTrigger ref={loadMoreRef}>
-              {isLoadingMore && <LoadingSpinner />}
-            </LoadMoreTrigger>
-          )}
-        </FeedSection>
-
-        {/* Tier promo for free users */}
-        {dbUser?.tier === "free" && (
-          <TierPromoSection>
-            <TierPromoContainer href="/support">
+          {/* Tier promo for free users */}
+          {dbUser?.tier === "free" && (
+            <TierPromo forwardedAs="section">
               <TierPromoContent>
-                <TierPromoTitle>Unlock more with Super Legend</TierPromoTitle>
+                <TierPromoTitle>unlock more with Super Legend</TierPromoTitle>
                 <TierPromoDescription>
                   Early access, exclusive Discord channels, and Vault downloads
                 </TierPromoDescription>
               </TierPromoContent>
-              <TierPromoArrow><ChevronRight size={20} /></TierPromoArrow>
-            </TierPromoContainer>
-          </TierPromoSection>
-        )}
-      </PageContainer>
+              <Button href="/support" size="sm">
+                see the perks
+              </Button>
+            </TierPromo>
+          )}
+
+          <FeedSection>
+            <SectionHeader
+              title="for you"
+              lede="Picked from what you have been reading and watching."
+              link={{ href: "/learn", label: "explore all →" }}
+            />
+
+            {isLoading ? <HomeFeedSkeleton /> : <HomeFeed posts={articlePosts} />}
+
+            {/* Infinite scroll trigger */}
+            {hasPosts && (
+              <LoadMoreTrigger ref={loadMoreRef}>{isLoadingMore && <LoadingSpinner />}</LoadMoreTrigger>
+            )}
+          </FeedSection>
+        </Column>
+        <HomeColophon />
+      </Page>
     </>
   );
 }
 
-const PageContainer = styled.div`
+/* No background of its own: the site-wide lava veil shows through */
+const Page = styled.div`
+  position: relative;
+  /* the star dust is page-sized; never let it widen the page */
+  overflow-x: clip;
   min-height: 100vh;
-  padding-top: calc(60px + env(safe-area-inset-top));
-  padding-bottom: 80px;
+  padding-top: calc(72px + env(safe-area-inset-top));
+  padding-bottom: 0;
 `;
 
-const WelcomeSection = styled.section`
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 28px 48px 0;
+/* The same wide column as the signed-out homepage, so both share one left edge */
+const Column = styled.div`
+  width: min(100% - 2 * var(--gutter), var(--col-wide));
+  margin-inline: auto;
+`;
 
-  @media (max-width: 900px) {
-    padding: 20px 16px 0;
+const Welcome = styled(FadeUp)`
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding-top: 12px;
+
+  @media (max-width: 600px) {
+    gap: 14px;
+    padding-top: 4px;
   }
 `;
 
-const WelcomeContent = styled.div`
-  display: flex;
-  align-items: center;
-  gap: 14px;
-`;
-
-const AvatarWrapper = styled.div`
+const Avatar = styled.div`
+  position: relative;
   flex-shrink: 0;
-  width: 56px;
-  height: 56px;
+  width: 72px;
+  height: 72px;
+  border: 1px solid transparent;
   border-radius: 50%;
-  overflow: hidden;
-  border: 2px solid ${LOUNGE_COLORS.tier1}50;
+  box-shadow: var(--surface-shadow);
+
+  img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    object-fit: cover;
+  }
+
+  &::after {
+    ${glassRim}
+  }
+
+  @media (max-width: 600px) {
+    width: 56px;
+    height: 56px;
+  }
 `;
 
 const WelcomeText = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  align-items: flex-start;
+  min-width: 0;
 `;
 
-const WelcomeGreeting = styled.h1`
+const WelcomeName = styled.h1`
   margin: 0;
-  font-size: 28px;
-  font-weight: 700;
+  font-family: var(--font-serif-display);
+  font-style: italic;
+  font-variation-settings: var(--fr-title);
+  font-size: clamp(44px, 4vw + 24px, 80px);
+  font-weight: 360;
+  letter-spacing: -0.02em;
+  line-height: 1;
+  text-transform: lowercase;
   color: var(--ink);
-  font-family: var(--font-sans);
-  line-height: 1.2;
-
-  @media (max-width: 600px) {
-    font-size: 22px;
-  }
+  overflow-wrap: anywhere;
 `;
 
-const QuickAccessSection = styled.section`
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 20px 48px;
-
-  @media (max-width: 900px) {
-    padding: 16px 16px;
-  }
+const LevelRow = styled(FadeUp)`
+  margin-top: 16px;
 `;
 
-const WidgetSection = styled.section`
-  max-width: 1200px;
-  margin: 0 auto 16px;
+const QuickAccessSection = styled(FadeUp)`
+  margin: 32px 0 24px;
+`;
 
-  @media (max-width: 768px) {
-    margin-bottom: 12px;
-  }
+const WidgetSection = styled(FadeUp)`
+  margin-bottom: 16px;
 `;
 
 const FeedSection = styled.section`
-  max-width: 1200px;
-  margin: 40px auto 0;
-  padding-top: 24px;
-  border-top: 1px solid var(--hairline);
-`;
-
-const SectionHeader = styled.div`
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0 48px 16px;
-
-  @media (max-width: 900px) {
-    padding: 0 16px 12px;
-  }
-`;
-
-const SectionTitle = styled.h2`
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0;
-  font-size: 18px;
-  font-weight: 600;
-  color: var(--ink);
-  font-family: var(--font-sans);
-
-  svg {
-    color: ${LOUNGE_COLORS.tier1};
-  }
-`;
-
-const ViewAllLink = styled(Link)`
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 13px;
-  font-weight: 500;
-  color: ${LOUNGE_COLORS.tier1};
-  text-decoration: none;
-  transition: opacity 0.2s ease;
-
-  &:hover {
-    opacity: 0.8;
-  }
+  padding-top: calc(var(--section-gap) * 0.6);
 `;
 
 const LoadMoreTrigger = styled.div`
@@ -334,55 +328,43 @@ const LoadingSpinner = styled.div`
   }
 `;
 
-const TierPromoSection = styled.section`
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 32px 48px 0;
-
-  @media (max-width: 900px) {
-    padding: 24px 16px 0;
-  }
-`;
-
-const TierPromoContainer = styled(Link)`
+const TierPromo = styled(FadeUp)`
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 18px 22px;
-  background: color-mix(in srgb, var(--lilac) 8%, transparent);
-  border: 1px solid color-mix(in srgb, var(--lilac) 18%, transparent);
-  border-radius: var(--r-md);
-  text-decoration: none;
-  transition: all 0.2s ease;
+  gap: 20px;
+  margin-top: 8px;
+  padding: 22px 26px;
+  background: var(--surface);
+  border: 1px solid var(--surface-border);
+  border-radius: var(--r-lg);
+  box-shadow: var(--surface-shadow);
 
-  &:hover {
-    background: color-mix(in srgb, var(--lilac) 12%, transparent);
-    border-color: color-mix(in srgb, var(--lilac) 28%, transparent);
-    transform: translateY(-1px);
+  @media (max-width: 600px) {
+    flex-direction: column;
+    align-items: flex-start;
   }
 `;
 
 const TierPromoContent = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 6px;
 `;
 
 const TierPromoTitle = styled.span`
-  font-size: 15px;
-  font-weight: 600;
+  font-family: var(--font-serif-display);
+  font-style: italic;
+  font-variation-settings: var(--fr-sub);
+  font-size: 24px;
+  font-weight: 420;
+  letter-spacing: -0.01em;
+  line-height: 1.1;
   color: var(--ink);
 `;
 
 const TierPromoDescription = styled.span`
-  font-size: 13px;
+  font-size: 14px;
   color: var(--ink-muted);
-`;
-
-const TierPromoArrow = styled.span`
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: ${LOUNGE_COLORS.tier1};
-  opacity: 0.7;
 `;

@@ -59,9 +59,11 @@ body {
   font-family: var(--font-sans);
 }
 
-/* Page base + font rendering */
+/* Page base + font rendering. The body colour is also the page canvas, which
+   is what shows in the scrollbar gutter (the fixed veil never paints under
+   the root scrollbar), so it is the veil's own average tone, not --bg. */
 body {
-  background: var(--bg);
+  background: var(--veil-floor, var(--bg));
   color: var(--ink);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -109,6 +111,11 @@ html {
   overflow-y: auto;
   scrollbar-width: thin;
   scrollbar-color: var(--scrollbar) transparent;
+}
+
+/* The intro plate is --bg: keep the canvas on it while the intro runs */
+html.intro-pending body {
+  background: var(--bg);
 }
 
 /* Default: scroll-container is just a wrapper */

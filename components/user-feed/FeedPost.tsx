@@ -31,6 +31,7 @@ import {
 } from "@/src/db/actions/feed";
 import { renderSafeMarkdown } from "@/lib/safeMd";
 import { FeedComposer } from "./FeedComposer";
+import { formatMinutes } from "../learn/card-media";
 
 interface Author {
   id: number;
@@ -409,7 +410,7 @@ export function FeedPost({
                 {post.repostedPost.readTimeMins && (
                   <BlogPostReadTime>
                     <Clock size={12} />
-                    {post.repostedPost.readTimeMins} min read
+                    {formatMinutes(post.repostedPost.readTimeMins)}
                   </BlogPostReadTime>
                 )}
                 {post.repostedPost.labels && post.repostedPost.labels.length > 0 && (
@@ -648,7 +649,7 @@ const ActionsButton = styled.button`
   border-radius: var(--r-xs);
   color: rgba(255, 255, 255, 0.4);
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: all 0.15s var(--ease-silk);
 
   &:hover {
     background: rgba(255, 255, 255, 0.1);
@@ -680,7 +681,7 @@ const ActionItem = styled.button<{ $danger?: boolean }>`
   font-size: 13px;
   color: ${(p) => (p.$danger ? "#ff6b6b" : "rgba(255, 255, 255, 0.8)")};
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: all 0.15s var(--ease-silk);
 
   &:hover {
     background: ${(p) => (p.$danger ? "color-mix(in srgb, var(--danger) 10%, transparent)" : "rgba(255, 255, 255, 0.1)")};
@@ -752,7 +753,7 @@ const ReactionButton = styled.button<{ $active?: boolean }>`
   font-size: 12px;
   color: ${(p) => (p.$active ? LOUNGE_COLORS.tier1 : "rgba(255, 255, 255, 0.5)")};
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: all 0.15s var(--ease-silk);
 
   &:hover {
     background: color-mix(in srgb, var(--lilac) 10%, transparent);
@@ -776,7 +777,7 @@ const ActionButton = styled.button<{ $active?: boolean }>`
   font-size: 12px;
   color: ${(p) => (p.$active ? LOUNGE_COLORS.tier1 : "rgba(255, 255, 255, 0.5)")};
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: all 0.15s var(--ease-silk);
 
   &:hover {
     background: rgba(255, 255, 255, 0.1);
@@ -840,7 +841,7 @@ const ThreadPreview = styled.button`
   border-radius: var(--r-sm);
   text-align: left;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: all 0.15s var(--ease-silk);
 
   &:hover {
     background: color-mix(in srgb, var(--lilac) 8%, transparent);
@@ -994,7 +995,7 @@ const RepostButton = styled.button<{ $active?: boolean }>`
   font-size: 12px;
   color: ${(p) => (p.$active ? "#2ecc71" : "rgba(255, 255, 255, 0.5)")};
   cursor: ${(p) => (p.$active ? "default" : "pointer")};
-  transition: all 0.15s ease;
+  transition: all 0.15s var(--ease-silk);
 
   &:hover:not(:disabled) {
     background: rgba(46, 204, 113, 0.1);
@@ -1024,7 +1025,7 @@ const BlogPostCard = styled.a`
   border-radius: var(--r-sm);
   overflow: hidden;
   text-decoration: none;
-  transition: all 0.2s ease;
+  transition: all 0.2s var(--ease-silk);
 
   &:hover {
     background: color-mix(in srgb, var(--lilac) 5%, transparent);

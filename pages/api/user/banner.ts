@@ -1,4 +1,4 @@
-import { getAuth } from "@clerk/nextjs/server";
+import { getAuth } from "@/src/lib/auth/server";
 import { uploadFile } from "@/src/lib/storage";
 import { eq } from "drizzle-orm";
 import type { NextApiRequest, NextApiResponse } from "next";
@@ -30,7 +30,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   }
 
   // Check auth
-  const { userId } = getAuth(req);
+  const { userId } = await getAuth(req);
   if (!userId) {
     return res.status(401).json({ error: "Unauthorized" });
   }
@@ -41,7 +41,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       await db
         .update(users)
         .set({ bannerUrl: null, bannerFocalY: null })
-        .where(eq(users.clerkId, userId));
+        .where(eq(users.workosId, userId));
 
       return res.status(200).json({ success: true });
     }
@@ -103,7 +103,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     await db
       .update(users)
       .set({ bannerUrl: blob.url, bannerFocalY: focalYValue })
-      .where(eq(users.clerkId, userId));
+      .where(eq(users.workosId, userId));
 
     return res.status(200).json({
       url: blob.url,

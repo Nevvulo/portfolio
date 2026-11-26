@@ -7,6 +7,7 @@ import { createPortal } from "react-dom";
 import styled from "styled-components";
 import { LOUNGE_COLORS } from "@/constants/theme";
 import { getUserContributions } from "@/src/db/client/profile";
+import { formatMinutes } from "../learn/card-media";
 
 interface ContributionsModalProps {
   isOpen: boolean;
@@ -118,7 +119,7 @@ export function ContributionsModal({ isOpen, onClose, userId, userName }: Contri
                             {post.readTimeMins && (
                               <MetaItem>
                                 <Clock size={12} />
-                                {post.readTimeMins} min read
+                                {formatMinutes(post.readTimeMins)}
                               </MetaItem>
                             )}
                             {post.publishedAt && (
@@ -200,7 +201,7 @@ const CloseButton = styled.button`
   border-radius: var(--r-xs);
   color: rgba(255, 255, 255, 0.6);
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: all 0.15s var(--ease-silk);
 
   &:hover {
     background: rgba(255, 255, 255, 0.1);
@@ -256,7 +257,7 @@ const ContributionCard = styled(Link)`
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: var(--r-sm);
   text-decoration: none;
-  transition: all 0.15s ease;
+  transition: all 0.15s var(--ease-silk);
 
   &:hover {
     background: rgba(255, 255, 255, 0.06);

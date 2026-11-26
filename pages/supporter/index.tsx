@@ -1,5 +1,5 @@
 import { PageFooter } from "@/components/editorial/Colophon";
-import { useUser } from "@clerk/nextjs";
+import { useUser } from "@/src/lib/auth";
 import { faDiscord } from "@fortawesome/free-brands-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { BadgeCheck, Bot, Clock, Crown, Gamepad2, Lock, MessageSquare, Vault } from "lucide-react";
@@ -251,7 +251,7 @@ export default function SupporterBenefits() {
     )
   ) : (
     <>
-      <TextLink href="/sign-in">Sign in</TextLink> to see your benefits.
+      <TextLink href="/auth/sign-in?returnTo=/supporter">Sign in</TextLink> to see your benefits.
     </>
   );
 

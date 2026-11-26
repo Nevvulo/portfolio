@@ -23,7 +23,7 @@ export function VideosWidget({ posts: externalPosts }: VideosWidgetProps = {}) {
   const allPosts = externalPosts ?? fetchedPosts;
   const videoPosts = allPosts
     ?.filter((p) => p.contentType === "video")
-    .sort((a, b) => (b.publishedAt ?? 0) - (a.publishedAt ?? 0))
+    .sort((a, b) => new Date(b.publishedAt ?? 0).getTime() - new Date(a.publishedAt ?? 0).getTime())
     .slice(0, 10) ?? [];
 
   const carouselRef = useRef<HTMLDivElement>(null);
@@ -150,16 +150,16 @@ const ScrollButton = styled.button<{ $direction: "left" | "right" }>`
   align-items: center;
   justify-content: center;
   background: ${(props) => props.theme.postBackground};
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  border: 1px solid color-mix(in srgb, var(--ink) 10%, transparent);
   border-radius: 50%;
   color: ${(props) => props.theme.contrast};
   cursor: pointer;
   z-index: 2;
-  transition: all 0.2s ease;
+  transition: all 0.2s var(--ease-silk);
 
   &:hover {
-    background: rgba(255, 255, 255, 0.1);
-    border-color: rgba(255, 255, 255, 0.2);
+    background: color-mix(in srgb, var(--ink) 10%, transparent);
+    border-color: color-mix(in srgb, var(--ink) 20%, transparent);
   }
 `;
 
@@ -175,8 +175,8 @@ const ThumbnailContainer = styled.div<{ $isShort?: boolean }>`
   aspect-ratio: ${(props) => (props.$isShort ? "9 / 16" : "16 / 14")};
   border-radius: var(--r-sm);
   overflow: hidden;
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid rgba(255, 255, 255, 0.06);
+  background: color-mix(in srgb, var(--ink) 3%, transparent);
+  border: 1px solid color-mix(in srgb, var(--ink) 6%, transparent);
   cursor: pointer;
 `;
 
@@ -197,7 +197,7 @@ const PlayOverlay = styled.div`
   justify-content: center;
   background: rgba(0, 0, 0, 0.3);
   opacity: 0;
-  transition: opacity 0.2s ease;
+  transition: opacity 0.2s var(--ease-silk);
 
   ${ThumbnailContainer}:hover & {
     opacity: 1;

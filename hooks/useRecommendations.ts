@@ -1,4 +1,4 @@
-import { useUser } from "@clerk/nextjs";
+import { useUser } from "@/src/lib/auth";
 import { useQuery as useRQ } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getWatchHistoryForUser } from "@/src/db/actions/blog";

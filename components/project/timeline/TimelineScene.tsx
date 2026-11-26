@@ -1,6 +1,6 @@
 import { reducedMotion } from "@/lib/motion";
 import { Html, PerspectiveCamera, Text } from "@react-three/drei";
-import { Canvas, useFrame } from "@react-three/fiber";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Suspense, useRef } from "react";
 import styled from "styled-components";
 import * as THREE from "three";
@@ -399,9 +399,12 @@ function YearWheel3D({
   isPortrait?: boolean;
   onScrollChange?: (progress: number) => void;
 }) {
-  // Responsive position - on mobile portrait, position at top-left but pushed right
+  // On portrait phones the wheel hugs the left edge: the visible width at the
+  // wheel's depth is viewport.width, so pin it a small margin inside that
+  // (the backing plate reaches ~0.4 left of the group, scaled by activeScale)
+  const { viewport } = useThree();
   const basePosition: [number, number, number] = isPortrait
-    ? [-1.1, -2.0, 0] // Bottom-left on mobile portrait
+    ? [-viewport.width / 2 + 0.42, -2.0, 0] // Bottom-left edge on mobile portrait
     : isMobile
       ? [-2.5, -1.5, 0] // Left side on mobile landscape
       : [-3.5, -2.2, 0]; // Left side on desktop

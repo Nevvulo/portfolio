@@ -379,7 +379,7 @@ const HighlightAuthorAvatar = styled.img`
   border-radius: 50%;
   object-fit: cover;
   cursor: pointer;
-  transition: opacity 0.15s ease;
+  transition: opacity 0.15s var(--ease-silk);
 
   &:hover {
     opacity: 0.8;
@@ -451,7 +451,7 @@ const CommentAvatar = styled.img`
   object-fit: cover;
   flex-shrink: 0;
   cursor: pointer;
-  transition: opacity 0.15s ease;
+  transition: opacity 0.15s var(--ease-silk);
 
   &:hover {
     opacity: 0.8;

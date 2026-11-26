@@ -2,7 +2,7 @@ import { useQuery as useRQ } from "@tanstack/react-query";
 import { Pencil, Plus, Users } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import styled from "styled-components";
+import styled, { css } from "styled-components";
 import loungeIcon from "../../../assets/img/lounge.png";
 import personalAtIcon from "../../../assets/img/personal-at.png";
 import { getMe } from "@/src/db/client/me";
@@ -73,16 +73,17 @@ export function CommunityWidget({ discordWidget }: CommunityWidgetProps) {
         </CommunityCard>
       </TopRow>
 
-      <CommunityCard
-        href={username ? `/u/${username}` : "/account"}
-        $color="#22c55e"
-      >
+      {/* a div, not a link: the edit button inside it is its own link, and
+          links can't nest. The profile link stretches over the whole card. */}
+      <ProfileCard $color="#22c55e">
         <CardIcon $color="#22c55e">
           <Image src={personalAtIcon} alt="Personal page" width={18} height={18} />
         </CardIcon>
         <CardContent>
           <CardTitle>
-            <ProfileUrl>nev.so/{profileHandle}</ProfileUrl>
+            <ProfileLink href={username ? `/u/${username}` : "/account"}>
+              <ProfileUrl>nev.so/{profileHandle}</ProfileUrl>
+            </ProfileLink>
           </CardTitle>
           <CardMeta>
             <span>Personal page to show your work & socials</span>
@@ -90,11 +91,11 @@ export function CommunityWidget({ discordWidget }: CommunityWidgetProps) {
         </CardContent>
         <ProfileCta
           href={username ? `/u/${username}/edit` : "/account"}
-          onClick={(e) => e.stopPropagation()}
+          aria-label={username ? "edit your page" : "create your page"}
         >
           {username ? <Pencil size={14} /> : <Plus size={14} />}
         </ProfileCta>
-      </CommunityCard>
+      </ProfileCard>
 
       {discordWidget?.members && discordWidget.members.length > 0 && (
         <OnlineMembersSection>
@@ -131,20 +132,41 @@ const TopRow = styled.div`
   }
 `;
 
-const CommunityCard = styled(Link)<{ $color: string }>`
+const cardStyles = css<{ $color: string }>`
   display: flex;
   align-items: center;
   gap: 12px;
   padding: 10px 12px;
-  background: rgba(255, 255, 255, 0.02);
-  border: 1px solid rgba(255, 255, 255, 0.06);
+  background: color-mix(in srgb, var(--ink) 2%, transparent);
+  border: 1px solid color-mix(in srgb, var(--ink) 6%, transparent);
   border-radius: var(--r-sm);
   text-decoration: none;
-  transition: all 0.2s ease;
+  transition: all 0.2s var(--ease-silk);
 
   &:hover {
-    background: rgba(255, 255, 255, 0.04);
+    background: color-mix(in srgb, var(--ink) 4%, transparent);
     border-color: ${(props) => `${props.$color}40`};
+  }
+`;
+
+const CommunityCard = styled(Link)<{ $color: string }>`
+  ${cardStyles}
+`;
+
+const ProfileCard = styled.div<{ $color: string }>`
+  ${cardStyles}
+  position: relative;
+`;
+
+const ProfileLink = styled(Link)`
+  color: inherit;
+  text-decoration: none;
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
   }
 `;
 
@@ -192,11 +214,13 @@ const ProfileCta = styled(Link)`
   text-decoration: none;
   margin-left: auto;
   flex-shrink: 0;
+  position: relative;
+  z-index: 1;
   border-radius: var(--r-xs);
-  transition: background 0.15s ease;
+  transition: background 0.15s var(--ease-silk);
 
   &:hover {
-    background: rgba(255, 255, 255, 0.06);
+    background: color-mix(in srgb, var(--ink) 6%, transparent);
   }
 `;
 
@@ -215,7 +239,7 @@ const OnlineDot = styled.div`
 const OnlineMembersSection = styled.div`
   margin-top: 14px;
   padding-top: 14px;
-  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  border-top: 1px solid color-mix(in srgb, var(--ink) 6%, transparent);
 `;
 
 const OnlineHeader = styled.div`
@@ -259,7 +283,7 @@ const MoreBadge = styled.div`
   align-items: center;
   justify-content: center;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.1);
+  background: color-mix(in srgb, var(--ink) 10%, transparent);
   border: 2px solid ${(props) => props.theme.postBackground};
   margin-left: -8px;
   font-size: 10px;

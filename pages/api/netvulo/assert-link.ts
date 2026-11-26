@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import type { NextApiRequest, NextApiResponse } from "next";
-import { getAuth } from "@clerk/nextjs/server";
+import { getAuth } from "@/src/lib/auth/server";
 import { db } from "@/src/db";
 import { users } from "@/src/db/schema";
 
@@ -25,29 +25,21 @@ export default async function handler(
   }
 
   // Get authenticated user
-  const { userId } = getAuth(req);
+  const { userId } = await getAuth(req);
   if (!userId) {
     return res.status(401).json({ error: "Not authenticated" });
   }
 
-  // Get user's Discord ID from Clerk
+  // Discord ID comes from the user's row (Discord is no longer a login provider)
   let discordId: string | undefined;
   try {
-    const clerkRes = await fetch(`https://api.clerk.com/v1/users/${userId}`, {
-      headers: {
-        Authorization: `Bearer ${process.env.CLERK_SECRET_KEY}`,
-      },
+    const row = await db.query.users.findFirst({
+      where: eq(users.workosId, userId),
+      columns: { discordId: true },
     });
-
-    if (clerkRes.ok) {
-      const clerkUser = await clerkRes.json();
-      const discordAccount = clerkUser.external_accounts?.find(
-        (a: { provider: string }) => a.provider === "oauth_discord"
-      );
-      discordId = discordAccount?.provider_user_id || discordAccount?.external_id;
-    }
+    discordId = row?.discordId ?? undefined;
   } catch (error) {
-    console.error("[assert-link] Failed to fetch Clerk user:", error);
+    console.error("[assert-link] Failed to load user:", error);
   }
 
   // Call Netvulo assert-link endpoint
@@ -61,6 +53,7 @@ export default async function handler(
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
+        // Netvulo's field name is historical; the value is now the WorkOS user id.
         clerk_id: userId,
         discord_id: discordId,
       }),
@@ -81,7 +74,7 @@ export default async function handler(
     if (data.linked) {
       try {
         const user = await db.query.users.findFirst({
-          where: eq(users.clerkId, userId),
+          where: eq(users.workosId, userId),
           columns: { id: true, linkedServices: true },
         });
 

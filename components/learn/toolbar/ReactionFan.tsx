@@ -1,4 +1,4 @@
-import { useUser } from "@clerk/nextjs";
+import { useUser } from "@/src/lib/auth";
 import { useQuery as useRQ, useQueryClient } from "@tanstack/react-query";
 import { AnimatePresence, m, useReducedMotion } from "framer-motion";
 import { Heart, Lightbulb, Smile, ThumbsUp } from "lucide-react";
@@ -369,7 +369,7 @@ const ReactionButton = styled(m.button)<{
   border: none;
   border-radius: 50%;
   cursor: pointer;
-  transition: background 0.15s ease, border-color 0.15s ease;
+  transition: background 0.15s var(--ease-silk), border-color 0.15s var(--ease-silk);
 
   background: ${(props) =>
     props.$isActive ? tint(props.$color, 20) : "color-mix(in srgb, var(--ink) 8%, transparent)"};

@@ -458,7 +458,7 @@ const HighlightMark = styled.div<{
   pointer-events: auto;
   cursor: pointer;
   border-radius: 2px;
-  transition: background-color 0.15s ease;
+  transition: background-color 0.15s var(--ease-silk);
 
   background-color: ${(props) => {
     if (props.$isHovered) return "color-mix(in srgb, var(--rose-fill) 35%, transparent)";

@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
 import styled, { css, keyframes } from "styled-components";
-import { LOUNGE_COLORS } from "../../../constants/theme";
 
 interface WidgetContainerProps {
   children: ReactNode;
@@ -50,11 +49,12 @@ const pulse = keyframes`
 
 const Container = styled.div<{ $variant: string; $fullWidth?: boolean }>`
   position: relative;
-  background: color-mix(in srgb, var(--lilac) 4%, transparent);
-  border: 1px solid color-mix(in srgb, var(--lilac) 8%, transparent);
-  border-radius: var(--r-md);
+  background: var(--surface);
+  border: 1px solid var(--surface-border);
+  border-radius: var(--r-lg);
+  box-shadow: var(--surface-shadow);
   overflow: hidden;
-  transition: border-color 0.2s ease;
+  transition: border-color var(--dur-micro) var(--ease-silk);
   display: flex;
   flex-direction: column;
 
@@ -67,26 +67,18 @@ const Container = styled.div<{ $variant: string; $fullWidth?: boolean }>`
     css`
       border-color: color-mix(in srgb, var(--danger) 50%, transparent);
       animation: ${pulse} 2s ease-in-out infinite;
-      background: linear-gradient(
-        135deg,
-        color-mix(in srgb, var(--danger) 6%, transparent) 0%,
-        color-mix(in srgb, var(--lilac) 4%, transparent) 100%
-      );
     `}
 
   ${(props) =>
     props.$variant === "accent" &&
     css`
-      border-color: ${LOUNGE_COLORS.tier1}30;
-      background: linear-gradient(
-        135deg,
-        color-mix(in srgb, var(--lilac) 7%, transparent) 0%,
-        color-mix(in srgb, var(--lilac) 4%, transparent) 100%
-      );
+      border-color: color-mix(in srgb, var(--lilac) 30%, transparent);
     `}
 
-  &:hover {
-    border-color: color-mix(in srgb, var(--lilac) 15%, transparent);
+  @media (hover: hover) {
+    &:hover {
+      border-color: var(--hairline-strong);
+    }
   }
 `;
 
@@ -94,7 +86,7 @@ const Header = styled.div`
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 14px 16px 0;
+  padding: 18px 20px 0;
 `;
 
 const HeaderLeft = styled.div`
@@ -108,12 +100,12 @@ const HeaderAction = styled.div`
   align-items: center;
 
   a {
-    font-size: 12px;
+    font-size: 13px;
     font-weight: 500;
-    color: ${LOUNGE_COLORS.tier1};
+    color: var(--rose);
     text-decoration: none;
-    opacity: 0.8;
-    transition: opacity 0.2s ease;
+    opacity: 0.9;
+    transition: opacity 0.2s var(--ease-silk);
 
     &:hover {
       opacity: 1;
@@ -125,7 +117,7 @@ const IconWrapper = styled.div`
   display: flex;
   align-items: center;
   justify-content: center;
-  color: ${LOUNGE_COLORS.tier1};
+  color: var(--rose);
 
   svg {
     width: 16px;
@@ -135,14 +127,20 @@ const IconWrapper = styled.div`
 
 const Title = styled.h3`
   margin: 0;
-  font-size: 14px;
-  font-weight: 700;
-  color: ${(props) => props.theme.contrast};
-  opacity: 0.7;
+  /* nav voice: lowercase Fraunces italic, as on the section headers */
+  font-family: var(--font-serif-display);
+  font-style: italic;
+  font-variation-settings: var(--fr-sub);
+  font-size: 20px;
+  font-weight: 480;
+  letter-spacing: -0.01em;
+  line-height: 1;
+  text-transform: lowercase;
+  color: var(--ink);
 `;
 
 const Content = styled.div<{ $noPadding?: boolean }>`
-  padding: ${(props) => (props.$noPadding ? "0" : "14px 16px 16px")};
+  padding: ${(props) => (props.$noPadding ? "0" : "16px 20px 20px")};
   flex: 1;
   overflow: hidden;
 `;

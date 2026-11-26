@@ -658,6 +658,12 @@ const ProgressContainer = styled(FadeUp)`
     gap: 0.5rem;
   }
 
+  /* portrait phones: the year wheel already says where you are, and the
+     bar crowded it off the bottom of the screen */
+  @media (max-width: 767px) and (orientation: portrait) {
+    display: none;
+  }
+
   @media (max-width: 767px) and (orientation: landscape) {
     position: absolute;
     right: 0.75rem;
@@ -696,7 +702,7 @@ const ProgressFill = styled.div`
   border-radius: 2px;
   transform-origin: center top;
   transform: scaleY(var(--progress, 0));
-  transition: transform 0.1s ease-out;
+  transition: transform 0.1s var(--ease-silk);
 
   @media (max-width: 767px) {
     transform-origin: left center;

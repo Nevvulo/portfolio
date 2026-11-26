@@ -1,4 +1,4 @@
-import { useUser } from "@clerk/nextjs";
+import { useUser } from "@/src/lib/auth";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { SupporterStatus } from "../types/supporter";
 
@@ -20,7 +20,7 @@ function hasAnyBadge(status: SupporterStatus | null): boolean {
   // Discord role badge
   if (status.discordHighestRole) return true;
 
-  // Active Clerk subscription (Super Legend I or II)
+  // Active paid plan (Super Legend I or II)
   if (status.clerkPlan && status.clerkPlanStatus === "active") return true;
 
   return false;

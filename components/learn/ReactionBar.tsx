@@ -1,4 +1,4 @@
-import { useUser } from "@clerk/nextjs";
+import { useUser } from "@/src/lib/auth";
 import { faHeart, faLightbulb, faThumbsUp } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { useQuery as useRQ, useQueryClient } from "@tanstack/react-query";
@@ -754,7 +754,7 @@ const Container = styled.div<{ $variant: "hero" | "inline"; $loading?: boolean }
   gap: ${(props) => (props.$variant === "hero" ? "16px" : "12px")};
   min-height: 48px; /* Match IconCircle height to prevent CLS */
   opacity: ${(props) => (props.$loading ? 0 : 1)};
-  transition: opacity 0.15s ease;
+  transition: opacity 0.15s var(--ease-silk);
 `;
 
 const shake = keyframes`
@@ -788,7 +788,7 @@ const GlassButton = styled(m.button)<{ $capReached?: boolean }>`
   -webkit-user-select: none;
   touch-action: manipulation;
   opacity: ${(props) => (props.$capReached ? 0.7 : 1)};
-  transition: opacity 0.2s ease;
+  transition: opacity 0.2s var(--ease-silk);
 
   &:disabled {
     cursor: not-allowed;
@@ -890,7 +890,7 @@ const IconWrapper = styled.span<{ $active: boolean; $color: string }>`
   justify-content: center;
   font-size: 20px;
   color: ${(props) => (props.$active ? props.$color : "var(--ink-muted)")};
-  transition: color 0.2s ease, transform 0.15s ease;
+  transition: color 0.2s var(--ease-silk), transform 0.15s var(--ease-silk);
 
   ${GlassButton}:hover:not(:disabled) & {
     color: ${(props) => props.$color};
@@ -933,7 +933,7 @@ const ClearButtonWrapper = styled.div<{ $visible?: boolean }>`
   margin-left: 8px;
   opacity: ${(props) => (props.$visible ? 1 : 0)};
   pointer-events: ${(props) => (props.$visible ? "auto" : "none")};
-  transition: opacity 0.2s ease;
+  transition: opacity 0.2s var(--ease-silk);
 `;
 
 const ClearButton = styled(m.button)`

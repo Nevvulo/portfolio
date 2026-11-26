@@ -96,7 +96,7 @@ const LevelBox = styled.div`
   align-items: center;
   justify-content: space-between;
   padding: 8px 12px;
-  background: rgba(255, 255, 255, 0.03);
+  background: color-mix(in srgb, var(--ink) 3%, transparent);
   border-radius: var(--r-sm);
 `;
 
@@ -179,7 +179,7 @@ const ProgressPercent = styled.span`
 
 const ProgressBar = styled.div`
   height: 6px;
-  background: rgba(255, 255, 255, 0.08);
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
   border-radius: 3px;
   overflow: hidden;
 `;
@@ -189,13 +189,13 @@ const ProgressFill = styled.div<{ $percent: number }>`
   width: ${(p) => p.$percent}%;
   background: linear-gradient(90deg, ${LOUNGE_COLORS.tier1}, ${LOUNGE_COLORS.tier1}bb);
   border-radius: 3px;
-  transition: width 0.5s ease;
+  transition: width 0.5s var(--ease-silk);
 `;
 
 const BreakdownSection = styled.div`
   margin-top: 14px;
   padding-top: 14px;
-  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  border-top: 1px solid color-mix(in srgb, var(--ink) 6%, transparent);
 `;
 
 const BreakdownHeader = styled.span`
@@ -241,7 +241,7 @@ const EmptyState = styled.div`
   gap: 8px;
   margin-top: 16px;
   padding: 16px;
-  background: rgba(255, 255, 255, 0.02);
+  background: color-mix(in srgb, var(--ink) 2%, transparent);
   border-radius: var(--r-sm);
   text-align: center;
 

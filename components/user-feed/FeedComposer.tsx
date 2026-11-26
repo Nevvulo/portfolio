@@ -378,7 +378,7 @@ const RemoveButton = styled.button`
   border-radius: 50%;
   color: white;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: all 0.15s var(--ease-silk);
 
   &:hover {
     background: color-mix(in srgb, var(--danger) 90%, transparent);
@@ -419,7 +419,7 @@ const AttachButton = styled.button`
   border-radius: var(--r-xs);
   color: rgba(255, 255, 255, 0.6);
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: all 0.15s var(--ease-silk);
 
   &:hover:not(:disabled) {
     background: color-mix(in srgb, var(--lilac) 15%, transparent);
@@ -452,7 +452,7 @@ const CancelButton = styled.button`
   font-size: 13px;
   font-weight: 500;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: all 0.15s var(--ease-silk);
 
   &:hover:not(:disabled) {
     background: rgba(255, 255, 255, 0.1);
@@ -476,7 +476,7 @@ const SubmitButton = styled.button`
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: all 0.15s var(--ease-silk);
 
   &:hover:not(:disabled) {
     background: #7c5dd3;

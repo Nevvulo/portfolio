@@ -13,6 +13,7 @@ interface SupporterBadgeProps {
   customLabel?: string;
   /** Optional founder number (1-10) to display "Founder #X" */
   founderNumber?: number;
+  className?: string;
 }
 
 function getBadgeIcon(type: BadgeType) {
@@ -50,6 +51,7 @@ export function SupporterBadge({
   customColor,
   customLabel,
   founderNumber,
+  className,
 }: SupporterBadgeProps) {
   const color = customColor || BadgeColors[type];
   const icon = getBadgeIcon(type);
@@ -57,7 +59,7 @@ export function SupporterBadge({
   const isSuperLegend = isSuperLegendType(type);
   // Icon only (no label): the tier skull stands on its own, with no plate
   const bare = isSuperLegend && !showLabel && !expandOnHover;
-  const iconSize = bare ? (size === "small" ? 18 : 28) : size === "small" ? 14 : 18;
+  const iconSize = bare ? (size === "small" ? 18 : 28) : size === "small" ? 16 : 20;
 
   // For founder badge, show "Founder #X" if founderNumber is provided
   const label =
@@ -69,6 +71,7 @@ export function SupporterBadge({
 
   return (
     <BadgeContainer
+      className={className}
       $color={color}
       $size={size}
       $expandOnHover={expandOnHover}
@@ -77,22 +80,14 @@ export function SupporterBadge({
       $bare={bare}
       title={!expandOnHover ? description : undefined}
     >
-      {type === BadgeType.SUPER_LEGEND_2 ? (
+      {type === BadgeType.SUPER_LEGEND || type === BadgeType.SUPER_LEGEND_2 ? (
+        // Decorative beside a label (the label names the tier); named when bare
         <TierSkull
           src={SUPER_LEGEND_SKULL[type]}
-          alt={BadgeNames[type]}
+          alt={bare ? BadgeNames[type] : ""}
           width={iconSize}
           height={iconSize}
         />
-      ) : type === BadgeType.SUPER_LEGEND ? (
-        !showLabel ? (
-          <TierSkull
-            src={SUPER_LEGEND_SKULL[type]}
-            alt={BadgeNames[type]}
-            width={iconSize}
-            height={iconSize}
-          />
-        ) : null
       ) : (
         <FontAwesomeIcon icon={icon} style={{ width: size === "small" ? 12 : 14, flexShrink: 0 }} />
       )}
@@ -117,14 +112,29 @@ const BadgeContainer = styled.div<{
 	align-items: center;
 	gap: 4px;
 	padding: ${(p) => (p.$size === "small" ? "2px 6px" : "4px 10px")};
-	background: ${(p) => (p.$isSuperLegend ? "linear-gradient(135deg, #f7be5c, #e6a030, #d4912a)" : `${p.$color}22`)};
-	border: 1px solid ${(p) => (p.$isSuperLegend ? "#d4912a" : `${p.$color}44`)};
+	background: ${(p) => `${p.$color}22`};
+	border: 1px solid ${(p) => `${p.$color}44`};
 	border-radius: var(--r-xs);
 	font-size: ${(p) => (p.$size === "small" ? "10px" : "12px")};
-	color: ${(p) => (p.$isSuperLegend ? "#2a2a2a" : p.$color)};
+	color: ${(p) => p.$color};
 	transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 	cursor: ${(p) => (p.$expandOnHover ? "pointer" : "default")};
 	overflow: hidden;
+
+	/* super legend: the gold tier skull in a soft honey pill. Theme tokens, so
+	   the label stays readable in light mode too */
+	${(p) =>
+    p.$isSuperLegend &&
+    !p.$bare &&
+    `
+		gap: 5px;
+		padding: ${p.$size === "small" ? "1px 9px 1px 3px" : "3px 12px 3px 5px"};
+		background: color-mix(in srgb, var(--honey-fill) 18%, transparent);
+		border-color: color-mix(in srgb, var(--honey) 38%, transparent);
+		border-radius: 999px;
+		color: var(--honey);
+		box-shadow: inset 0 1px 0 color-mix(in srgb, var(--honey-fill) 22%, transparent);
+	`}
 
 	/* the bare tier skull: just the icon */
 	${(p) =>
@@ -142,8 +152,8 @@ const BadgeContainer = styled.div<{
 	`}
 
 	&:hover {
-		background: ${(p) => (p.$bare ? "none" : p.$isSuperLegend ? "linear-gradient(135deg, #fcc96e, #e6a030, #c4811a)" : `${p.$color}33`)};
-		border-color: ${(p) => (p.$isSuperLegend ? "#c4811a" : `${p.$color}66`)};
+		background: ${(p) => (p.$bare ? "none" : p.$isSuperLegend ? "color-mix(in srgb, var(--honey-fill) 28%, transparent)" : `${p.$color}33`)};
+		border-color: ${(p) => (p.$isSuperLegend ? "color-mix(in srgb, var(--honey) 55%, transparent)" : `${p.$color}66`)};
 	}
 
 	/* Founder badge shimmer effect */

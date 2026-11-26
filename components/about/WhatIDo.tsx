@@ -1,67 +1,29 @@
 "use client";
 
-import { type ReactNode, useId } from "react";
+import { useId } from "react";
 import styled, { css } from "styled-components";
 import { Sparkle } from "@/components/decor/Sparkle";
 import { SectionHeader } from "@/components/editorial/SectionHeader";
 import { DrawOnLine } from "@/components/motion/DrawOn";
 import { FadeUp, FadeUpGroup } from "@/components/motion/FadeUp";
 import { Button } from "@/components/ui/Button";
-import Socials from "@/constants/socials";
-import { Chapter, Num } from "./typography";
+import { FEATURES } from "@/constants/features";
+import { INFO_WHAT_I_DO as COPY } from "@/constants/info";
+import { rich } from "./rich";
+import { Chapter } from "./typography";
 
 type IndexEntry = {
+  show: boolean;
+  consultancy?: boolean;
   term: string;
-  description: ReactNode;
+  description: string;
   link?: { href: string; label: string; ariaLabel?: string };
 };
 
-const ENTRIES: IndexEntry[] = [
-  {
-    term: "engineering",
-    description: "Full-stack product work for fintech, banking and edtech teams.",
-    link: { href: "/work", label: "see my work" },
-  },
-  {
-    term: "projects",
-    description: "Side projects, tools and open-source work.",
-    link: { href: "/projects", label: "browse", ariaLabel: "browse my projects" },
-  },
-  {
-    term: "games",
-    description: (
-      <>
-        On Roblox now, Steam soon. Golfquest lands in <Num>2026</Num>.
-      </>
-    ),
-    link: { href: "/games", label: "play", ariaLabel: "see my games" },
-  },
-  {
-    term: "writing",
-    description: "Articles, tutorials and deep-dives on web development.",
-    link: { href: "/learn", label: "read", ariaLabel: "read my articles" },
-  },
-  {
-    term: "music",
-    description: "Drum & bass production and DJ sets.",
-  },
-  {
-    term: "streams & videos",
-    description: "Live on Twitch, plus videos on YouTube.",
-    link: { href: "/live", label: "watch", ariaLabel: "watch streams and videos" },
-  },
-  {
-    term: "community",
-    description: "A Discord server full of legends.",
-    link: { href: Socials.Discord, label: "join", ariaLabel: "join the discord server" },
-  },
-  {
-    term: "freelance",
-    description:
-      "Open for contract work. Send an idea or a wireframe and I'll quote within a few days.",
-    link: { href: "/consultancy", label: "let's talk" },
-  },
-];
+const ENTRIES = (COPY.entries as IndexEntry[]).filter(
+  (entry) => entry.show && (!entry.consultancy || FEATURES.consultancy),
+);
+
 
 /** Each dotted leader draws on this long after its row reveals */
 const LEADER_DELAY_MS = 150;
@@ -78,7 +40,7 @@ export function WhatIDo() {
 
   return (
     <Chapter aria-labelledby={titleId}>
-      <SectionHeader id={titleId} title="what i do" />
+      <SectionHeader id={titleId} title={COPY.title} />
 
       <Index forwardedAs="ul" stagger={60} size="sm">
         {ENTRIES.map((entry) => (
@@ -93,7 +55,7 @@ export function WhatIDo() {
               </Term>
               <Leader origin="left" delay={LEADER_DELAY_MS} duration={700} />
             </TermCell>
-            <Description>{entry.description}</Description>
+            <Description>{rich(entry.description)}</Description>
             <LinkCell>
               {entry.link && (
                 <Button variant="quiet" href={entry.link.href} aria-label={entry.link.ariaLabel}>
@@ -105,12 +67,9 @@ export function WhatIDo() {
         ))}
       </Index>
 
-      <Toolbox forwardedAs="p">
-        My toolbox: <Tool>TypeScript</Tool>, <Tool>React &amp; Next.js</Tool>,{" "}
-        <Tool>Node &amp; Bun</Tool>, <Tool>Rust</Tool> when it needs to be fast, <Tool>Swift</Tool>{" "}
-        for iOS, <Tool>PostgreSQL</Tool> underneath, and whichever cloud you've got:{" "}
-        <Tool>AWS</Tool>, <Tool>GCP</Tool> or <Tool>Azure</Tool>.
-      </Toolbox>
+      {COPY.toolbox && (
+        <Toolbox forwardedAs="p">{rich(COPY.toolbox, { strong: Tool })}</Toolbox>
+      )}
     </Chapter>
   );
 }

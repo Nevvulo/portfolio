@@ -1,7 +1,6 @@
 import { avatarFor } from "@/lib/brand";
-import { useUser } from "@clerk/nextjs";
+import { useUser } from "@/src/lib/auth";
 import {
-  faCrown,
   faEye,
   faFaceSmile,
   faFire,
@@ -11,7 +10,6 @@ import {
   faPaperPlane,
   faReply,
   faSpinner,
-  faStar,
   faThumbsUp,
   faTrash,
 } from "@fortawesome/free-solid-svg-icons";
@@ -32,6 +30,8 @@ import {
   toggleCommentReaction,
 } from "@/src/db/actions/blog";
 import { grantCommentXp } from "@/src/db/actions/experience";
+import { BadgeType } from "../../constants/badges";
+import { SupporterBadge } from "../badges/supporter-badge";
 import { UserPopoutTrigger } from "../shared/UserPopout";
 
 // Reaction types for comments
@@ -377,16 +377,10 @@ function CommentItem({
               )}
               {comment.author?.isCreator && <StaffBadge>staff</StaffBadge>}
               {comment.author?.tier === "tier1" && (
-                <TierBadge $tier="tier1">
-                  <FontAwesomeIcon icon={faStar} />
-                  Super Legend
-                </TierBadge>
+                <TierBadge type={BadgeType.SUPER_LEGEND} showLabel size="small" />
               )}
               {comment.author?.tier === "tier2" && (
-                <TierBadge $tier="tier2">
-                  <FontAwesomeIcon icon={faCrown} />
-                  Super Legend II
-                </TierBadge>
+                <TierBadge type={BadgeType.SUPER_LEGEND_2} showLabel size="small" />
               )}
             </AuthorName>
             <Timestamp>
@@ -765,35 +759,16 @@ const StaffBadge = styled.span`
   color: var(--honey);
 `;
 
-const TierBadge = styled.span<{ $tier: string }>`
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  height: 20px;
-  padding: 0 8px;
-  /* supporter tiers: honey for super legend II, lilac otherwise */
-  background: ${(props) =>
-    props.$tier === "tier2"
-      ? "color-mix(in srgb, var(--honey-fill) 16%, transparent)"
-      : "color-mix(in srgb, var(--lilac) 13%, transparent)"};
-  border: 1px solid
-    ${(props) =>
-      props.$tier === "tier2"
-        ? "color-mix(in srgb, var(--honey) 35%, transparent)"
-        : "color-mix(in srgb, var(--lilac) 30%, transparent)"};
-  border-radius: var(--r-pill);
-  font-size: 11px;
-  font-family: var(--font-sans);
-  font-weight: 600;
-  text-transform: lowercase;
-  color: ${(props) => (props.$tier === "tier2" ? "var(--honey)" : "var(--lilac)")};
-  white-space: nowrap;
+/* The shared supporter badge (gold tier skull), in the comment header's
+   lowercase label voice so it sits with "staff" */
+const TierBadge = styled(SupporterBadge)`
   flex-shrink: 0;
 
-  svg {
-    width: 10px;
-    height: 10px;
-    flex-shrink: 0;
+  span {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0;
+    text-transform: lowercase;
   }
 `;
 
@@ -812,7 +787,7 @@ const Actions = styled.div<{ $visible: boolean }>`
   display: flex;
   gap: 4px;
   opacity: ${(props) => (props.$visible ? 1 : 0)};
-  transition: opacity 0.15s ease;
+  transition: opacity 0.15s var(--ease-silk);
 `;
 
 const ActionButton = styled.button<{ $danger?: boolean }>`

@@ -8,6 +8,7 @@ import { DrawOnLine } from "@/components/motion/DrawOn";
 import { FadeUp, useRevealRef } from "@/components/motion/FadeUp";
 import { Button } from "@/components/ui/Button";
 import { TextLink } from "@/components/ui/TextLink";
+import { INFO_SAY_HI as COPY } from "@/constants/info";
 import Socials from "@/constants/socials";
 import { Chapter } from "./typography";
 
@@ -16,14 +17,7 @@ export const SAY_HI_ID = "say-hi";
 /** The old anchor, still linked as /info#contact */
 const CONTACT_ALIAS_ID = "contact";
 
-const PLATFORMS = [
-  { name: "github", handle: "@Nevvulo", href: Socials.GitHub },
-  { name: "linkedin", handle: "Blake Ward", href: Socials.LinkedIn },
-  { name: "twitch", handle: "@Nevvulo", href: Socials.Twitch },
-  { name: "youtube", handle: "@Nevvulo", href: Socials.YouTube },
-  { name: "reddit", handle: "r/Nevulo", href: Socials.Reddit },
-  { name: "mastodon", handle: "@nevulo", href: Socials.Mastodon },
-] as const;
+const PLATFORMS = COPY.platforms.filter((platform) => platform.show);
 
 /** Each row's hairline draws 50ms after the last; its text follows 150ms later */
 const ROW_STAGGER_MS = 50;
@@ -42,9 +36,9 @@ export function SayHi() {
       <AliasAnchor id={CONTACT_ALIAS_ID} aria-hidden="true" />
       <SectionHeader
         id={titleId}
-        annotation="inbox's open"
-        title="say hi"
-        lede="For collabs, freelance work, or just to tell me you liked a thing."
+        annotation={COPY.annotation || undefined}
+        title={COPY.title}
+        lede={COPY.lede || undefined}
       />
 
       <EmailRow>
@@ -67,16 +61,20 @@ export function SayHi() {
         ))}
       </PlatformList>
 
-      <Notice forwardedAs="p" size="sm">
-        Reporting a security vulnerability or privacy concern in one of my projects? Please reach
-        out via email above.
-      </Notice>
+      {COPY.notice && (
+        <Notice forwardedAs="p" size="sm">
+          {COPY.notice}
+        </Notice>
+      )}
 
-      <SignOff size="sm" delay={120}>
-        <span>
-          talk soon <Sparkle size={11} tone="rose" pop={{ delay: 360 }} /> b
-        </span>
-      </SignOff>
+      {COPY.signOff.before && (
+        <SignOff size="sm" delay={120}>
+          <span>
+            {COPY.signOff.before} <Sparkle size={11} tone="rose" pop={{ delay: 360 }} />{" "}
+            {COPY.signOff.after}
+          </span>
+        </SignOff>
+      )}
     </Chapter>
   );
 }
@@ -146,12 +144,12 @@ function CopyEmail() {
   return (
     <CopyWrap>
       <Button variant="ghost" size="sm" onClick={handleCopy} aria-label="copy email address">
-        copy
+        {COPY.copyButton}
       </Button>
       <CopiedStatus aria-live="polite">
         {copied.phase !== "idle" && (
           <Copied key={copied.key} data-phase={copied.phase}>
-            copied! <Sparkle size={10} tone="rose" />
+            {COPY.copiedToast} <Sparkle size={10} tone="rose" />
           </Copied>
         )}
       </CopiedStatus>

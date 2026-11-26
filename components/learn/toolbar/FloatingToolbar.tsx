@@ -1,5 +1,5 @@
 import { scrollBehavior } from "@/lib/motion";
-import { useUser } from "@clerk/nextjs";
+import { useUser } from "@/src/lib/auth";
 import { useQuery as useRQ } from "@tanstack/react-query";
 import { m } from "framer-motion";
 import {

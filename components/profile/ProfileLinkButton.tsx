@@ -38,7 +38,7 @@ const LinkPill = styled.a<{ $brandColor: string }>`
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: var(--r-md);
   text-decoration: none;
-  transition: all 0.2s ease;
+  transition: all 0.2s var(--ease-silk);
   cursor: pointer;
 
   &:hover {

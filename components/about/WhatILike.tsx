@@ -1,21 +1,35 @@
 "use client";
 
-import { Gamepad2, Headphones, Heart, type LucideIcon, PenLine, Radio, Zap } from "lucide-react";
+import {
+  Gamepad2,
+  Headphones,
+  Heart,
+  type LucideIcon,
+  PenLine,
+  Radio,
+  ShieldCheck,
+  Zap,
+} from "lucide-react";
 import { useId } from "react";
 import styled, { keyframes } from "styled-components";
 import { HandDrawnIcon } from "@/components/decor/HandDrawnIcon";
 import { SectionHeader } from "@/components/editorial/SectionHeader";
 import { FadeUpGroup } from "@/components/motion/FadeUp";
+import { INFO_WHAT_I_LIKE as COPY } from "@/constants/info";
 import { Chapter } from "./typography";
 
-const LIKES: Array<{ icon: LucideIcon; item: string; aside: string }> = [
-  { icon: Headphones, item: "drum & bass", aside: "i produce it and dj it" },
-  { icon: Gamepad2, item: "making games", aside: "golfquest is the current one" },
-  { icon: Radio, item: "streaming", aside: "come hang on twitch" },
-  { icon: Zap, item: "fast software", aside: "hence all the rust" },
-  { icon: PenLine, item: "writing it all down", aside: "articles, tutorials & deep-dives" },
-  { icon: Heart, item: "a good community", aside: "come say hi in my discord" },
-];
+/** Icon names usable in constants/info.ts */
+const ICONS = {
+  headphones: Headphones,
+  gamepad: Gamepad2,
+  radio: Radio,
+  zap: Zap,
+  pen: PenLine,
+  heart: Heart,
+  shield: ShieldCheck,
+} satisfies Record<string, LucideIcon>;
+
+const LIKES = COPY.items.filter((like) => like.show);
 
 /**
  * Chapter 2, "what i like" (spec §9.4, header structure B — the page's one
@@ -27,12 +41,12 @@ export function WhatILike() {
 
   return (
     <Chapter aria-labelledby={titleId}>
-      <SectionHeader id={titleId} title="what i like" squiggle="like" />
+      <SectionHeader id={titleId} title={COPY.title} squiggle={COPY.squiggle || undefined} />
 
       <Rows forwardedAs="ul" stagger={60} size="sm">
         {LIKES.map((like) => (
           <Row key={like.item}>
-            <HandDrawnIcon icon={like.icon} />
+            <HandDrawnIcon icon={ICONS[like.icon]} />
             <Item>{like.item}</Item>
             <Aside>{like.aside}</Aside>
           </Row>

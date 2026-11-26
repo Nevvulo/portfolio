@@ -1,17 +1,8 @@
-import { dirname, resolve } from "node:path";
+import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
-
-// Clerk is temporarily disabled — alias every @clerk/nextjs entry point to a
-// local no-op stub so no clerk-js is loaded and nothing depends on the (removed)
-// hosted instance. Delete this block + the alias usages below to re-enable.
-const clerkStubAliases = {
-  "@clerk/nextjs": "./src/lib/clerk-stub/client.tsx",
-  "@clerk/nextjs/server": "./src/lib/clerk-stub/server.ts",
-  "@clerk/nextjs/experimental": "./src/lib/clerk-stub/experimental.ts",
-};
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
@@ -23,19 +14,6 @@ const nextConfig = {
   // Turbopack configuration
   turbopack: {
     root: __dirname,
-    resolveAlias: {
-      // Clerk disabled — see clerkStubAliases above.
-      ...clerkStubAliases,
-    },
-  },
-
-  // Same alias for the Webpack fallback (used when not running Turbopack).
-  webpack: (config) => {
-    for (const [pkg, stub] of Object.entries(clerkStubAliases)) {
-      // `$` = exact match so subpaths resolve to their own stub entry.
-      config.resolve.alias[`${pkg}$`] = resolve(__dirname, stub);
-    }
-    return config;
   },
 
   // Experimental features for maximum performance
@@ -102,7 +80,18 @@ const nextConfig = {
         hostname: "media.discordapp.net",
       },
       {
-        // Clerk user avatars
+        // Google profile pictures (WorkOS passes the IdP's picture URL through)
+        protocol: "https",
+        hostname: "lh3.googleusercontent.com",
+      },
+      {
+        // WorkOS-hosted avatars (default/generated profile pictures)
+        protocol: "https",
+        hostname: "workoscdn.com",
+      },
+      {
+        // Legacy: avatar URLs saved on pre-WorkOS user rows. Remove once those
+        // rows are re-registered or the Clerk project is deleted.
         protocol: "https",
         hostname: "img.clerk.com",
       },

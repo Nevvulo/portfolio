@@ -107,7 +107,7 @@ const GaugeFill = styled.div<{ $percent: number; $color: string }>`
   width: ${(props) => props.$percent}%;
   background: ${(props) => props.$color};
   border-radius: var(--r-xs);
-  transition: width 0.5s ease, background 0.3s ease;
+  transition: width 0.5s var(--ease-silk), background 0.3s var(--ease-silk);
 `;
 
 const GaugeText = styled.div`

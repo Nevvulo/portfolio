@@ -1,4 +1,4 @@
-import { getAuth } from "@clerk/nextjs/server";
+import { getCurrentUserApi } from "@/src/db/api-auth";
 import { uploadFile } from "@/src/lib/storage";
 import type { NextApiRequest, NextApiResponse } from "next";
 
@@ -87,9 +87,13 @@ export default async function handler(
     return res.status(405).json({ error: "Method not allowed" });
   }
 
-  const { userId } = getAuth(req);
-  if (!userId) {
+  // Sign-up is open to anyone, so uploads are limited to staff and the creator.
+  const authUser = await getCurrentUserApi(req);
+  if (!authUser) {
     return res.status(401).json({ error: "Unauthorized" });
+  }
+  if (!authUser.isCreator && (authUser.role ?? 0) < 1) {
+    return res.status(403).json({ error: "Forbidden" });
   }
 
   // For now, allow any authenticated user to upload (creator check in Convex)

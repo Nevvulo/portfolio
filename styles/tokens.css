@@ -91,9 +91,14 @@
   --paper-ink: #2a1630;
   --sticker-ring: rgba(255, 250, 246, 0.92);
   --grain-opacity: 0.36;
+  /* The CSS stand-in for the lava until its first frame (and without WebGL).
+     Measured off the settled veil: an even plum wash, a breath of lilac top
+     left and pink bottom right, so the canvas fades in without a jump. */
+  --veil-floor: #2f1636;
   --veil-fallback:
-    radial-gradient(60% 50% at 30% 35%, #3a1446 0%, transparent 70%),
-    radial-gradient(50% 45% at 75% 70%, #34205e 0%, transparent 70%), #140b17;
+    radial-gradient(110% 80% at 15% 8%, rgba(90, 42, 128, 0.12) 0%, transparent 70%),
+    radial-gradient(110% 80% at 88% 96%, rgba(106, 35, 101, 0.12) 0%, transparent 70%),
+    linear-gradient(165deg, #2d1636 0%, #2f1636 55%, #311634 100%);
 
   /* styled-components theme bridge (constants/theme.ts §2.3 values with no
      exact token above), so legacy theme.* rules SSR identically in both
@@ -180,9 +185,11 @@
   --paper-ink: #2a1630;
   --sticker-ring: #ffffff;
   --grain-opacity: 0.27;
+  --veil-floor: #f2e4ec;
   --veil-fallback:
-    radial-gradient(60% 50% at 30% 35%, #f8cfe2 0%, transparent 70%),
-    radial-gradient(50% 45% at 75% 70%, #e3d6fb 0%, transparent 70%), #fbf6f3;
+    radial-gradient(110% 80% at 15% 8%, rgba(220, 202, 248, 0.12) 0%, transparent 70%),
+    radial-gradient(110% 80% at 88% 96%, rgba(246, 195, 220, 0.18) 0%, transparent 70%),
+    linear-gradient(165deg, #f0e4ee 0%, #f2e4ec 55%, #f3e5ea 100%);
 
   --theme-text: #3d2a42;
   --theme-text-desc: rgb(94 74 100);
@@ -270,9 +277,11 @@
     --paper-ink: #2a1630;
     --sticker-ring: #ffffff;
     --grain-opacity: 0.27;
+    --veil-floor: #f2e4ec;
     --veil-fallback:
-      radial-gradient(60% 50% at 30% 35%, #f8cfe2 0%, transparent 70%),
-      radial-gradient(50% 45% at 75% 70%, #e3d6fb 0%, transparent 70%), #fbf6f3;
+      radial-gradient(110% 80% at 15% 8%, rgba(220, 202, 248, 0.12) 0%, transparent 70%),
+      radial-gradient(110% 80% at 88% 96%, rgba(246, 195, 220, 0.18) 0%, transparent 70%),
+      linear-gradient(165deg, #f0e4ee 0%, #f2e4ec 55%, #f3e5ea 100%);
 
     --theme-text: #3d2a42;
     --theme-text-desc: rgb(94 74 100);

@@ -1,4 +1,4 @@
-import { UserButton } from "@clerk/nextjs";
+import { UserButton } from "@/src/lib/auth";
 import { Menu, X } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
@@ -203,7 +203,7 @@ const HamburgerButton = styled.button`
   padding: 0;
   cursor: pointer;
   opacity: 0.8;
-  transition: opacity 0.2s ease;
+  transition: opacity 0.2s var(--ease-silk);
 
   &:hover {
     opacity: 1;

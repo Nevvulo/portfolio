@@ -1,10 +1,12 @@
 import { PageFooter } from "@/components/editorial/Colophon";
+import type { GetStaticProps } from "next";
 import Head from "next/head";
 import styled from "styled-components";
 import { PageHeader } from "@/components/editorial/PageHeader";
 import { FadeUp, FadeUpGroup } from "@/components/motion/FadeUp";
 import { SimpleNavbar } from "@/components/navbar/simple";
 import { TextLink } from "@/components/ui/TextLink";
+import { FEATURES } from "@/constants/features";
 import Socials from "@/constants/socials";
 import { useVeil, type VeilSettings } from "@/lib/veil-store";
 
@@ -25,6 +27,10 @@ const FIRST_BLOCK_DELAY_MS = 420;
  * will flesh this page out; the sections below cover the standard shape of a
  * freelance/consultancy agreement so it's presentable in the meantime.
  */
+/** 404s while the consultancy switch (constants/features.ts) is off */
+export const getStaticProps: GetStaticProps = async () =>
+  FEATURES.consultancy ? { props: {} } : { notFound: true };
+
 export default function Consultancy() {
   useVeil(CONSULTANCY_VEIL);
 

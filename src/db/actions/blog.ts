@@ -1,6 +1,6 @@
 "use server";
 
-import { and, count, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, count, desc, eq, inArray, or, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { db } from "../index";
 import {
@@ -870,9 +870,13 @@ export async function getCreditsPage() {
 }
 
 /** Update founder status in Postgres (replaces Convex sync). */
-export async function updateFounderStatus(clerkId: string, founderNumber: number) {
+export async function updateFounderStatus(authUserId: string, founderNumber: number) {
+  // Server actions are callable by any client; only the creator may set this.
+  const caller = await requireUser();
+  if (!caller.isCreator) throw new Error("Creator access required");
+  // authUserId is the WorkOS id (legacy rows: the Clerk id)
   await db
     .update(users)
     .set({ founderNumber })
-    .where(eq(users.clerkId, clerkId));
+    .where(or(eq(users.workosId, authUserId), eq(users.clerkId, authUserId)));
 }

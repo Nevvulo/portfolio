@@ -1,4 +1,3 @@
-import { SignedIn, SignedOut, useUser } from "@clerk/nextjs";
 import { Crown, Loader2 } from "lucide-react";
 import Head from "next/head";
 import Link from "next/link";
@@ -10,6 +9,7 @@ import { RiseWords } from "@/components/motion/RiseWords";
 import { SimpleNavbar } from "@/components/navbar/simple";
 import { Button } from "@/components/ui/Button";
 import { useVeil, type VeilSettings } from "@/lib/veil-store";
+import { SignedIn, SignedOut, useUser } from "@/src/lib/auth";
 
 type ClerkPlan = "super_legend" | "super_legend_2" | null;
 
@@ -64,9 +64,8 @@ export default function SupportThanks() {
       }
     };
 
-    // Small delay to ensure Clerk billing has processed
-    const timeout = setTimeout(doSync, 1500);
-    return () => clearTimeout(timeout);
+    // Syncs straight from Stripe, so it does not wait on the webhook
+    doSync();
   }, [user]);
 
   const isSuperLegend2 = clerkPlan === "super_legend_2";
@@ -202,7 +201,7 @@ export default function SupportThanks() {
             </Lede>
           </Hero>
           <ButtonRow size="sm" immediate delay={340}>
-            <Button href="/sign-in?redirect_url=/support/thanks">Sign In</Button>
+            <Button href="/auth/sign-in?returnTo=/support/thanks">Sign In</Button>
           </ButtonRow>
         </SignedOut>
       </Main>

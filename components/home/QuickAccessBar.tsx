@@ -112,17 +112,18 @@ const ShortcutLink = styled(Link)`
   text-decoration: none;
   scroll-snap-align: start;
   flex-shrink: 0;
-  border-radius: var(--r-sm);
+  border-radius: 999px;
 `;
 
 const ShortcutCard = styled.div<{ $locked?: boolean }>`
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 8px 14px;
-  background: transparent;
-  border: 1px solid var(--hairline);
-  border-radius: var(--r-sm);
+  padding: 10px 18px 10px 14px;
+  background: var(--glass-fill);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-inset);
+  border-radius: 999px;
   transition:
     background-color var(--dur-micro) var(--ease-silk),
     border-color var(--dur-micro) var(--ease-silk);

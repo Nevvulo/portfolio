@@ -1,4 +1,4 @@
-import { useUser } from "@clerk/nextjs";
+import { useUser } from "@/src/lib/auth";
 import { useQuery as useRQ } from "@tanstack/react-query";
 import { ArrowLeft, Camera, FileText, ImagePlus, Pencil } from "lucide-react";
 import Head from "next/head";
@@ -7,7 +7,8 @@ import { useRouter } from "next/router";
 import { useRef, useState } from "react";
 import styled from "styled-components";
 import { SimpleNavbar } from "@/components/navbar/simple";
-import { SupporterBadges } from "../../components/badges/supporter-badges";
+import { SupporterBadge, SupporterBadges } from "../../components/badges/supporter-badges";
+import { BadgeType } from "../../constants/badges";
 import { ContributionsModal } from "../../components/profile/ContributionsModal";
 import { ProfileLinkButton } from "../../components/profile/ProfileLinkButton";
 import { ProfileLinkEditor } from "../../components/profile/ProfileLinkEditor";
@@ -119,7 +120,6 @@ export default function ProfilePage() {
   });
 
   const tierColor = TIER_INFO[user.tier as Tier]?.color || "#9CA3AF";
-  const tierName = TIER_INFO[user.tier as Tier]?.name || "Member";
   const isFreeTier = user.tier === "free";
 
   const nameColor =
@@ -189,7 +189,13 @@ export default function ProfilePage() {
           </UsernameRow>
 
           <BadgesLine>
-            {!isFreeTier && <TierBadge $tier={user.tier as Tier}>{tierName}</TierBadge>}
+            {!isFreeTier && (
+              <SupporterBadge
+                type={user.tier === "tier2" ? BadgeType.SUPER_LEGEND_2 : BadgeType.SUPER_LEGEND}
+                showLabel
+                size="medium"
+              />
+            )}
             <SupporterBadges
               size="medium"
               supporterData={{
@@ -372,7 +378,7 @@ const BannerEditButton = styled.button`
   border-radius: var(--r-sm);
   color: var(--ink-muted);
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: all 0.15s var(--ease-silk);
   z-index: 2;
 
   &:hover:not(:disabled) {
@@ -475,21 +481,6 @@ const BadgesLine = styled.div`
   margin-bottom: 0.75rem;
 `;
 
-const TierBadge = styled.span<{ $tier: Tier }>`
-  display: inline-block;
-  padding: 4px 12px;
-  font-size: 0.75rem;
-  font-weight: 600;
-  color: ${(p) => TIER_INFO[p.$tier]?.color || "#9CA3AF"};
-  background: ${(p) =>
-    p.$tier === "tier2"
-      ? LOUNGE_COLORS.tier2Background
-      : p.$tier === "tier1"
-        ? LOUNGE_COLORS.tier1Background
-        : "rgba(107, 114, 128, 0.1)"};
-  border-radius: var(--r-xs);
-`;
-
 const Bio = styled.p`
   font-size: 0.9rem;
   color: var(--ink-muted);
@@ -529,7 +520,7 @@ const EditLinksButton = styled.button`
   font-size: 14px;
   font-weight: 500;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: all 0.15s var(--ease-silk);
 
   &:hover {
     background: color-mix(in srgb, var(--lilac) 12%, transparent);
@@ -559,7 +550,7 @@ const ContributionsButton = styled.button`
   font-size: 14px;
   font-weight: 500;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: all 0.15s var(--ease-silk);
 
   &:hover {
     background: color-mix(in srgb, var(--lilac) 12%, transparent);

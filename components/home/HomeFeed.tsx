@@ -1,4 +1,4 @@
-import { faClock, faPlay } from "@fortawesome/free-solid-svg-icons";
+import { faPlay } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import Link from "next/link";
 import styled from "styled-components";
@@ -7,6 +7,7 @@ import type { BentoCardProps } from "../learn/BentoCard";
 import { SupporterBadge } from "../badges/supporter-badge";
 import { SkeletonImage } from "../blog/skeleton-image";
 import { Label } from "../blog/labels";
+import { PlayDisc, ReadTime, VideoDuration, VideoThumb } from "../learn/card-media";
 
 interface HomeFeedProps {
   posts: BentoCardProps[];
@@ -34,9 +35,6 @@ export function HomeFeed({ posts }: HomeFeedProps) {
 function HomeFeedCard({ post }: { post: BentoCardProps }) {
   const { slug, title, description, coverImage, contentType, youtubeId, labels, readTimeMins, visibility } = post;
   const isVideo = contentType === "video";
-  const thumbnail = isVideo && youtubeId
-    ? `https://img.youtube.com/vi/${youtubeId}/maxresdefault.jpg`
-    : coverImage;
   const isTierLocked = visibility === "tier1" || visibility === "tier2";
 
   return (
@@ -52,31 +50,29 @@ function HomeFeedCard({ post }: { post: BentoCardProps }) {
           </TierBadgeWrapper>
         )}
         <ImageContainer>
-          {thumbnail && (
-            <SkeletonImage
-              alt={title}
-              fill
-              style={{ objectFit: "cover" }}
-              src={thumbnail}
-            />
+          {isVideo ? (
+            <>
+              <VideoThumb youtubeId={youtubeId} coverImage={coverImage} />
+              <PlayDisc aria-hidden="true">
+                <FontAwesomeIcon icon={faPlay} />
+              </PlayDisc>
+              <VideoDuration mins={readTimeMins} />
+            </>
+          ) : (
+            <>
+              {coverImage && (
+                <SkeletonImage alt={title} fill style={{ objectFit: "cover" }} src={coverImage} />
+              )}
+              <ImageOverlay />
+            </>
           )}
-          {isVideo && (
-            <PlayButton>
-              <FontAwesomeIcon icon={faPlay} />
-            </PlayButton>
-          )}
-          <ImageOverlay />
         </ImageContainer>
         <CardContent>
           <CardTitle>{title}</CardTitle>
           <CardDesc>{description}</CardDesc>
           <CardMeta>
             {labels[0] && <Label>{labels[0].replace(/-/g, " ")}</Label>}
-            {readTimeMins && (
-              <ReadTime>
-                <FontAwesomeIcon icon={faClock} size="xs" /> {readTimeMins} min
-              </ReadTime>
-            )}
+            {!isVideo && <ReadTime mins={readTimeMins} />}
           </CardMeta>
         </CardContent>
       </Card>
@@ -84,17 +80,14 @@ function HomeFeedCard({ post }: { post: BentoCardProps }) {
   );
 }
 
-
 const FeedGrid = styled.div`
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 16px;
-  padding: 0 48px;
 
   @media (max-width: 900px) {
     grid-template-columns: repeat(2, 1fr);
     gap: 14px;
-    padding: 0 16px;
   }
 
   @media (max-width: 600px) {
@@ -110,16 +103,21 @@ const CardLink = styled(Link)`
 
 const Card = styled.div`
   position: relative;
-  background: ${(props) => props.theme.postBackground};
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: var(--r-md);
+  height: 100%;
+  background: var(--surface);
+  border: 1px solid var(--surface-border);
+  border-radius: var(--r-lg);
+  box-shadow: var(--surface-shadow);
   overflow: hidden;
-  transition: all 0.2s ease;
+  transition:
+    transform var(--dur-micro) var(--ease-silk),
+    border-color var(--dur-micro) var(--ease-silk);
 
-  &:hover {
-    border-color: color-mix(in srgb, var(--lilac) 40%, transparent);
-    transform: translateY(-1px);
-    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+  @media (hover: hover) {
+    &:hover {
+      border-color: color-mix(in srgb, var(--rose) 45%, transparent);
+      transform: translateY(-2px);
+    }
   }
 `;
 
@@ -127,34 +125,29 @@ const ImageContainer = styled.div`
   position: relative;
   width: 100%;
   aspect-ratio: 16 / 9;
+
+  /* SkeletonImage rounds itself for standalone use; here the card clips the
+     top corners, so the image must run square into the card body */
+  & > div[class*="PostImageContainer"],
+  & img {
+    border-radius: 0 !important;
+  }
+
+  & > img {
+    transition: scale var(--dur-petal) var(--ease-silk);
+  }
+
+  @media (hover: hover) {
+    ${Card}:hover & > img {
+      scale: 1.04;
+    }
+  }
 `;
 
 const ImageOverlay = styled.div`
   position: absolute;
   inset: 0;
   background: linear-gradient(to bottom, transparent 50%, rgba(0, 0, 0, 0.3) 100%);
-`;
-
-const PlayButton = styled.div`
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  width: 44px;
-  height: 44px;
-  background: rgba(0, 0, 0, 0.6);
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: white;
-  z-index: 2;
-  transition: all 0.2s ease;
-
-  ${Card}:hover & {
-    background: color-mix(in srgb, var(--lilac) 90%, transparent);
-    transform: translate(-50%, -50%) scale(1.1);
-  }
 `;
 
 const CardContent = styled.div`
@@ -166,11 +159,14 @@ const CardContent = styled.div`
 
 const CardTitle = styled.h3`
   margin: 0;
-  font-size: 16px;
-  font-weight: 600;
-  color: ${(props) => props.theme.contrast};
-  line-height: 1.3;
-  font-family: var(--font-sans);
+  font-family: var(--font-serif-display);
+  font-variation-settings: "SOFT" 50;
+  font-size: 19px;
+  font-weight: 560;
+  letter-spacing: -0.015em;
+  color: var(--ink);
+  line-height: 1.2;
+  text-wrap: balance;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
@@ -193,15 +189,6 @@ const CardMeta = styled.div`
   align-items: center;
   gap: 10px;
   margin-top: 6px;
-`;
-
-const ReadTime = styled.span`
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  font-size: 12px;
-  color: ${(props) => props.theme.textColor};
-  opacity: 0.6;
 `;
 
 const TierBadgeWrapper = styled.div`
@@ -244,9 +231,9 @@ export function HomeFeedSkeleton() {
 }
 
 const SkeletonCard = styled.div`
-  background: ${(props) => props.theme.postBackground};
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: var(--r-md);
+  background: var(--surface);
+  border: 1px solid var(--surface-border);
+  border-radius: var(--r-lg);
   overflow: hidden;
 
   &::before {
@@ -254,7 +241,7 @@ const SkeletonCard = styled.div`
     display: block;
     width: 100%;
     aspect-ratio: 16 / 9;
-    background: rgba(255, 255, 255, 0.05);
+    background: var(--glass-fill);
   }
 
   &::after {
@@ -262,7 +249,7 @@ const SkeletonCard = styled.div`
     display: block;
     height: 80px;
     margin: 14px 16px 16px;
-    background: rgba(255, 255, 255, 0.03);
+    background: var(--glass-fill);
     border-radius: var(--r-xs);
   }
 

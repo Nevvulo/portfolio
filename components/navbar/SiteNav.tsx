@@ -1,15 +1,15 @@
 "use client";
 
-import { SignedIn, SignedOut, SignInButton, UserButton } from "@clerk/nextjs";
+import { SignedIn, SignedOut, SignInButton, UserButton } from "@/src/lib/auth";
 import { m } from "framer-motion";
+import { ChevronLeft } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import styled, { keyframes } from "styled-components";
+import styled, { css, keyframes } from "styled-components";
 import { SupporterBadges } from "@/components/badges/supporter-badges";
 import { NevuloLockup } from "@/components/brand/NevuloLockup";
 import { SkullMark } from "@/components/brand/SkullMark";
-import { Sparkle } from "@/components/decor/Sparkle";
 import { Magnetize } from "@/components/effects/Magnetize";
 import { FadeUpGroup } from "@/components/motion/FadeUp";
 import { Button } from "@/components/ui/Button";
@@ -119,7 +119,7 @@ export function SiteNav({
 
   return (
     <TopNavBar aria-label="Main" data-site-nav="" $scrolled={scrolled} $inert={introRunning}>
-      {/* Mobile: the word "menu" opens a small panel */}
+      {/* Mobile: the hamburger opens a small panel */}
       <MobileMenuWrapper ref={menuWrapperRef}>
         <MenuButton
           ref={menuButtonRef}
@@ -130,9 +130,17 @@ export function SiteNav({
           aria-controls={MENU_ID}
           {...ripple}
         >
-          <span>menu</span>
-          <Sparkle size={10} tone="rose" />
+          <Burger aria-hidden="true">
+            <i />
+            <i />
+            <i />
+          </Burger>
         </MenuButton>
+        {backRoute && (
+          <MobileBackButton href={backRoute} aria-label="back">
+            <ChevronLeft size={20} strokeWidth={2.2} aria-hidden="true" />
+          </MobileBackButton>
+        )}
         {menu !== "closed" && (
           <MobileMenu id={MENU_ID} data-state={menu}>
             <MobileLinks forwardedAs="ul" immediate size="sm" stagger={STAGGER.tight}>
@@ -167,10 +175,10 @@ export function SiteNav({
         ) : (
           <PageMark>
             {backRoute && (
-              <Button variant="ghost" size="sm" href={backRoute} sparkle={false} aria-label="back">
+              <DesktopBack variant="ghost" size="sm" href={backRoute} sparkle={false} aria-label="back">
                 <span aria-hidden="true">←</span>
                 <BackLabel aria-hidden="true">back</BackLabel>
-              </Button>
+              </DesktopBack>
             )}
             <NevuloLockup size={16} href="/" />
           </PageMark>
@@ -426,6 +434,13 @@ const PageMark = styled.div`
   gap: 12px;
 `;
 
+/* below 650px the round glass button beside the menu takes over */
+const DesktopBack = styled(Button)`
+  @media (max-width: 650px) {
+    display: none;
+  }
+`;
+
 const BackLabel = styled.span`
   @media (max-width: 900px) {
     display: none;
@@ -537,36 +552,192 @@ const MobileMenuWrapper = styled.div`
   }
 `;
 
-const MenuButton = styled.button`
+/* The three bars. Each uses the individual translate/rotate properties so
+   the two halves of the morph can run on their own clocks: opening, the bars
+   first close up onto the middle line, then swing out into the X with a
+   little overshoot; closing plays it back (un-cross, then part). */
+const Burger = styled.span`
+  position: relative;
+  display: block;
+  flex-shrink: 0;
+  width: 18px;
+  height: 14px;
+
+  i {
+    position: absolute;
+    left: 0;
+    width: 100%;
+    height: 2px;
+    border-radius: 2px;
+    background: linear-gradient(90deg, var(--rose) 0%, var(--lilac) 100%);
+    transform-origin: 50% 50%;
+    transition:
+      rotate 220ms var(--ease-silk),
+      translate 220ms var(--ease-silk) 160ms,
+      width var(--dur-hover) var(--ease-silk),
+      scale 160ms var(--ease-silk) 160ms,
+      opacity 120ms linear 160ms;
+  }
+
+  i:nth-child(1) {
+    top: 0;
+  }
+
+  i:nth-child(2) {
+    top: 6px;
+    transform-origin: 0 50%;
+  }
+
+  /* the short bottom bar gives the closed icon its character */
+  i:nth-child(3) {
+    top: 12px;
+    width: 62%;
+  }
+`;
+
+/** The round candy-glass button: the menu toggle and, on pages, back */
+const roundGlass = css`
+  position: relative;
+  isolation: isolate;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  min-height: 36px;
-  padding: 4px 2px;
-  background: transparent;
-  border: 0;
-  border-radius: var(--r-sm);
-  font-family: var(--font-serif-display);
-  font-style: italic;
-  font-variation-settings: var(--fr-sub);
-  font-size: 17px;
-  font-weight: 420;
-  line-height: 1;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  /* a blush of the candy pink over the nav glass */
+  background:
+    linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--rose-fill) 24%, transparent) 0%,
+      color-mix(in srgb, var(--lilac) 14%, transparent) 100%
+    ),
+    var(--nav-glass-fill);
+  border: 1px solid transparent;
+  border-radius: var(--r-pill);
+  box-shadow: var(--nav-glass-shadow);
+  backdrop-filter: var(--nav-glass-backdrop);
+  -webkit-backdrop-filter: var(--nav-glass-backdrop);
   color: var(--ink);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
+  transition:
+    scale var(--dur-press) var(--ease-silk),
+    box-shadow var(--dur-hover) var(--ease-silk);
 
-  [data-sparkle] {
-    transition: rotate var(--dur-petal) var(--ease-petal);
+  /* liquid-glass rim, as on the nav pill */
+  &::before {
+    ${glassRim}
   }
 
-  &[aria-expanded="true"] [data-sparkle] {
-    rotate: 90deg;
+  /* a warmer pink that washes in on hover and while open */
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background: linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--rose-fill) 46%, transparent) 0%,
+      color-mix(in srgb, var(--lilac) 30%, transparent) 100%
+    );
+    opacity: 0;
+    transition: opacity var(--dur-hover) var(--ease-silk);
+    pointer-events: none;
+  }
+
+`;
+
+/** Back, beside the menu on narrow screens: the same glass, a chevron */
+const MobileBackButton = styled(Link)`
+  ${roundGlass}
+  margin-left: 8px;
+  text-decoration: none;
+
+  @media (hover: hover) {
+    &:hover::after {
+      opacity: 0.55;
+    }
+  }
+
+  &:active {
+    scale: 0.96;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 3px;
+  }
+`;
+
+const MenuButton = styled.button`
+  ${roundGlass}
+
+  @media (hover: hover) {
+    &:hover::after {
+      opacity: 0.55;
+    }
+
+    /* the short bar reaches out to meet the others */
+    &:hover ${Burger} i:nth-child(3) {
+      width: 100%;
+    }
+  }
+
+  &:active {
+    scale: 0.96;
+  }
+
+  &[aria-expanded="true"] {
+    box-shadow:
+      var(--nav-glass-shadow),
+      0 0 0 4px color-mix(in srgb, var(--glow-rose) 45%, transparent);
+
+    &::after {
+      opacity: 1;
+    }
+
+    /* opening: close up first, then cross */
+    ${Burger} i {
+      transition:
+        translate 180ms var(--ease-silk),
+        width 180ms var(--ease-silk),
+        scale 140ms var(--ease-silk),
+        opacity 100ms linear,
+        rotate 380ms var(--ease-petal) 150ms;
+    }
+
+    ${Burger} i:nth-child(1) {
+      translate: 0 6px;
+      rotate: 45deg;
+    }
+
+    ${Burger} i:nth-child(2) {
+      scale: 0 1;
+      opacity: 0;
+    }
+
+    ${Burger} i:nth-child(3) {
+      width: 100%;
+      translate: 0 -6px;
+      rotate: -45deg;
+    }
+  }
+
+  @media (forced-colors: active) {
+    border-color: ButtonText;
+
+    ${Burger} i {
+      background: ButtonText;
+    }
   }
 
   @media (prefers-reduced-motion: reduce) {
-    [data-sparkle] {
-      transition: none;
+    &,
+    &::after,
+    ${Burger} i {
+      transition: none !important;
     }
   }
 `;

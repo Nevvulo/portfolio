@@ -126,7 +126,7 @@ const CSS = `
   transition: translate 0.6s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .mag-fill svg {
-  transition: color 0.25s ease;
+  transition: color 0.25s var(--ease-silk);
 }
 .mag-fill.mag-hover svg {
   color: var(--rose-fill, #f5a3c7) !important;

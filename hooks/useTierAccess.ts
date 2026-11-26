@@ -1,14 +1,25 @@
-import { useUser } from "@clerk/nextjs";
+import { useQuery } from "@tanstack/react-query";
+import { useUser } from "@/src/lib/auth";
 import type { Tier } from "../types/tiers";
 import { useSupporterStatus } from "./useSupporterStatus";
 
 /**
  * Hook to check user's tier access
- * Combines Clerk auth with supporter status to determine tier
+ * Combines the auth session with supporter status to determine tier
  */
 export function useTierAccess() {
-  const { user, isLoaded: isClerkLoaded, isSignedIn } = useUser();
+  const { user, isLoaded: isAuthLoaded, isSignedIn } = useUser();
   const { status, isLoading: isStatusLoading, hasBadges } = useSupporterStatus();
+  // Same query key/shape as AuthenticatedUserProvider, so it is one request.
+  const { data: me } = useQuery({
+    queryKey: ["me"],
+    queryFn: async (): Promise<{ isCreator?: boolean } | null> => {
+      const res = await fetch("/api/me");
+      return res.ok ? res.json() : null;
+    },
+    enabled: isAuthLoaded && isSignedIn,
+    staleTime: 60_000,
+  });
 
   // Determine user's tier based on their subscription
   const getUserTier = (): Tier => {
@@ -93,18 +104,13 @@ export function useTierAccess() {
    */
   const isCreator = (): boolean => {
     if (!user) return false;
-    // Check Discord connection for creator ID
-    const discordAccount = user.externalAccounts?.find((account) => account.provider === "discord");
-    // Clerk stores Discord ID in providerUserId (preferred) or externalId
-    return (
-      (discordAccount as any)?.providerUserId === "246574843460321291" ||
-      (discordAccount as any)?.externalId === "246574843460321291"
-    );
+    // `users.isCreator` (set from CREATOR_WORKOS_ID), via /api/me
+    return Boolean(me?.isCreator);
   };
 
   return {
     // Auth state
-    isLoading: !isClerkLoaded || isStatusLoading,
+    isLoading: !isAuthLoaded || isStatusLoading,
     isSignedIn: isSignedIn ?? false,
     isSupporter,
     isFreeUser: tier === "free",

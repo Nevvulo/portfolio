@@ -359,7 +359,7 @@ const BackButton = styled.button`
   font-weight: 500;
   color: rgba(255, 255, 255, 0.8);
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: all 0.15s var(--ease-silk);
 
   &:hover {
     background: rgba(255, 255, 255, 0.12);
@@ -375,7 +375,7 @@ const BackToRootButton = styled.button`
   font-size: 12px;
   color: rgba(255, 255, 255, 0.5);
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: all 0.15s var(--ease-silk);
 
   &:hover {
     border-color: rgba(255, 255, 255, 0.25);

@@ -1,12 +1,13 @@
 "use client";
 
-import { SignedIn, SignedOut } from "@clerk/nextjs";
+import { SignedIn, SignedOut } from "@/src/lib/auth";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import styled, { keyframes } from "styled-components";
 import { AuthenticatedHome } from "@/components/home/AuthenticatedHome";
 import { HomeColophon } from "@/components/home/sections/Colophon";
 import { StarField } from "@/components/home/StarField";
 import { Consultancy } from "@/components/home/sections/Consultancy";
+import { FEATURES } from "@/constants/features";
 import { Explore } from "@/components/home/sections/Explore";
 import { Hero, type HeroRefs } from "@/components/home/sections/Hero";
 import { Support } from "@/components/home/sections/Support";
@@ -1299,8 +1300,8 @@ export default function Home({
               onTitlePointerEnter={replayGlint}
             />
             <Explore posts={latestLearnPosts as BentoCardProps[]} />
+            {FEATURES.consultancy && <Consultancy />}
             <Work featuredProjects={featuredProjects} compactProjects={compactProjects} />
-            <Consultancy />
             <Support />
             <HomeColophon />
           </ZoomStage>
@@ -1344,7 +1345,9 @@ const HeroFrame = styled.div<{ $visible: boolean }>`
   height: min(86vh, 760px);
   border-radius: 28px;
   overflow: hidden;
-  /* a 1920px, re-encoded copy of images/train.jpg (it shows at 6% opacity) */
+  /* a 1920px, re-encoded copy of images/train.jpg (it shows at 6% opacity).
+     The source carries an EXIF rotation: re-encode with it applied (sharp's
+     .rotate()), or the light trails come out horizontal instead of vertical */
   background: url("/images/train-hero.jpg") center / cover no-repeat;
   opacity: ${(props) => (props.$visible ? HERO_FRAME_OPACITY : 0)};
   transition: opacity 0.5s var(--ease-silk);

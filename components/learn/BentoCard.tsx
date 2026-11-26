@@ -1,6 +1,6 @@
 "use client";
 
-import { faClock, faPlay, faTimes } from "@fortawesome/free-solid-svg-icons";
+import { faPlay, faTimes } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import Link from "next/link";
 import { useState } from "react";
@@ -8,6 +8,7 @@ import styled, { css } from "styled-components";
 import { BadgeType } from "../../constants/badges";
 import { SupporterBadge } from "../badges/supporter-badge";
 import { SkeletonImage } from "../blog/skeleton-image";
+import { PlayDisc, ReadTime, VideoDuration, VideoThumb } from "./card-media";
 
 // Types
 type BentoSize = "small" | "medium" | "large" | "banner" | "featured";
@@ -64,9 +65,22 @@ export function BentoCard(props: BentoCardProps) {
 
   const isVideo = contentType === "video";
   const isNews = contentType === "news";
-  const thumbnail =
-    // hqdefault exists for every public video; maxresdefault is missing for most Shorts
-    isVideo && youtubeId ? `https://img.youtube.com/vi/${youtubeId}/hqdefault.jpg` : coverImage;
+  // News cards only; every other card draws its media with renderMedia()
+  const thumbnail = coverImage;
+
+  /** The card's picture: a video's real thumbnail (or poster), else the cover */
+  const renderMedia = (priority = false) =>
+    isVideo ? (
+      <VideoThumb youtubeId={youtubeId} coverImage={coverImage} eager={priority} />
+    ) : coverImage ? (
+      <SkeletonImage
+        alt={title}
+        fill
+        style={{ objectFit: "cover" }}
+        src={coverImage}
+        priority={priority}
+      />
+    ) : null;
   const topic = labels[0]?.replace(/-/g, " ");
 
   const handleVideoClick = (e: React.MouseEvent) => {
@@ -103,11 +117,9 @@ export function BentoCard(props: BentoCardProps) {
     </>
   );
 
-  const readTime = readTimeMins ? (
-    <ReadTime>
-      <FontAwesomeIcon icon={faClock} size="xs" /> {readTimeMins} min
-    </ReadTime>
-  ) : null;
+  // Articles show a reading time in the meta row; a video's length is the
+  // chip on its thumbnail instead
+  const readTime = isVideo ? null : <ReadTime mins={readTimeMins} />;
 
   // News posts always use compact news card style
   if (isNews) {
@@ -175,19 +187,14 @@ export function BentoCard(props: BentoCardProps) {
               videoPlayer
             ) : (
               <>
-                {thumbnail && (
-                  <SkeletonImage
-                    alt={title}
-                    fill
-                    style={{ objectFit: "cover" }}
-                    src={thumbnail}
-                    priority
-                  />
-                )}
+                {renderMedia(true)}
                 {isVideo && (
-                  <PlayButton $large data-theme="dark">
-                    <FontAwesomeIcon icon={faPlay} size="2x" />
-                  </PlayButton>
+                  <>
+                    <PlayDisc $size="lg" aria-hidden="true">
+                      <FontAwesomeIcon icon={faPlay} />
+                    </PlayDisc>
+                    <VideoDuration mins={readTimeMins} corner="top-left" />
+                  </>
                 )}
                 <ImageShade />
               </>
@@ -219,13 +226,14 @@ export function BentoCard(props: BentoCardProps) {
           ) : (
             <>
               <LargeImage data-card-media="">
-                {thumbnail && (
-                  <SkeletonImage alt={title} fill style={{ objectFit: "cover" }} src={thumbnail} />
-                )}
+                {renderMedia()}
                 {isVideo && (
-                  <PlayButton data-theme="dark">
-                    <FontAwesomeIcon icon={faPlay} />
-                  </PlayButton>
+                  <>
+                    <PlayDisc aria-hidden="true">
+                      <FontAwesomeIcon icon={faPlay} />
+                    </PlayDisc>
+                    <VideoDuration mins={readTimeMins} />
+                  </>
                 )}
               </LargeImage>
               <LargeContent>
@@ -253,13 +261,14 @@ export function BentoCard(props: BentoCardProps) {
           ) : (
             <>
               <BannerImage data-card-media="">
-                {thumbnail && (
-                  <SkeletonImage alt={title} fill style={{ objectFit: "cover" }} src={thumbnail} />
-                )}
+                {renderMedia()}
                 {isVideo && (
-                  <PlayButton data-theme="dark">
-                    <FontAwesomeIcon icon={faPlay} />
-                  </PlayButton>
+                  <>
+                    <PlayDisc aria-hidden="true">
+                      <FontAwesomeIcon icon={faPlay} />
+                    </PlayDisc>
+                    <VideoDuration mins={readTimeMins} />
+                  </>
                 )}
               </BannerImage>
               <BannerContent>
@@ -287,13 +296,14 @@ export function BentoCard(props: BentoCardProps) {
           ) : (
             <>
               <SmallImage data-card-media="">
-                {thumbnail && (
-                  <SkeletonImage alt={title} fill style={{ objectFit: "cover" }} src={thumbnail} />
-                )}
+                {renderMedia()}
                 {isVideo && (
-                  <PlayButton $small data-theme="dark">
-                    <FontAwesomeIcon icon={faPlay} />
-                  </PlayButton>
+                  <>
+                    <PlayDisc $size="sm" aria-hidden="true">
+                      <FontAwesomeIcon icon={faPlay} />
+                    </PlayDisc>
+                    <VideoDuration mins={readTimeMins} corner="top-left" />
+                  </>
                 )}
               </SmallImage>
               <SmallOverlay data-theme="dark">
@@ -319,13 +329,14 @@ export function BentoCard(props: BentoCardProps) {
         ) : (
           <>
             <MediumImage data-card-media="">
-              {thumbnail && (
-                <SkeletonImage alt={title} fill style={{ objectFit: "cover" }} src={thumbnail} />
-              )}
+              {renderMedia()}
               {isVideo && (
-                <PlayButton data-theme="dark">
-                  <FontAwesomeIcon icon={faPlay} />
-                </PlayButton>
+                <>
+                  <PlayDisc aria-hidden="true">
+                    <FontAwesomeIcon icon={faPlay} />
+                  </PlayDisc>
+                  <VideoDuration mins={readTimeMins} />
+                </>
               )}
             </MediumImage>
             <MediumContent>
@@ -434,6 +445,14 @@ const CardBase = styled.div`
 
   [data-card-media] img {
     transition: transform 600ms var(--ease-silk);
+  }
+
+  /* SkeletonImage rounds itself for standalone use; inside a card the card
+     clips the outer corners, so the media must run square into the body */
+  [data-card-media] [class*="PostImageContainer"],
+  [data-card-media] [class*="SkeletonContainer"],
+  [data-card-media] img {
+    border-radius: 0 !important;
   }
 `;
 
@@ -981,60 +1000,6 @@ const CardMeta = styled.div`
   gap: 8px 10px;
   margin-top: auto;
   padding-top: 12px;
-`;
-
-const ReadTime = styled.span`
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  font-family: var(--font-sans);
-  font-size: 13.5px;
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-  color: var(--ink-faint);
-  white-space: nowrap;
-
-  svg {
-    width: 11px;
-    height: 11px;
-  }
-`;
-
-const PlayButton = styled.div<{ $large?: boolean; $small?: boolean }>`
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  width: ${(props) => (props.$large ? "70px" : props.$small ? "40px" : "50px")};
-  height: ${(props) => (props.$large ? "70px" : props.$small ? "40px" : "50px")};
-  background: ${PHOTO_CONTROL_BG};
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--ink);
-  z-index: 2;
-  transition:
-    transform var(--dur-hover) var(--ease-silk),
-    background-color var(--dur-micro) var(--ease-silk),
-    color var(--dur-micro) var(--ease-silk);
-
-  svg {
-    width: ${(props) => (props.$large ? "26px" : props.$small ? "14px" : "18px")};
-    height: ${(props) => (props.$large ? "26px" : props.$small ? "14px" : "18px")};
-  }
-
-  ${CardBase}:hover & {
-    background: var(--rose-fill);
-    color: var(--on-candy);
-    transform: translate(-50%, -50%) scale(1.1);
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    ${CardBase}:hover & {
-      transform: translate(-50%, -50%);
-    }
-  }
 `;
 
 // ========== DIFFICULTY + TOPIC PILLS ==========

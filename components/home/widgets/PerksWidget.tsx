@@ -272,7 +272,7 @@ const SectionHeader = styled.div`
   display: flex;
   align-items: center;
   gap: 6px;
-  color: rgba(255, 255, 255, 0.5);
+  color: color-mix(in srgb, var(--ink) 50%, transparent);
 `;
 
 const SectionTitle = styled.span`
@@ -293,7 +293,7 @@ const ClaimableItem = styled.div`
   align-items: center;
   gap: 10px;
   padding: 8px 10px;
-  background: rgba(255, 255, 255, 0.02);
+  background: color-mix(in srgb, var(--ink) 2%, transparent);
   border-radius: var(--r-xs);
 `;
 
@@ -317,7 +317,7 @@ const ItemInfo = styled.div`
 const ItemName = styled.div`
   font-size: 13px;
   font-weight: 500;
-  color: rgba(255, 255, 255, 0.85);
+  color: color-mix(in srgb, var(--ink) 85%, transparent);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -340,7 +340,7 @@ const ClaimButton = styled.button`
   font-weight: 600;
   color: ${LOUNGE_COLORS.tier1};
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: all 0.15s var(--ease-silk);
 
   &:hover:not(:disabled) {
     background: ${LOUNGE_COLORS.tier1}30;
@@ -364,7 +364,7 @@ const ServiceItem = styled.div`
   align-items: center;
   gap: 8px;
   padding: 6px 8px;
-  background: rgba(255, 255, 255, 0.02);
+  background: color-mix(in srgb, var(--ink) 2%, transparent);
   border-radius: var(--r-xs);
 `;
 
@@ -374,9 +374,9 @@ const ServiceIcon = styled.div`
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(255, 255, 255, 0.04);
+  background: color-mix(in srgb, var(--ink) 4%, transparent);
   border-radius: var(--r-xs);
-  color: rgba(255, 255, 255, 0.5);
+  color: color-mix(in srgb, var(--ink) 50%, transparent);
   flex-shrink: 0;
 `;
 
@@ -389,7 +389,7 @@ const ServiceName = styled.span`
   display: block;
   font-size: 12px;
   font-weight: 500;
-  color: rgba(255, 255, 255, 0.7);
+  color: color-mix(in srgb, var(--ink) 70%, transparent);
 `;
 
 const ServiceError = styled.span`
@@ -414,19 +414,19 @@ const spin = keyframes`
 
 const LinkButton = styled.button`
   padding: 4px 10px;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
+  border: 1px solid color-mix(in srgb, var(--ink) 10%, transparent);
   border-radius: var(--r-xs);
   font-size: 11px;
   font-weight: 500;
-  color: rgba(255, 255, 255, 0.6);
+  color: color-mix(in srgb, var(--ink) 60%, transparent);
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: all 0.15s var(--ease-silk);
 
   &:hover {
-    background: rgba(255, 255, 255, 0.1);
-    border-color: rgba(255, 255, 255, 0.2);
-    color: rgba(255, 255, 255, 0.8);
+    background: color-mix(in srgb, var(--ink) 10%, transparent);
+    border-color: color-mix(in srgb, var(--ink) 20%, transparent);
+    color: color-mix(in srgb, var(--ink) 80%, transparent);
   }
 `;
 
@@ -448,7 +448,7 @@ const LinkingIndicator = styled.div`
   align-items: center;
   justify-content: center;
   padding: 4px;
-  color: rgba(255, 255, 255, 0.5);
+  color: color-mix(in srgb, var(--ink) 50%, transparent);
 
   svg {
     animation: ${spin} 1s linear infinite;
@@ -469,7 +469,7 @@ const EmptyState = styled.div`
   justify-content: center;
   gap: 8px;
   padding: 16px;
-  color: rgba(255, 255, 255, 0.4);
+  color: color-mix(in srgb, var(--ink) 40%, transparent);
   font-size: 13px;
 
   svg {

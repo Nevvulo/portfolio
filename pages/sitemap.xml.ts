@@ -1,4 +1,5 @@
 import type { GetServerSidePropsContext } from "next";
+import { FEATURES } from "@/constants/features";
 import { db } from "@/src/db";
 import { blogPosts } from "@/src/db/schema";
 import { and, eq, desc } from "drizzle-orm";
@@ -25,9 +26,13 @@ function generateSiteMap(
      <url>
        <loc>${URL}/info</loc>
      </url>
-     <url>
+     ${
+       FEATURES.consultancy
+         ? `<url>
        <loc>${URL}/consultancy</loc>
-     </url>
+     </url>`
+         : ""
+     }
      <url>
        <loc>${URL}/credits</loc>
      </url>

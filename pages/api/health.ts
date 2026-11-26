@@ -60,16 +60,15 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
       },
     },
 
-    // Clerk (check if keys are configured)
+    // WorkOS (check if auth env is configured)
     {
-      name: "clerk",
+      name: "workos",
       check: async () => {
-        if (!process.env.CLERK_SECRET_KEY) {
-          throw new Error("Clerk secret key not configured");
+        if (!process.env.WORKOS_CLIENT_ID) {
+          throw new Error("WorkOS client id not configured");
         }
-        // Verify key format
-        if (!process.env.CLERK_SECRET_KEY.startsWith("sk_")) {
-          throw new Error("Invalid Clerk secret key format");
+        if ((process.env.WORKOS_COOKIE_PASSWORD ?? "").length < 32) {
+          throw new Error("WorkOS cookie password missing or shorter than 32 characters");
         }
       },
     },

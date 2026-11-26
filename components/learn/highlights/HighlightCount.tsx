@@ -109,7 +109,7 @@ const Count = styled.span`
   font-weight: 600;
   min-width: 16px;
   color: var(--ink-faint);
-  transition: color 0.2s ease;
+  transition: color 0.2s var(--ease-silk);
 
   ${GlassButton}:hover & {
     color: var(--rose);

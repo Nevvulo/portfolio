@@ -4,3 +4,6 @@ node_modules
 exports
 *.bak
 .env*
+.tmp_ref
+tsconfig.tsbuildinfo
+lighthouse.json

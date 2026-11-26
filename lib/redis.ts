@@ -95,7 +95,7 @@ export async function getSupporterStatus(clerkUserId: string): Promise<Supporter
     clerkPlanStatus:
       (getString(data.clerkPlanStatus) as "active" | "past_due" | "canceled") || null,
     founderNumber,
-    lastSyncedAt: getString(data.lastSyncedAt) || new Date().toISOString(),
+    lastSyncedAt: getString(data.lastSyncedAt) || null,
   };
 }
 
@@ -119,7 +119,7 @@ export async function setSupporterStatus(
     clerkPlan: status.clerkPlan ?? "",
     clerkPlanStatus: status.clerkPlanStatus ?? "",
     founderNumber: status.founderNumber?.toString() ?? "",
-    lastSyncedAt: status.lastSyncedAt,
+    lastSyncedAt: status.lastSyncedAt ?? "",
   };
 
   await redis.hset(key, hashData);

@@ -2,7 +2,7 @@
 
 import { PageFooter } from "@/components/editorial/Colophon";
 import { scrollBehavior } from "@/lib/motion";
-import { useUser } from "@clerk/nextjs";
+import { useUser } from "@/src/lib/auth";
 import { faDev, faHashnode, faMedium } from "@fortawesome/free-brands-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { useQuery as useRQ, useQueryClient } from "@tanstack/react-query";

@@ -2,6 +2,7 @@ import { useQuery as useRQ } from "@tanstack/react-query";
 import { Clock, FileText, Film, Newspaper, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
+import { VIDEO_PRIORITY } from "@/constants/features";
 import styled from "styled-components";
 import { getPostsForBentoAction } from "@/src/db/actions/queries";
 import { LOUNGE_COLORS } from "../../../constants/theme";
@@ -41,8 +42,13 @@ export function LatestContentWidget({ compact, posts: externalPosts }: LatestCon
 
   const maxItems = compact ? 3 : 6;
   const filtered = posts
-    ?.filter((p) => filter === "all" || p.contentType === filter)
-    .sort((a, b) => (b.publishedAt ?? 0) - (a.publishedAt ?? 0))
+    // while videos are deprioritised, "all" leaves them to the videos tab
+    ?.filter((p) =>
+      filter === "all"
+        ? VIDEO_PRIORITY !== "low" || p.contentType !== "video"
+        : p.contentType === filter,
+    )
+    .sort((a, b) => new Date(b.publishedAt ?? 0).getTime() - new Date(a.publishedAt ?? 0).getTime())
     .slice(0, maxItems);
 
   return (
@@ -115,13 +121,13 @@ const FilterChip = styled.button<{ $active?: boolean }>`
   gap: 4px;
   padding: 5px 10px;
   border-radius: var(--r-xs);
-  border: 1px solid ${(p) => (p.$active ? "color-mix(in srgb, var(--lilac) 40%, transparent)" : "rgba(255,255,255,0.08)")};
-  background: ${(p) => (p.$active ? "color-mix(in srgb, var(--lilac) 15%, transparent)" : "rgba(255,255,255,0.03)")};
-  color: ${(p) => (p.$active ? LOUNGE_COLORS.tier1 : "rgba(255,255,255,0.6)")};
+  border: 1px solid ${(p) => (p.$active ? "color-mix(in srgb, var(--lilac) 40%, transparent)" : "color-mix(in srgb, var(--ink) 8%, transparent)")};
+  background: ${(p) => (p.$active ? "color-mix(in srgb, var(--lilac) 15%, transparent)" : "color-mix(in srgb, var(--ink) 3%, transparent)")};
+  color: ${(p) => (p.$active ? LOUNGE_COLORS.tier1 : "color-mix(in srgb, var(--ink) 60%, transparent)")};
   font-size: 12px;
   font-weight: 500;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: all 0.15s var(--ease-silk);
   &:hover { border-color: color-mix(in srgb, var(--lilac) 30%, transparent); }
 `;
 
@@ -139,12 +145,12 @@ const ContentItemBase = styled.a`
   position: relative;
   display: block;
   background: ${(props) => props.theme.postBackground};
-  border: 1px solid rgba(255,255,255,0.06);
+  border: 1px solid color-mix(in srgb, var(--ink) 6%, transparent);
   border-radius: var(--r-xs);
   text-decoration: none;
   color: inherit;
   overflow: hidden;
-  transition: all 0.15s ease;
+  transition: all 0.15s var(--ease-silk);
 
   &:hover {
     border-color: color-mix(in srgb, var(--lilac) 20%, transparent);
@@ -253,7 +259,7 @@ const shimmer = `
 
 const SkeletonItem = styled.div`
   background: ${(p) => p.theme.postBackground};
-  border: 1px solid rgba(255,255,255,0.06);
+  border: 1px solid color-mix(in srgb, var(--ink) 6%, transparent);
   border-radius: var(--r-xs);
   padding: 10px 12px;
   display: flex;
@@ -265,7 +271,7 @@ const SkeletonBadge = styled.div`
   width: 52px;
   height: 18px;
   border-radius: var(--r-xs);
-  background: linear-gradient(90deg, rgba(255,255,255,0.04) 0%, rgba(255,255,255,0.08) 50%, rgba(255,255,255,0.04) 100%);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--ink) 4%, transparent) 0%, color-mix(in srgb, var(--ink) 8%, transparent) 50%, color-mix(in srgb, var(--ink) 4%, transparent) 100%);
   background-size: 200% 100%;
   animation: shimmer 1.5s infinite;
   ${shimmer}
@@ -275,7 +281,7 @@ const SkeletonTitle = styled.div`
   width: 75%;
   height: 15px;
   border-radius: var(--r-xs);
-  background: linear-gradient(90deg, rgba(255,255,255,0.04) 0%, rgba(255,255,255,0.08) 50%, rgba(255,255,255,0.04) 100%);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--ink) 4%, transparent) 0%, color-mix(in srgb, var(--ink) 8%, transparent) 50%, color-mix(in srgb, var(--ink) 4%, transparent) 100%);
   background-size: 200% 100%;
   animation: shimmer 1.5s infinite;
   ${shimmer}
@@ -285,7 +291,7 @@ const SkeletonDesc = styled.div`
   width: 90%;
   height: 13px;
   border-radius: var(--r-xs);
-  background: linear-gradient(90deg, rgba(255,255,255,0.03) 0%, rgba(255,255,255,0.06) 50%, rgba(255,255,255,0.03) 100%);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--ink) 3%, transparent) 0%, color-mix(in srgb, var(--ink) 6%, transparent) 50%, color-mix(in srgb, var(--ink) 3%, transparent) 100%);
   background-size: 200% 100%;
   animation: shimmer 1.5s infinite;
   ${shimmer}

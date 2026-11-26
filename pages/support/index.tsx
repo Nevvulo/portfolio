@@ -1,5 +1,4 @@
 import { PageFooter } from "@/components/editorial/Colophon";
-import { SignedIn, SignedOut } from "@clerk/nextjs";
 import { EmbeddedCheckout, EmbeddedCheckoutProvider } from "@stripe/react-stripe-js";
 import { loadStripe } from "@stripe/stripe-js";
 import { CornerDownRight, Crown } from "lucide-react";
@@ -22,6 +21,7 @@ import { BadgeType } from "@/constants/badges";
 import { useSupporterStatus } from "@/hooks/useSupporterStatus";
 import { PLANS } from "@/lib/clerk";
 import { useVeil, type VeilSettings } from "@/lib/veil-store";
+import { SignedIn, SignedOut } from "@/src/lib/auth";
 import type { FounderSpotsResponse } from "../api/founder/spots";
 
 const stripePromise = loadStripe(process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY!);
@@ -298,7 +298,7 @@ function PlanCard({
           )}
         </SignedIn>
         <SignedOut>
-          <Button variant={actionVariant} href="/sign-in?redirect_url=/support">
+          <Button variant={actionVariant} href="/auth/sign-in?returnTo=/support">
             Sign in to subscribe
           </Button>
         </SignedOut>
@@ -333,10 +333,25 @@ const STRIPE_PRICE_MAP: Record<string, Record<string, string>> = {
   },
 };
 
+/** Opens the signed-in user's own Stripe billing portal (the server picks the customer) */
+async function openBillingPortal() {
+  const res = await fetch("/api/stripe/portal", { method: "POST" });
+  const data = await res.json();
+  if (data.url) {
+    window.location.href = data.url;
+  }
+}
+
 function CustomPricingTable() {
   const entering = useEntering();
   const [checkoutLoading, setCheckoutLoading] = useState<string | null>(null);
   const [checkoutClientSecret, setCheckoutClientSecret] = useState<string | null>(null);
+  const { status } = useSupporterStatus();
+
+  // The live paid plan, for the cards' Active / Manage states
+  const activePlan = status?.clerkPlanStatus === "active" ? status.clerkPlan : null;
+  const billingPeriod = status?.billing?.period ?? null;
+  const activePlanPeriod = billingPeriod === "month" || billingPeriod === "annual" ? billingPeriod : null;
 
   async function handleCheckout(planSlug: string, period: BillingPeriod) {
     const priceId = STRIPE_PRICE_MAP[planSlug]?.[period];
@@ -352,23 +367,16 @@ function CustomPricingTable() {
       const data = await res.json();
       if (data.clientSecret) {
         setCheckoutClientSecret(data.clientSecret);
+      } else if (data.usePortal) {
+        // Already subscribed: plan / period changes happen in the portal
+        await openBillingPortal();
       }
     } finally {
       setCheckoutLoading(null);
     }
   }
 
-  async function handleManageSubscription() {
-    const res = await fetch("/api/stripe/portal", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ customerId: "" }),
-    });
-    const data = await res.json();
-    if (data.url) {
-      window.location.href = data.url;
-    }
-  }
+  const handleManageSubscription = openBillingPortal;
 
   // Show embedded checkout when a plan is selected
   if (checkoutClientSecret) {
@@ -405,11 +413,11 @@ function CustomPricingTable() {
         <PlanCard
           featured
           planSlug={PLANS.SUPER_LEGEND}
-          isActive={false}
-          isOtherPlanActive={false}
+          isActive={activePlan === PLANS.SUPER_LEGEND}
+          isOtherPlanActive={!!activePlan && activePlan !== PLANS.SUPER_LEGEND}
           monthlyPrice={4.99}
           annualMonthlyPrice={4.20}
-          activePlanPeriod={null}
+          activePlanPeriod={activePlan === PLANS.SUPER_LEGEND ? activePlanPeriod : null}
           onCheckout={(period) => handleCheckout(PLANS.SUPER_LEGEND, period)}
           onManageSubscription={handleManageSubscription}
           isCheckoutLoading={checkoutLoading === PLANS.SUPER_LEGEND}
@@ -420,11 +428,11 @@ function CustomPricingTable() {
       <PlanReveal variant="lift" delay={ticketDelay + PLAN_STAGGER_MS}>
         <PlanCard
           planSlug={PLANS.SUPER_LEGEND_2}
-          isActive={false}
-          isOtherPlanActive={false}
+          isActive={activePlan === PLANS.SUPER_LEGEND_2}
+          isOtherPlanActive={!!activePlan && activePlan !== PLANS.SUPER_LEGEND_2}
           monthlyPrice={9.99}
           annualMonthlyPrice={9.08}
-          activePlanPeriod={null}
+          activePlanPeriod={activePlan === PLANS.SUPER_LEGEND_2 ? activePlanPeriod : null}
           onCheckout={(period) => handleCheckout(PLANS.SUPER_LEGEND_2, period)}
           onManageSubscription={handleManageSubscription}
           isCheckoutLoading={checkoutLoading === PLANS.SUPER_LEGEND_2}
@@ -489,7 +497,13 @@ function SubscriberBenefits() {
   const { status, isLoading } = useSupporterStatus();
 
   // Show benefits if user has supporter status
-  if (isLoading || !status?.isSupporter) return null;
+  const isSupporter =
+    !!status &&
+    ((!!status.clerkPlan && status.clerkPlanStatus === "active") ||
+      !!status.founderNumber ||
+      !!status.twitchSubTier ||
+      status.discordBooster);
+  if (isLoading || !isSupporter) return null;
 
   const isFounder = status?.founderNumber !== undefined && status?.founderNumber !== null;
 

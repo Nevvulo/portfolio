@@ -183,7 +183,7 @@ const WatchButton = styled.div`
   font-weight: 600;
   color: white;
   white-space: nowrap;
-  transition: all 0.2s ease;
+  transition: all 0.2s var(--ease-silk);
 
   &:hover {
     background: ${LOUNGE_COLORS.tier1}dd;

@@ -1,4 +1,5 @@
 import type { NextApiRequest, NextApiResponse } from "next";
+import { FEATURES } from "@/constants/features";
 import { db } from "@/src/db";
 import { consultancyInquiries } from "@/src/db/schema";
 
@@ -146,6 +147,9 @@ export default async function handler(
   req: NextApiRequest,
   res: NextApiResponse<{ ok: true } | { error: string }>,
 ) {
+  if (!FEATURES.consultancy) {
+    return res.status(404).json({ error: "Not found" });
+  }
   if (req.method !== "POST") {
     return res.status(405).json({ error: "Method not allowed" });
   }

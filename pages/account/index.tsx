@@ -1,5 +1,3 @@
-import { useClerk, useReverification, useUser } from "@clerk/nextjs";
-import { useSubscription } from "@clerk/nextjs/experimental";
 import { useMutation, useQuery as useRQ } from "@tanstack/react-query";
 import { Box, Sparkles } from "lucide-react";
 import Head from "next/head";
@@ -16,12 +14,27 @@ import { LootboxOpenModal } from "../../components/vault/LootboxOpenModal";
 import { RARITY_COLORS, type Rarity } from "../../constants/rarity";
 import { getMeForProfile, updateShowOnCredits } from "@/src/db/client/profile";
 import { getMyInventory, getMyLootboxes } from "@/src/db/client/inventory";
+import { signInUrl, useAuth, useUser } from "@/src/lib/auth";
 import { useSupporterStatus } from "../../hooks/useSupporterStatus";
+
+/** Linked-account state from the `users` row, via GET /api/me. */
+interface MeConnections {
+  connections?: {
+    discord: { id: string; username: string | null } | null;
+    twitch: { username: string } | null;
+    roblox: { id: string; username: string | null } | null;
+    fluxer: { id: string } | null;
+  };
+}
+
+const PLAN_NAMES: Record<string, string> = {
+  super_legend: "Super Legend",
+  super_legend_2: "Super Legend II",
+};
 
 export default function AccountPage() {
   const { isLoaded, isSignedIn, user } = useUser();
-  const { signOut } = useClerk();
-  const { data: subscription, isLoading: subLoading } = useSubscription();
+  const { signOut } = useAuth();
   const {
     status: supporterStatus,
     isSyncing: badgeSyncing,
@@ -32,6 +45,19 @@ export default function AccountPage() {
   const router = useRouter();
   const [syncStatus, setSyncStatus] = useState<"idle" | "syncing" | "success" | "error">("idle");
   const [syncError, setSyncError] = useState<string | null>(null);
+  const [billingOpening, setBillingOpening] = useState(false);
+  const [billingError, setBillingError] = useState<string | null>(null);
+
+  // Connections live on the users row, not on the login identity
+  const { data: me } = useRQ({
+    queryKey: ["me"],
+    queryFn: async (): Promise<MeConnections | null> => {
+      const res = await fetch("/api/me");
+      return res.ok ? res.json() : null;
+    },
+    enabled: !!isSignedIn,
+    staleTime: 60_000,
+  });
 
   // User data for credits settings
   const { data: meData } = useRQ({
@@ -59,21 +85,9 @@ export default function AccountPage() {
   const [selectedLootbox, setSelectedLootbox] = useState<any>(null);
   const [inventoryFilter, setInventoryFilter] = useState<string>("all");
 
-  const connectAccount = useReverification(async (strategy: string) => {
-    const account = await user!.createExternalAccount({
-      strategy,
-      redirectUrl: "/account",
-    });
-    // useReverification can swallow the auto-redirect after retry, so trigger it manually
-    const redirectUrl = (account as any)?.verification?.externalVerificationRedirectURL;
-    if (redirectUrl) {
-      window.location.href = typeof redirectUrl === "string" ? redirectUrl : redirectUrl.href;
-    }
-  });
-
   useEffect(() => {
     if (isLoaded && !isSignedIn) {
-      router.push("/sign-in");
+      window.location.assign(signInUrl("/account"));
     }
   }, [isLoaded, isSignedIn, router]);
 
@@ -86,37 +100,22 @@ export default function AccountPage() {
     );
   }
 
-  if (!isSignedIn) {
+  if (!isSignedIn || !user) {
     return null;
   }
 
-  // Extract connected accounts
-  const discordAccount = user.externalAccounts.find((account) => account.provider === "discord");
-  const googleAccount = user.externalAccounts.find((account) => account.provider === "google");
-  const twitchAccount = user.externalAccounts.find((account) => account.provider === "twitch");
-  const fluxerAccount = user.externalAccounts.find((account) => account.provider === "custom_fluxer");
-  const robloxAccount = user.externalAccounts.find((account) => account.provider === "oauth_custom_roblox");
-
-  const accountName = (account: any) =>
-    account?.username || account?.firstName || account?.emailAddress || account?.label || account?.providerUserId || "linked";
-
-  const handleConnectDiscord = () => connectAccount("oauth_discord").catch((e) => console.error("Failed to connect Discord:", e));
-  const handleConnectGoogle = () => connectAccount("oauth_google").catch((e) => console.error("Failed to connect Google:", e));
-  const handleConnectTwitch = () => connectAccount("oauth_twitch").catch((e) => console.error("Failed to connect Twitch:", e));
-  const handleConnectFluxer = () => connectAccount("oauth_custom_fluxer").catch((e) => console.error("Failed to connect Fluxer:", e));
-  const handleConnectRoblox = () => connectAccount("oauth_custom_roblox").catch((e) => console.error("Failed to connect Roblox:", e));
+  const discordAccount = me?.connections?.discord ?? null;
+  const twitchAccount = me?.connections?.twitch ?? null;
+  const fluxerAccount = me?.connections?.fluxer ?? null;
+  const robloxAccount = me?.connections?.roblox ?? null;
 
   const handleSyncDiscordRole = async () => {
     setSyncStatus("syncing");
     setSyncError(null);
 
     try {
-      const planId = subscription?.subscriptionItems?.[0]?.plan?.id;
-      const res = await fetch("/api/discord/roles", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ planId }),
-      });
+      // The server reads the plan from your account; nothing to send.
+      const res = await fetch("/api/discord/roles", { method: "POST" });
 
       const data = await res.json();
 
@@ -136,8 +135,27 @@ export default function AccountPage() {
     }
   };
 
+  const handleManageBilling = async () => {
+    setBillingOpening(true);
+    setBillingError(null);
+    try {
+      const res = await fetch("/api/stripe/portal?returnTo=/account", { method: "POST" });
+      if (res.status === 404) {
+        setBillingError("No billing account yet.");
+        setBillingOpening(false);
+        return;
+      }
+      const data = (await res.json().catch(() => ({}))) as { url?: string; error?: string };
+      if (!res.ok || !data.url) throw new Error(data.error || "Could not open billing");
+      window.location.assign(data.url);
+    } catch (error) {
+      setBillingError(error instanceof Error ? error.message : "Could not open billing");
+      setBillingOpening(false);
+    }
+  };
+
   // Format next payment date
-  const formatDate = (date: Date | string | undefined) => {
+  const formatDate = (date: Date | string | undefined | null) => {
     if (!date) return null;
     return new Date(date).toLocaleDateString("en-AU", {
       year: "numeric",
@@ -158,6 +176,12 @@ export default function AccountPage() {
     }
   };
 
+  const plan = supporterStatus?.clerkPlan ?? null;
+  const planStatus = supporterStatus?.clerkPlanStatus ?? null;
+  const billing = supporterStatus?.billing ?? null;
+  const hasPlan = Boolean(plan && planStatus && planStatus !== "canceled");
+  const canManageBilling = Boolean(billing?.hasBillingAccount);
+
   const hasLootboxes = lootboxes && lootboxes.length > 0;
   const hasInventory = inventory && inventory.length > 0;
   const filteredInventory = inventory?.filter((entry: any) => {
@@ -176,10 +200,12 @@ export default function AccountPage() {
           <SectionTitle>Profile</SectionTitle>
           <ProfileCard>
             <ProfileInfo>
-              <Avatar src={user.imageUrl} alt={user.fullName || "User"} />
+              {user.imageUrl ? (
+                <Avatar src={user.imageUrl} alt={user.fullName || "User"} referrerPolicy="no-referrer" />
+              ) : null}
               <ProfileDetails>
                 <ProfileName>{user.fullName || user.username || "User"}</ProfileName>
-                <ProfileEmail>{user.primaryEmailAddress?.emailAddress}</ProfileEmail>
+                {user.email && <ProfileEmail>Signed in as {user.email}</ProfileEmail>}
               </ProfileDetails>
             </ProfileInfo>
           </ProfileCard>
@@ -256,7 +282,7 @@ export default function AccountPage() {
         <Section>
           <SectionTitle>Connected Accounts</SectionTitle>
           <SectionDescription>
-            Link your accounts to access additional features and verify your identity.
+            Accounts linked to your profile. Linking new accounts from here is coming soon.
           </SectionDescription>
           <ConnectionsGrid>
             <ConnectionCard $connected={!!discordAccount}>
@@ -268,7 +294,7 @@ export default function AccountPage() {
                 {discordAccount ? (
                   <>
                     <ConnectionStatus $connected>
-                      Connected as {accountName(discordAccount)}
+                      Connected as {discordAccount.username || discordAccount.id}
                     </ConnectionStatus>
                     {syncError && <SyncError>{syncError}</SyncError>}
                   </>
@@ -291,26 +317,7 @@ export default function AccountPage() {
                         : "Sync Role"}
                 </SyncButton>
               ) : (
-                <ConnectButton onClick={handleConnectDiscord}>Connect</ConnectButton>
-              )}
-            </ConnectionCard>
-
-            <ConnectionCard $connected={!!googleAccount}>
-              <ConnectionIcon>
-                <GoogleIcon />
-              </ConnectionIcon>
-              <ConnectionInfo>
-                <ConnectionName>Google</ConnectionName>
-                {googleAccount ? (
-                  <ConnectionStatus $connected>
-                    Connected as {accountName(googleAccount)}
-                  </ConnectionStatus>
-                ) : (
-                  <ConnectionStatus>Not connected</ConnectionStatus>
-                )}
-              </ConnectionInfo>
-              {!googleAccount && (
-                <ConnectButton onClick={handleConnectGoogle}>Connect</ConnectButton>
+                <NotAvailable>Not available yet</NotAvailable>
               )}
             </ConnectionCard>
 
@@ -321,16 +328,12 @@ export default function AccountPage() {
               <ConnectionInfo>
                 <ConnectionName>Twitch</ConnectionName>
                 {twitchAccount ? (
-                  <ConnectionStatus $connected>
-                    Connected as {accountName(twitchAccount)}
-                  </ConnectionStatus>
+                  <ConnectionStatus $connected>Connected as {twitchAccount.username}</ConnectionStatus>
                 ) : (
                   <ConnectionStatus>Not connected</ConnectionStatus>
                 )}
               </ConnectionInfo>
-              {!twitchAccount && (
-                <ConnectButton onClick={handleConnectTwitch}>Connect</ConnectButton>
-              )}
+              {!twitchAccount && <NotAvailable>Not available yet</NotAvailable>}
             </ConnectionCard>
 
             <ConnectionCard $connected={!!fluxerAccount}>
@@ -340,16 +343,12 @@ export default function AccountPage() {
               <ConnectionInfo>
                 <ConnectionName>Fluxer</ConnectionName>
                 {fluxerAccount ? (
-                  <ConnectionStatus $connected>
-                    Connected as {accountName(fluxerAccount)}
-                  </ConnectionStatus>
+                  <ConnectionStatus $connected>Connected</ConnectionStatus>
                 ) : (
                   <ConnectionStatus>Not connected</ConnectionStatus>
                 )}
               </ConnectionInfo>
-              {!fluxerAccount && (
-                <ConnectButton onClick={handleConnectFluxer}>Connect</ConnectButton>
-              )}
+              {!fluxerAccount && <NotAvailable>Not available yet</NotAvailable>}
             </ConnectionCard>
 
             <ConnectionCard $connected={!!robloxAccount}>
@@ -360,15 +359,13 @@ export default function AccountPage() {
                 <ConnectionName>Roblox</ConnectionName>
                 {robloxAccount ? (
                   <ConnectionStatus $connected>
-                    Connected as {accountName(robloxAccount)}
+                    Connected as {robloxAccount.username || robloxAccount.id}
                   </ConnectionStatus>
                 ) : (
                   <ConnectionStatus>Not connected</ConnectionStatus>
                 )}
               </ConnectionInfo>
-              {!robloxAccount && (
-                <ConnectButton onClick={handleConnectRoblox}>Connect</ConnectButton>
-              )}
+              {!robloxAccount && <NotAvailable>Not available yet</NotAvailable>}
             </ConnectionCard>
           </ConnectionsGrid>
         </Section>
@@ -425,37 +422,44 @@ export default function AccountPage() {
           </Section>
         )}
 
-        {subscription && subscription.status === "active" && (
+        {(hasPlan || canManageBilling) && (
           <Section>
             <SectionTitle>Subscription</SectionTitle>
-            <SupporterCard $hasSubscription>
+            <SupporterCard $hasSubscription={hasPlan}>
               <SupporterIcon>
                 <StarIcon />
               </SupporterIcon>
               <SupporterInfo>
-                <SupporterTitle>
-                  {subscription.subscriptionItems?.[0]?.plan?.name || "Supporter"}
-                </SupporterTitle>
+                <SupporterTitle>{(plan && PLAN_NAMES[plan]) || "Supporter"}</SupporterTitle>
                 <SupporterDescription>
-                  Thanks for supporting! You have access to exclusive features.
+                  {hasPlan
+                    ? "Thanks for supporting! You have access to exclusive features."
+                    : "No active plan. Your billing history is still available."}
                 </SupporterDescription>
                 <SubscriptionMeta>
-                  <SubscriptionStatus $status={subscription.status}>
-                    {subscription.status}
-                  </SubscriptionStatus>
-                  {subscription.nextPayment && (
+                  {planStatus && (
+                    <SubscriptionStatus $status={planStatus}>{planStatus}</SubscriptionStatus>
+                  )}
+                  {billing?.currentPeriodEnd && billing.period !== "lifetime" && (
                     <NextPayment>
-                      Next payment: {formatDate(subscription.nextPayment.date)}
+                      {billing.cancelAtPeriodEnd ? "Ends" : "Renews"}: {formatDate(billing.currentPeriodEnd)}
                     </NextPayment>
                   )}
                 </SubscriptionMeta>
+                {billingError && <SyncError>{billingError}</SyncError>}
               </SupporterInfo>
-              <SupporterLink href="/support">Manage</SupporterLink>
+              {canManageBilling ? (
+                <ManageBillingButton type="button" onClick={handleManageBilling} disabled={billingOpening}>
+                  {billingOpening ? "Opening..." : "Manage billing"}
+                </ManageBillingButton>
+              ) : (
+                <SupporterLink href="/support">Manage</SupporterLink>
+              )}
             </SupporterCard>
           </Section>
         )}
 
-        <SignOutButton onClick={() => signOut({ redirectUrl: "/" })}>Sign Out</SignOutButton>
+        <SignOutButton onClick={() => void signOut()}>Sign Out</SignOutButton>
       </ContentContainer>
 
       {selectedEntry && (
@@ -477,6 +481,37 @@ export default function AccountPage() {
     </AccountView>
   );
 }
+
+const NotAvailable = styled.span`
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: ${(props) => props.theme.contrast};
+  opacity: 0.55;
+  white-space: nowrap;
+`;
+
+const ManageBillingButton = styled.button`
+  background: color-mix(in srgb, var(--lilac) 20%, transparent);
+  border: 1.5px solid color-mix(in srgb, var(--lilac) 40%, transparent);
+  color: ${(props) => props.theme.contrast};
+  padding: 10px 20px;
+  border-radius: var(--r-xs);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s var(--ease-silk);
+
+  &:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--lilac) 30%, transparent);
+    border-color: color-mix(in srgb, var(--lilac) 60%, transparent);
+  }
+
+  &:disabled {
+    opacity: 0.7;
+    cursor: wait;
+  }
+`;
 
 // Styled components
 const AccountView = styled.div`
@@ -583,7 +618,7 @@ const ConnectionCard = styled.div<{ $connected?: boolean }>`
   display: flex;
   align-items: center;
   gap: 1rem;
-  transition: all 0.2s ease;
+  transition: all 0.2s var(--ease-silk);
 
   &:hover {
     border-color: color-mix(in srgb, var(--lilac) 40%, transparent);
@@ -616,24 +651,6 @@ const ConnectionStatus = styled.div<{ $connected?: boolean }>`
   opacity: ${(props) => (props.$connected ? 1 : 0.7)};
 `;
 
-const ConnectButton = styled.button`
-  background: color-mix(in srgb, var(--lilac) 20%, transparent);
-  border: 1.5px solid color-mix(in srgb, var(--lilac) 40%, transparent);
-  color: ${(props) => props.theme.contrast};
-  padding: 8px 16px;
-  border-radius: var(--r-xs);
-  font-family: var(--font-mono);
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.2s ease;
-
-  &:hover {
-    background: color-mix(in srgb, var(--lilac) 30%, transparent);
-    border-color: color-mix(in srgb, var(--lilac) 60%, transparent);
-  }
-`;
-
 const SyncButton = styled.button<{ $status?: string }>`
   background: ${(props) =>
     props.$status === "success"
@@ -656,7 +673,7 @@ const SyncButton = styled.button<{ $status?: string }>`
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: all 0.2s var(--ease-silk);
 
   &:hover:not(:disabled) {
     background: rgba(88, 101, 242, 0.3);
@@ -761,7 +778,7 @@ const SupporterLink = styled(Link)`
   font-size: 13px;
   font-weight: 600;
   text-decoration: none;
-  transition: all 0.2s ease;
+  transition: all 0.2s var(--ease-silk);
 
   &:hover {
     background: color-mix(in srgb, var(--lilac) 30%, transparent);
@@ -780,7 +797,7 @@ const SignOutButton = styled.button`
   font-weight: 600;
   font-size: 14px;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: all 0.2s var(--ease-silk);
   margin-top: 2rem;
 
   &:hover {
@@ -793,27 +810,6 @@ const SignOutButton = styled.button`
 const DiscordIcon = () => (
   <svg width="32" height="32" viewBox="0 0 24 24" fill="#5865F2">
     <path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028 14.09 14.09 0 0 0 1.226-1.994.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z" />
-  </svg>
-);
-
-const GoogleIcon = () => (
-  <svg width="32" height="32" viewBox="0 0 24 24">
-    <path
-      fill="#4285F4"
-      d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
-    />
-    <path
-      fill="#34A853"
-      d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
-    />
-    <path
-      fill="#FBBC05"
-      d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"
-    />
-    <path
-      fill="#EA4335"
-      d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
-    />
   </svg>
 );
 
@@ -896,7 +892,7 @@ const SyncBadgesButton = styled.button`
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: all 0.2s var(--ease-silk);
 
   &:hover:not(:disabled) {
     background: color-mix(in srgb, var(--lilac) 30%, transparent);
@@ -971,7 +967,7 @@ const ToggleSwitch = styled.button<{ $enabled: boolean; $disabled: boolean }>`
   padding: 2px;
   cursor: ${(props) => (props.$disabled ? "not-allowed" : "pointer")};
   opacity: ${(props) => (props.$disabled ? 0.5 : 1)};
-  transition: all 0.2s ease;
+  transition: all 0.2s var(--ease-silk);
   position: relative;
   flex-shrink: 0;
 
@@ -987,7 +983,7 @@ const ToggleKnob = styled.div<{ $enabled: boolean }>`
   border-radius: 50%;
   background: white;
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
-  transition: transform 0.2s ease;
+  transition: transform 0.2s var(--ease-silk);
   transform: translateX(${(props) => (props.$enabled ? "20px" : "0")});
 `;
 

@@ -1,53 +1,89 @@
-import { auth, currentUser } from "@clerk/nextjs/server";
-import { eq } from "drizzle-orm";
+import { and, eq, isNull, sql } from "drizzle-orm";
+import { getAppSession } from "@/src/lib/auth/server";
+import { fullNameOf, type WorkosProfile } from "@/src/lib/auth/types";
 import { db } from "./index";
 import { users } from "./schema";
 
-/**
- * Look up a user by clerkId, auto-creating if not found.
- * Handles dev environments where Clerk webhooks aren't configured.
- * CREATOR_CLERK_ID env var designates the site creator.
- */
-export async function getOrCreateUserByClerkId(clerkId: string) {
-  const existing = await db.query.users.findFirst({
-    where: eq(users.clerkId, clerkId),
-  });
-  if (existing) return existing;
+/** CREATOR_WORKOS_ID env var designates the site creator. */
+function isCreatorWorkosId(workosId: string) {
+  return Boolean(process.env.CREATOR_WORKOS_ID) && workosId === process.env.CREATOR_WORKOS_ID;
+}
 
-  // Auto-create: pull profile from Clerk if available
-  let displayName = "User";
-  let username: string | undefined;
-  let avatarUrl: string | undefined;
-  try {
-    const clerkUser = await currentUser();
-    if (clerkUser) {
-      displayName =
-        [clerkUser.firstName, clerkUser.lastName].filter(Boolean).join(" ") ||
-        clerkUser.username ||
-        "User";
-      username = clerkUser.username ?? undefined;
-      avatarUrl = clerkUser.imageUrl ?? undefined;
+function displayNameOf(profile?: WorkosProfile | null) {
+  if (!profile) return "User";
+  return fullNameOf(profile) || profile.email?.split("@")[0] || "User";
+}
+
+/**
+ * Insert or refresh the `users` row for a WorkOS user. Called from the auth
+ * callback (`app/callback/route.ts`) and lazily from getCurrentUser.
+ *
+ * On an existing row only `email` is always refreshed; displayName/avatarUrl are
+ * filled only while empty so in-app edits (custom avatar, display name) stick.
+ */
+export async function upsertUserFromWorkos(profile: WorkosProfile) {
+  const workosId = profile.id;
+  const creator = isCreatorWorkosId(workosId);
+  const email = profile.email || null;
+  const displayName = displayNameOf(profile);
+  const avatarUrl = profile.profilePictureUrl ?? null;
+
+  // First creator sign-in after the Clerk → WorkOS move: adopt the legacy creator
+  // row (it owns every post) instead of creating a second, empty creator.
+  if (creator) {
+    const existing = await db.query.users.findFirst({ where: eq(users.workosId, workosId) });
+    if (existing) {
+      // fall through to the normal upsert to refresh email etc.
+    } else {
+      const legacy = await db.query.users.findFirst({
+        where: and(eq(users.isCreator, true), isNull(users.workosId)),
+        orderBy: (u, { asc }) => [asc(u.id)],
+      });
+      if (legacy) {
+        const [claimed] = await db
+          .update(users)
+          .set({ workosId, email })
+          .where(eq(users.id, legacy.id))
+          .returning();
+        if (claimed) return claimed;
+      }
     }
-  } catch {
-    // currentUser() may fail in Pages Router API routes — that's fine
   }
 
-  const [newUser] = await db
+  const [row] = await db
     .insert(users)
-    .values({
-      clerkId,
-      displayName,
-      username,
-      avatarUrl,
-      isCreator: clerkId === process.env.CREATOR_CLERK_ID,
-    })
+    .values({ workosId, email, displayName, avatarUrl, isCreator: creator })
     .onConflictDoUpdate({
-      target: users.clerkId,
-      set: { displayName, username, avatarUrl },
+      target: users.workosId,
+      set: {
+        email,
+        displayName: sql`coalesce(nullif(${users.displayName}, 'User'), ${displayName})`,
+        avatarUrl: sql`coalesce(${users.avatarUrl}, ${avatarUrl})`,
+        // never downgrade: a manually granted creator flag survives a missing env var
+        ...(creator ? { isCreator: true } : {}),
+      },
     })
     .returning();
 
-  return newUser ?? null;
+  return row ?? null;
+}
+
+/**
+ * Look up a user by WorkOS id, auto-creating if not found. `profile` (the
+ * session's WorkOS user) is used to populate a new row; without it the row gets
+ * placeholder values until the next sign-in fills them.
+ */
+export async function getOrCreateUserByWorkosId(workosId: string, profile?: WorkosProfile | null) {
+  const existing = await db.query.users.findFirst({
+    where: eq(users.workosId, workosId),
+  });
+  if (existing) return existing;
+
+  return upsertUserFromWorkos(
+    profile && profile.id === workosId
+      ? profile
+      : { id: workosId, email: "", firstName: null, lastName: null, profilePictureUrl: null },
+  );
 }
 
 /**
@@ -55,9 +91,9 @@ export async function getOrCreateUserByClerkId(clerkId: string) {
  * Auto-creates the user on first sign-in if they don't exist yet.
  */
 export async function getCurrentUser() {
-  const { userId: clerkId } = await auth();
-  if (!clerkId) return null;
-  return getOrCreateUserByClerkId(clerkId);
+  const session = await getAppSession();
+  if (!session) return null;
+  return getOrCreateUserByWorkosId(session.user.id, session.user);
 }
 
 /**

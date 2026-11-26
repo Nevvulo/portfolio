@@ -99,7 +99,10 @@ const Box = styled.div`
   display: flex;
   flex-direction: column;
   gap: 14px;
-  width: min(100%, 520px);
+  /* a fixed width, not min(100%, …): inside a shrink-to-fit parent a
+     percentage follows the text, and the box grew as the prompt typed */
+  width: 520px;
+  max-width: 100%;
   padding: 22px 18px 14px 24px;
   border-radius: 28px;
   text-align: left;

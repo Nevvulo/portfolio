@@ -1,4 +1,4 @@
-import { useUser } from "@clerk/nextjs";
+import { useUser } from "@/src/lib/auth";
 import { useCallback, useEffect, useRef } from "react";
 import { trackTimeHeartbeat } from "@/src/db/actions/experience";
 

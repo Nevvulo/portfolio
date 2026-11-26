@@ -1,4 +1,4 @@
-import { getAuth } from "@clerk/nextjs/server";
+import { getAuth } from "@/src/lib/auth/server";
 import { and, desc, eq, ne } from "drizzle-orm";
 import type { NextApiRequest, NextApiResponse } from "next";
 import { db } from "@/src/db";
@@ -37,7 +37,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
   try {
     // Determine user tier for cache key
-    const { userId } = getAuth(req);
+    const { userId } = await getAuth(req);
     let tier: CacheTier = "public";
     let clerkPlan: string | null = null;
 

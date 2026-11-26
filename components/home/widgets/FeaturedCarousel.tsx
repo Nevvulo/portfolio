@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import styled from "styled-components";
 import { getFeaturedContentBySlot } from "@/src/db/actions/dashboard";
-import { LOUNGE_COLORS } from "../../../constants/theme";
 
 interface FeaturedCarouselProps {
   items?: any[];
@@ -92,10 +91,10 @@ export function FeaturedCarousel({ items: externalItems }: FeaturedCarouselProps
 
 const Container = styled.div`
   position: relative;
-  border-radius: var(--r-md);
+  border-radius: var(--r-lg);
   overflow: hidden;
-  margin: 0 48px;
-  @media (max-width: 900px) { margin: 0 16px; }
+  border: 1px solid var(--surface-border);
+  box-shadow: var(--surface-shadow);
 `;
 
 const Slide = styled.div`
@@ -130,11 +129,14 @@ const SlideContent = styled.div`
 
 const SlideTitle = styled.h3`
   margin: 0;
-  font-size: 22px;
-  font-weight: 700;
+  font-family: var(--font-serif-display);
+  font-variation-settings: "SOFT" 50;
+  font-size: 28px;
+  font-weight: 560;
+  letter-spacing: -0.015em;
   color: white;
-  line-height: 1.2;
-  @media (max-width: 600px) { font-size: 18px; }
+  line-height: 1.15;
+  @media (max-width: 600px) { font-size: 21px; }
 `;
 
 const SlideSubtitle = styled.p`
@@ -156,14 +158,15 @@ const SlideCTA = styled(Link)`
   align-items: center;
   gap: 6px;
   margin-top: 12px;
-  padding: 8px 16px;
-  background: ${LOUNGE_COLORS.tier1};
-  color: white;
-  border-radius: var(--r-xs);
+  padding: 9px 18px;
+  background: var(--grad-candy);
+  box-shadow: var(--candy-bevel);
+  color: var(--on-candy);
+  border-radius: 999px;
   font-size: 13px;
   font-weight: 600;
   text-decoration: none;
-  transition: all 0.2s ease;
+  transition: all 0.2s var(--ease-silk);
   &:hover { opacity: 0.9; transform: translateY(-1px); }
 `;
 
@@ -183,7 +186,7 @@ const NavBtn = styled.button<{ $side: "left" | "right" }>`
   color: white;
   cursor: pointer;
   opacity: 0;
-  transition: opacity 0.2s ease;
+  transition: opacity 0.2s var(--ease-silk);
   z-index: 2;
   ${Container}:hover & { opacity: 1; }
   &:hover { background: rgba(0,0,0,0.7); }
@@ -206,6 +209,6 @@ const Dot = styled.button<{ $active?: boolean }>`
   padding: 0;
   cursor: pointer;
   background: ${(p) => (p.$active ? "white" : "rgba(255,255,255,0.4)")};
-  transition: all 0.2s ease;
+  transition: all 0.2s var(--ease-silk);
   &:hover { background: rgba(255,255,255,0.7); }
 `;

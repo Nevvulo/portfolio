@@ -134,15 +134,14 @@ const CompactLevelBadge = styled.div<{ $color: string }>`
 
 const CompactXp = styled.span`
   font-size: 12px;
-  color: ${(props) => props.theme.textColor};
-  opacity: 0.6;
+  color: var(--ink-muted);
   font-family: var(--font-mono);
 `;
 
 const CompactProgressBar = styled.div`
   width: 100px;
   height: 4px;
-  background: rgba(255, 255, 255, 0.1);
+  background: color-mix(in srgb, var(--ink) 10%, transparent);
   border-radius: 2px;
   overflow: hidden;
 
@@ -156,13 +155,13 @@ const CompactProgressFill = styled.div<{ $percent: number; $color: string }>`
   width: ${(props) => props.$percent}%;
   background: ${(p) => p.$color};
   border-radius: 2px;
-  transition: width 0.5s ease;
+  transition: width 0.5s var(--ease-silk);
 `;
 
 const CompactSkeleton = styled.div`
   width: 280px;
   height: 26px;
-  background: rgba(255, 255, 255, 0.08);
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
   border-radius: var(--r-xs);
   animation: pulse 1.5s ease-in-out infinite;
 
@@ -183,9 +182,9 @@ const Container = styled.div`
   flex-direction: column;
   gap: 8px;
   padding: 16px 20px;
-  background: rgba(255, 255, 255, 0.02);
+  background: color-mix(in srgb, var(--ink) 2%, transparent);
   border-radius: var(--r-md);
-  border: 1px solid rgba(255, 255, 255, 0.06);
+  border: 1px solid color-mix(in srgb, var(--ink) 6%, transparent);
 `;
 
 const WelcomeRow = styled.div`
@@ -198,7 +197,7 @@ const WelcomeText = styled.h2`
   margin: 0;
   font-size: 20px;
   font-weight: 600;
-  color: white;
+  color: var(--ink);
   font-family: var(--font-sans);
 `;
 
@@ -224,14 +223,14 @@ const LevelBadge = styled.div<{ $color: string }>`
 const XpText = styled.span`
   font-size: 12px;
   font-weight: 500;
-  color: rgba(255, 255, 255, 0.5);
+  color: color-mix(in srgb, var(--ink) 50%, transparent);
   font-family: var(--font-mono);
 `;
 
 const ProgressBarContainer = styled.div`
   width: 100%;
   height: 6px;
-  background: rgba(255, 255, 255, 0.08);
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
   border-radius: 3px;
   overflow: hidden;
 `;
@@ -245,12 +244,12 @@ const ProgressBarFill = styled.div<{ $percent: number; $color: string }>`
     ${(p) => p.$color}cc 100%
   );
   border-radius: 3px;
-  transition: width 0.5s ease;
+  transition: width 0.5s var(--ease-silk);
 `;
 
 const SkeletonBar = styled.div`
   height: 6px;
-  background: rgba(255, 255, 255, 0.08);
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
   border-radius: 3px;
   animation: pulse 1.5s ease-in-out infinite;
 

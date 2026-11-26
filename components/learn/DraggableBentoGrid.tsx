@@ -389,7 +389,7 @@ const ActionButton = styled.button<{ $danger?: boolean; $success?: boolean }>`
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: all 0.15s ease;
+  transition: all 0.15s var(--ease-silk);
 
   &:hover {
     background: ${(p) =>
@@ -441,7 +441,7 @@ const SizeButton = styled.button<{ $active?: boolean }>`
   font-size: 11px;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: all 0.15s var(--ease-silk);
 
   &:hover {
     border-color: var(--rose-fill);

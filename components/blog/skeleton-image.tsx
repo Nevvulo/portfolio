@@ -97,7 +97,7 @@ const PostImageContainer = styled.div`
   position: relative;
   width: 100%;
   height: 100%;
-  transition: opacity 200ms ease;
+  transition: opacity 200ms var(--ease-silk);
   opacity: 1;
 
   &:not(.loaded) {

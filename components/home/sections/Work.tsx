@@ -67,7 +67,7 @@ export function Work({ featuredProjects, compactProjects }: WorkProps) {
           </WorkGrid>
         )}
 
-        {/* Projects (software & games): compact tiles, 4 across, up to 2 rows */}
+        {/* Projects (software & games): cards, 4 across, up to 2 rows */}
         <SideQuests>
           <SectionHeader
             as="h3"
@@ -126,11 +126,14 @@ export function Work({ featuredProjects, compactProjects }: WorkProps) {
                             <span>{sw.name.charAt(0)}</span>
                           )}
                         </TileIcon>
-                        {isComingSoon && <SoonTag>soon!</SoonTag>}
                       </TileIconSlot>
                       <TileMeta>
                         <TileName>{sw.name}</TileName>
-                        <TileType>{sw.type}</TileType>
+                        <TileType>
+                          {sw.type}
+                          {isComingSoon && <SoonTag>soon</SoonTag>}
+                        </TileType>
+                        {sw.shortDescription && <TileDesc>{sw.shortDescription}</TileDesc>}
                       </TileMeta>
                     </Tile>
                   );
@@ -190,22 +193,23 @@ const SideQuests = styled.div`
   margin-top: clamp(80px, 9vw, 120px);
 `;
 
-/* Four across: wide enough that no project name is cut off */
+/* Four across on wide screens, two below; an odd last card on two columns
+   takes the whole row instead of leaving a hole */
 const TilesGrid = styled(FadeUpGroup)`
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 22px 18px;
+  gap: 14px;
 
-  @media (max-width: 900px) {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-
-  @media (max-width: 600px) {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
-  @media (max-width: 420px) {
+  @media (max-width: 1100px) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+
+    & > :last-child:nth-child(odd) {
+      grid-column: 1 / -1;
+    }
+  }
+
+  @media (max-width: 560px) {
+    gap: 10px;
   }
 `;
 
@@ -231,18 +235,21 @@ const TileIcon = styled.span<{ $accent: string; $letter: boolean; $comingSoon: b
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   border-radius: var(--r-sm);
   overflow: hidden;
   /* die-cut sticker ring; a static shadow */
   box-shadow:
     0 0 0 3px var(--sticker-ring),
     0 6px 14px -6px rgba(20, 6, 24, 0.45);
-  background: color-mix(in srgb, ${(p) => p.$accent} ${(p) => (p.$letter ? "18%" : "13%")}, transparent);
-  color: ${(p) => p.$accent};
+  background: ${(p) =>
+    p.$letter
+      ? `linear-gradient(140deg, ${p.$accent}, color-mix(in srgb, ${p.$accent} 45%, var(--rose)))`
+      : `color-mix(in srgb, ${p.$accent} 13%, transparent)`};
+  color: ${(p) => (p.$letter ? "#fff" : p.$accent)};
   font-family: var(--font-serif-display);
-  font-size: 18px;
+  font-size: 19px;
   font-weight: 600;
   line-height: 1;
   rotate: var(--rest, 0deg);
@@ -276,18 +283,19 @@ const TileIcon = styled.span<{ $accent: string; $letter: boolean; $comingSoon: b
 `;
 
 const SoonTag = styled.span`
-  position: absolute;
-  top: -9px;
-  right: -16px;
-  font-family: var(--font-hand);
-  font-variation-settings: var(--hand-axes);
-  font-size: 12px;
-  font-weight: 500;
-  line-height: 1;
+  margin-left: 8px;
+  padding: 2px 7px;
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--honey) 16%, transparent);
+  font-family: var(--font-sans);
+  font-style: normal;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  line-height: 1.4;
   color: var(--honey);
-  rotate: 6deg;
+  vertical-align: 1px;
   white-space: nowrap;
-  pointer-events: none;
 `;
 
 const TileMeta = styled.span`
@@ -302,14 +310,18 @@ const TileName = styled.span`
   align-self: flex-start;
   max-width: 100%;
   font-family: var(--font-sans);
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 600;
   letter-spacing: -0.005em;
   line-height: 1.25;
   color: var(--ink);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  /* wrap between words rather than truncate: two short lines beat
+     "Nevulo Net…" (and never split a word like "Nevulou-nge") */
+  text-wrap: balance;
+
+  @media (max-width: 420px) {
+    font-size: 14px;
+  }
 
   /* rosewater underline sweep on hover */
   &::after {
@@ -338,15 +350,57 @@ const TileType = styled.span`
   color: var(--ink-faint);
 `;
 
+/** Up to two lines; hidden on the narrowest phones, where the names need the room */
+const TileDesc = styled.span`
+  margin-top: 3px;
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--ink-muted);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+
+  @media (max-width: 420px) {
+    display: none;
+  }
+`;
+
 const Tile = styled.a<{ $comingSoon?: boolean }>`
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 14px;
   min-width: 0;
-  padding: 10px;
-  border-radius: var(--r-md);
+  height: 100%;
+  padding: 16px;
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  border: 1px solid var(--surface-border);
+  box-shadow: var(--surface-shadow);
   text-decoration: none;
   color: inherit;
+  opacity: ${(props) => (props.$comingSoon ? 0.78 : 1)};
+
+  /* no lift: the reveal owns this element's translate. The border warms and
+     the sticker tilts instead */
+  @media (hover: hover) {
+    &:hover {
+      border-color: color-mix(in srgb, var(--rose) 40%, var(--surface-border));
+    }
+  }
+
+  @media (max-width: 420px) {
+    align-items: center;
+    padding: 12px 10px;
+    gap: 10px;
+
+    ${TileIcon} {
+      width: 36px;
+      height: 36px;
+      font-size: 16px;
+    }
+  }
   cursor: ${(props) => (props.$comingSoon ? "default" : "pointer")};
   pointer-events: ${(props) => (props.$comingSoon ? "none" : "auto")};
 
@@ -397,6 +451,6 @@ const Tile = styled.a<{ $comingSoon?: boolean }>`
 `;
 
 const TileSkeleton = styled(LoadingBox)`
-  height: 60px;
-  border-radius: var(--r-md);
+  height: 96px;
+  border-radius: var(--r-lg);
 `;

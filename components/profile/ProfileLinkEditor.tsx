@@ -339,7 +339,7 @@ const CloseButton = styled.button`
   border-radius: var(--r-xs);
   color: rgba(255, 255, 255, 0.6);
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: all 0.15s var(--ease-silk);
 
   &:hover {
     background: rgba(255, 255, 255, 0.1);
@@ -436,7 +436,7 @@ const SmallButton = styled.button<{ $danger?: boolean }>`
   border-radius: var(--r-xs);
   color: ${(p) => (p.$danger ? "#f87171" : "rgba(255, 255, 255, 0.5)")};
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: all 0.15s var(--ease-silk);
 
   &:hover:not(:disabled) {
     background: ${(p) => (p.$danger ? "color-mix(in srgb, var(--danger) 15%, transparent)" : "rgba(255, 255, 255, 0.1)")};
@@ -469,7 +469,7 @@ const AddButton = styled.button<{ $secondary?: boolean }>`
   font-size: 14px;
   font-weight: 500;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: all 0.15s var(--ease-silk);
 
   &:hover {
     background: ${(p) => (p.$secondary ? "rgba(255, 255, 255, 0.06)" : `${LOUNGE_COLORS.tier1}25`)};
@@ -515,7 +515,7 @@ const ServiceOption = styled.button<{ $color: string }>`
   border-radius: var(--r-sm);
   color: ${(p) => p.$color};
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: all 0.15s var(--ease-silk);
 
   span {
     font-size: 11px;
@@ -564,7 +564,7 @@ const ActionButton = styled.button`
   font-size: 14px;
   font-weight: 500;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: all 0.15s var(--ease-silk);
 
   &:hover:not(:disabled) {
     opacity: 0.9;
@@ -603,7 +603,7 @@ const SaveButton = styled.button`
   font-size: 15px;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: all 0.15s var(--ease-silk);
 
   &:hover:not(:disabled) {
     opacity: 0.9;

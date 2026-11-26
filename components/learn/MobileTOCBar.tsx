@@ -229,7 +229,7 @@ function ProgressRing({ progress, ringRef }: { progress: number; ringRef?: RefOb
           stroke: "var(--rose-fill)",
           transform: "rotate(-90deg)",
           transformOrigin: "50% 50%",
-          transition: "stroke-dashoffset 0.3s ease",
+          transition: "stroke-dashoffset 0.3s var(--ease-silk)",
         }}
       />
     </RingSvg>

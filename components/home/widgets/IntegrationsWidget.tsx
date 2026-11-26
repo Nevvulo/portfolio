@@ -76,7 +76,7 @@ const IntegrationRow = styled.div`
   align-items: center;
   gap: 10px;
   padding: 8px 10px;
-  background: rgba(255, 255, 255, 0.02);
+  background: color-mix(in srgb, var(--ink) 2%, transparent);
   border-radius: var(--r-xs);
 `;
 
@@ -86,9 +86,9 @@ const IntegrationIcon = styled.div<{ $connected: boolean; $color: string }>`
   display: flex;
   align-items: center;
   justify-content: center;
-  background: ${(p) => (p.$connected ? `${p.$color}15` : "rgba(255, 255, 255, 0.04)")};
+  background: ${(p) => (p.$connected ? `${p.$color}15` : "color-mix(in srgb, var(--ink) 4%, transparent)")};
   border-radius: var(--r-xs);
-  color: ${(p) => (p.$connected ? `${p.$color}bb` : "rgba(255, 255, 255, 0.3)")};
+  color: ${(p) => (p.$connected ? `${p.$color}bb` : "color-mix(in srgb, var(--ink) 30%, transparent)")};
   font-size: 14px;
 `;
 
@@ -96,7 +96,7 @@ const IntegrationName = styled.span`
   flex: 1;
   font-size: 13px;
   font-weight: 500;
-  color: rgba(255, 255, 255, 0.7);
+  color: color-mix(in srgb, var(--ink) 70%, transparent);
 `;
 
 const StatusDot = styled.div<{ $connected: boolean }>`
@@ -105,8 +105,8 @@ const StatusDot = styled.div<{ $connected: boolean }>`
   display: flex;
   align-items: center;
   justify-content: center;
-  background: ${(p) => (p.$connected ? "rgba(255, 255, 255, 0.08)" : "rgba(255, 255, 255, 0.04)")};
+  background: ${(p) => (p.$connected ? "color-mix(in srgb, var(--ink) 8%, transparent)" : "color-mix(in srgb, var(--ink) 4%, transparent)")};
   border-radius: 50%;
-  color: ${(p) => (p.$connected ? "rgba(255, 255, 255, 0.5)" : "rgba(255, 255, 255, 0.2)")};
+  color: ${(p) => (p.$connected ? "color-mix(in srgb, var(--ink) 50%, transparent)" : "color-mix(in srgb, var(--ink) 20%, transparent)")};
 `;
 

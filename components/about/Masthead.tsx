@@ -3,12 +3,14 @@
 import { MapPin, Sparkles } from "lucide-react";
 import type { MouseEvent } from "react";
 import { useEffect, useId, useState } from "react";
-import styled, { css } from "styled-components";
+import styled, { css, keyframes } from "styled-components";
 import { Annotation } from "@/components/decor/Annotation";
 import { Sparkle } from "@/components/decor/Sparkle";
 import { SocialLinks } from "@/components/generics/social-links";
 import { prefersReducedMotion } from "@/components/motion/reveal";
 import { Button } from "@/components/ui/Button";
+import { FEATURES } from "@/constants/features";
+import { INFO_MASTHEAD as COPY } from "@/constants/info";
 import { SAY_HI_ID } from "./SayHi";
 
 const ERASE_TOTAL_MS = 1600;
@@ -91,69 +93,77 @@ function scrollToSayHi(event: MouseEvent<HTMLAnchorElement | HTMLButtonElement>)
 export function Masthead() {
   const erasing = useEraseReveal();
   const titleId = useId();
+  // the first "i" trades its tittle for the sparkle
+  const dotAt = COPY.title.indexOf("i");
+  const showAvailability = COPY.availability.show && FEATURES.consultancy;
 
   return (
     <Root aria-labelledby={titleId}>
       <TextColumn $erasing={erasing}>
         <Head>
-          <Annotation arrow="down-right" immediate delay={ANNOTATION_DELAY_MS}>
-            hello, internet
-          </Annotation>
-          <Title id={titleId} aria-label="hi, i'm blake">
-            <span className="visually-hidden">hi, i'm blake</span>
-            <span aria-hidden="true">
-              h
-              <Dotless>
-                ı
-                <Dot>
-                  <Sparkle
-                    size="inline"
-                    tone="rose"
-                    pop={{ delay: 650 }}
-                    twinkle
-                    style={DOT_SIZE}
-                  />
-                </Dot>
-              </Dotless>
-              , i'm blake
-            </span>
+          {COPY.annotation && (
+            <Annotation arrow="down-right" immediate delay={ANNOTATION_DELAY_MS}>
+              {COPY.annotation}
+            </Annotation>
+          )}
+          <Title id={titleId} aria-label={COPY.title}>
+            <span className="visually-hidden">{COPY.title}</span>
+            {dotAt < 0 ? (
+              <span aria-hidden="true">{COPY.title}</span>
+            ) : (
+              <span aria-hidden="true">
+                {COPY.title.slice(0, dotAt)}
+                <Dotless>
+                  ı
+                  <Dot>
+                    <Sparkle
+                      size="inline"
+                      tone="rose"
+                      pop={{ delay: 650 }}
+                      twinkle
+                      style={DOT_SIZE}
+                    />
+                  </Dot>
+                </Dotless>
+                {COPY.title.slice(dotAt + 1)}
+              </span>
+            )}
           </Title>
         </Head>
 
         <Body>
-          <Lede>
-            Engineer, producer, artist. I'm passionate about giving people the best experiences
-            because that's what they deserve.
-          </Lede>
+          {COPY.lede && <Lede>{COPY.lede}</Lede>}
           <Meta>
-            <li>
-              <MapPin size={15} strokeWidth={1.8} aria-hidden="true" />
-              Melbourne, Australia
-            </li>
-            <li>
-              <Sparkles size={15} strokeWidth={1.8} aria-hidden="true" />
-              <a href="/#consultancy">taking on freelance projects</a>
-            </li>
+            {COPY.location && (
+              <li>
+                <MapPin size={15} strokeWidth={1.8} aria-hidden="true" />
+                {COPY.location}
+              </li>
+            )}
+            {showAvailability && (
+              <li>
+                <Sparkles size={15} strokeWidth={1.8} aria-hidden="true" />
+                <a href={COPY.availability.href}>{COPY.availability.label}</a>
+              </li>
+            )}
           </Meta>
           <Actions>
             <Button href={`#${SAY_HI_ID}`} onClick={scrollToSayHi}>
-              say hi
+              {COPY.primaryButton}
             </Button>
-            <Button
-              variant="ghost"
-              href="/resume.pdf"
-              target="_blank"
-              rel="noreferrer"
-              trailing="download"
-            >
-              résumé
-            </Button>
+            {COPY.resumeButton.show && (
+              <Button
+                variant="ghost"
+                href={COPY.resumeButton.href}
+                target="_blank"
+                rel="noreferrer"
+                trailing="download"
+              >
+                {COPY.resumeButton.label}
+              </Button>
+            )}
           </Actions>
-          <Socials
-            direction="row"
-            platforms={["github", "linkedin", "twitch", "youtube", "mastodon"]}
-            reveal={SOCIALS_REVEAL}
-          />
+          <Socials direction="row" platforms={[...COPY.socials]} reveal={SOCIALS_REVEAL} />
         </Body>
       </TextColumn>
     </Root>
@@ -181,9 +191,41 @@ const Body = styled.div`
 
 /* ---- Type ----------------------------------------------------------------- */
 
+/** The strip beside the title draws down once the eraser has lifted */
+const stripDraw = keyframes`
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
+  }
+`;
+
 /** Display H1 (spec §3.3): Fraunces roman, the wonky display axes */
 const Title = styled.h1`
+  position: relative;
   margin: 14px 0 0;
+
+  /* a thin rose strip hanging in the left margin, so the title keeps the
+     column's left edge */
+  &::before {
+    content: "";
+    position: absolute;
+    top: 0.1em;
+    bottom: 0.06em;
+    left: calc(-1 * clamp(10px, 2.4vw, 28px));
+    width: clamp(3px, 0.35vw, 5px);
+    border-radius: var(--r-pill);
+    background: var(--rose-fill);
+    transform-origin: top center;
+    animation: ${stripDraw} 700ms var(--ease-silk) ${ERASE_TOTAL_MS}ms both;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &::before {
+      animation: none;
+    }
+  }
   font-family: var(--font-serif-display);
   font-style: normal;
   font-variation-settings: var(--fr-display);

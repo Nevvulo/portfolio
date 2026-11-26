@@ -5,6 +5,7 @@ import styled, { css } from "styled-components";
 import type { SearchResult } from "../../hooks/useBlogSearch";
 import { Label, Labels } from "../blog/labels";
 import { SkeletonImage } from "../blog/skeleton-image";
+import { formatMinutes } from "./card-media";
 
 type Difficulty = "beginner" | "intermediate" | "advanced";
 
@@ -39,7 +40,7 @@ export function SearchResultCard({ result, prioritizeImage }: SearchResultCardPr
             {result.readTimeMins > 0 && (
               <ReadTime>
                 <FontAwesomeIcon icon={faClock} aria-hidden />
-                <span>{result.readTimeMins} mins</span>
+                <span>{formatMinutes(result.readTimeMins)}</span>
               </ReadTime>
             )}
             {difficulty && <DifficultyPill $level={difficulty}>{difficulty}</DifficultyPill>}

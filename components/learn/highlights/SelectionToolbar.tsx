@@ -327,7 +327,7 @@ const ReactionWrapper = styled.div`
 const DropdownArrow = styled.span<{ $isOpen: boolean }>`
   display: flex;
   align-items: center;
-  transition: transform 0.15s ease;
+  transition: transform 0.15s var(--ease-silk);
   transform: ${(props) => (props.$isOpen ? "rotate(180deg)" : "rotate(0)")};
   margin-left: 2px;
 `;
@@ -356,7 +356,7 @@ const ReactionButton = styled(m.button)`
   background: transparent;
   font-size: 18px;
   cursor: pointer;
-  transition: background 0.15s ease;
+  transition: background 0.15s var(--ease-silk);
 
   &:hover {
     background: color-mix(in srgb, var(--ink) 10%, transparent);

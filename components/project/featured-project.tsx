@@ -45,7 +45,7 @@ export function FeaturedProjectCard({
 
   return (
     <LinkWrapper href={href}>
-      <Container $isSmaller={isSmaller} $isSmallest={isSmallest}>
+      <Container $isSmaller={isSmaller} $isSmallest={isSmallest} data-compact={isSmallest || undefined}>
         {hasBanner && banner ? (
           <ImageWrapper>
             <Image
@@ -111,7 +111,12 @@ const Container = styled.div<{ $isSmaller?: boolean; $isSmallest?: boolean }>`
   cursor: pointer;
   border-radius: var(--r-lg);
   width: 100%;
-  height: ${(props) => (props.$isSmallest ? "140px" : props.$isSmaller ? "280px" : "350px")};
+  /* the compact card grows with its text (a wrapped description would
+     otherwise push the logo into the top edge); the photo cards stay fixed */
+  ${(props) =>
+    props.$isSmallest
+      ? "min-height: 120px; display: flex; flex-direction: column; justify-content: center;"
+      : `height: ${props.$isSmaller ? "280px" : "350px"};`}
   border: 1px solid var(--surface-border);
   box-shadow: var(--surface-shadow);
   overflow: hidden;
@@ -145,7 +150,10 @@ const Container = styled.div<{ $isSmaller?: boolean; $isSmallest?: boolean }>`
   }
 
   @media (max-width: 768px) {
-    height: ${(props) => (props.$isSmallest ? "120px" : props.$isSmaller ? "400px" : "450px")};
+    ${(props) =>
+      props.$isSmallest
+        ? "min-height: 120px;"
+        : `height: ${props.$isSmaller ? "400px" : "450px"};`}
   }
 `;
 
@@ -267,6 +275,17 @@ const ContentWrapper = styled.div`
 
   @media (max-width: 600px) {
     padding: 1.25em 1.5em 1.5em;
+  }
+
+  /* compact card: in flow, so it sets the card's height, with even padding */
+  ${Container}[data-compact] & {
+    position: relative;
+    padding-block: 1.375em;
+    gap: 0.375rem;
+
+    @media (max-width: 600px) {
+      padding-block: 1.25em;
+    }
   }
 `;
 

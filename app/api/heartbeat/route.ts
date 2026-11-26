@@ -1,4 +1,4 @@
-import { auth } from "@clerk/nextjs/server";
+import { auth } from "@/src/lib/auth/server";
 import { eq, sql } from "drizzle-orm";
 import { db } from "@/src/db";
 import { articleWatchTime, users } from "@/src/db/schema";
@@ -9,8 +9,8 @@ import { articleWatchTime, users } from "@/src/db/schema";
  * Increments article_watch_time.total_seconds for the user + post.
  */
 export async function POST(req: Request) {
-  const { userId: clerkId } = await auth();
-  if (!clerkId) {
+  const { userId: workosId } = await auth();
+  if (!workosId) {
     return new Response("Unauthorized", { status: 401 });
   }
 
@@ -26,7 +26,7 @@ export async function POST(req: Request) {
 
   // Look up user
   const user = await db.query.users.findFirst({
-    where: eq(users.clerkId, clerkId),
+    where: eq(users.workosId, workosId),
     columns: { id: true },
   });
   if (!user) {

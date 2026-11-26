@@ -1,5 +1,5 @@
 import { openai } from "@ai-sdk/openai";
-import { getAuth } from "@clerk/nextjs/server";
+import { getAuth } from "@/src/lib/auth/server";
 import { generateText } from "ai";
 import type { NextApiRequest, NextApiResponse } from "next";
 
@@ -54,7 +54,7 @@ export default async function handler(
   }
 
   // Verify auth - only internal calls or authenticated users
-  const { userId } = getAuth(req);
+  const { userId } = await getAuth(req);
   const internalKey = req.headers["x-internal-key"];
 
   if (!userId && internalKey !== process.env.INTERNAL_API_KEY) {

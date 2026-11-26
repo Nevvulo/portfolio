@@ -1,5 +1,8 @@
-import { clerkClient, getAuth } from "@clerk/nextjs/server";
+import { eq } from "drizzle-orm";
 import type { NextApiRequest, NextApiResponse } from "next";
+import { db } from "@/src/db";
+import { users } from "@/src/db/schema";
+import { getAuth } from "@/src/lib/auth/server";
 import { PLANS } from "../../../lib/clerk";
 
 const DISCORD_API = "https://discord.com/api/v10";
@@ -7,12 +10,8 @@ const BOT_TOKEN = process.env.DISCORD_BOT_TOKEN!;
 const GUILD_ID = process.env.DISCORD_GUILD_ID!;
 
 const PLAN_TO_ROLE: Record<string, string> = {
-  // Slug names (for webhook events)
   [PLANS.SUPER_LEGEND]: process.env.DISCORD_ROLE_SUPER_LEGEND!,
   [PLANS.SUPER_LEGEND_2]: process.env.DISCORD_ROLE_SUPER_LEGEND_2!,
-  // Clerk internal plan IDs (dev)
-  cplan_36glMpITSsfy0ftlNNL2FYvKnGL: process.env.DISCORD_ROLE_SUPER_LEGEND!,
-  cplan_36gqZlOflmAmtcH5nGrMShDMO17: process.env.DISCORD_ROLE_SUPER_LEGEND_2!,
 };
 
 // All supporter roles (for removal when subscription ends)
@@ -21,20 +20,17 @@ const ALL_SUPPORTER_ROLES = [
   process.env.DISCORD_ROLE_SUPER_LEGEND_2!,
 ];
 
-async function getDiscordUserId(clerkUserId: string): Promise<string | null> {
-  const client = await clerkClient();
-  const user = await client.users.getUser(clerkUserId);
-
-  // Find Discord OAuth account
-  const discordAccount = user.externalAccounts.find(
-    (account) => account.provider === "oauth_discord",
-  );
-
-  if (!discordAccount) return null;
-
-  // Clerk stores Discord user ID in externalId, not providerUserId
-  const externalId = (discordAccount as any).externalId;
-  return externalId ?? null;
+/** Discord id and active plan come from the `users` row (Discord is no longer a login provider). */
+async function getLinkedDiscord(workosId: string) {
+  const user = await db.query.users.findFirst({
+    where: eq(users.workosId, workosId),
+    columns: { discordId: true, clerkPlan: true, clerkPlanStatus: true },
+  });
+  if (!user) return { discordUserId: null, activePlanId: null };
+  return {
+    discordUserId: user.discordId ?? null,
+    activePlanId: user.clerkPlanStatus === "active" ? (user.clerkPlan ?? null) : null,
+  };
 }
 
 async function addRole(discordUserId: string, roleId: string): Promise<boolean> {
@@ -73,14 +69,10 @@ async function removeRole(discordUserId: string, roleId: string): Promise<boolea
 }
 
 export async function syncDiscordRoles(
-  clerkUserId: string,
-  activePlanId: string | null,
+  workosId: string,
 ): Promise<{ success: boolean; error?: string }> {
-  console.log(`[syncDiscordRoles] clerkUserId: ${clerkUserId}, planId: ${activePlanId}`);
-  console.log(`[syncDiscordRoles] PLAN_TO_ROLE mapping:`, PLAN_TO_ROLE);
-
-  const discordUserId = await getDiscordUserId(clerkUserId);
-  console.log(`[syncDiscordRoles] discordUserId: ${discordUserId}`);
+  const { discordUserId, activePlanId } = await getLinkedDiscord(workosId);
+  console.log(`[syncDiscordRoles] user: ${workosId}, planId: ${activePlanId}, discord: ${discordUserId}`);
 
   if (!discordUserId) {
     return { success: false, error: "No Discord account linked" };
@@ -114,16 +106,13 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     return res.status(405).json({ error: "Method not allowed" });
   }
 
-  const { userId } = getAuth(req);
+  const { userId } = await getAuth(req);
   if (!userId) {
     return res.status(401).json({ error: "Unauthorized" });
   }
 
-  // Get user's current subscription from Clerk
-  // For now, we'll need the plan passed in or fetched from Clerk billing
-  const { planId } = req.body as { planId?: string };
-
-  const result = await syncDiscordRoles(userId, planId ?? null);
+  // The plan is read from the user's row, never from the request body.
+  const result = await syncDiscordRoles(userId);
 
   if (!result.success) {
     return res.status(400).json({ error: result.error });

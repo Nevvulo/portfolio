@@ -1,4 +1,5 @@
 import { and, count, desc, eq, inArray, sql } from "drizzle-orm";
+import { VIDEO_PRIORITY } from "@/constants/features";
 import { db } from "../index";
 import {
   articleWatchTime,
@@ -8,9 +9,21 @@ import {
   contentHighlights,
 } from "../schema";
 
+/**
+ * Stable-sorts video posts after everything else while VIDEO_PRIORITY is
+ * "low", keeping the admin bento order within each group.
+ */
+export function applyVideoPriority<T extends { contentType: string | null }>(posts: T[]): T[] {
+  if (VIDEO_PRIORITY !== "low") return posts;
+  const others: T[] = [];
+  const videos: T[] = [];
+  for (const post of posts) (post.contentType === "video" ? videos : others).push(post);
+  return [...others, ...videos];
+}
+
 /** All published posts, sorted by bento order (for homepage grid). */
 export async function getPostsForBento() {
-  return db.query.blogPosts.findMany({
+  const posts = await db.query.blogPosts.findMany({
     where: and(eq(blogPosts.status, "published"), eq(blogPosts.visibility, "public")),
     orderBy: [blogPosts.bentoOrder],
     columns: {
@@ -31,6 +44,7 @@ export async function getPostsForBento() {
       visibility: true,
     },
   });
+  return applyVideoPriority(posts);
 }
 
 /** Full post data by slug (including body). */

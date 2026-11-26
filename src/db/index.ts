@@ -19,7 +19,13 @@ const onServer = typeof window === "undefined";
 const sql: Sql = onServer
   ? (globalForDb.__nevuloSql ??
     // biome-ignore lint/style/noNonNullAssertion: the server cannot start without it
-    postgres(process.env.DATABASE_URL!, { max: 10 }))
+    postgres(process.env.DATABASE_URL!, {
+      max: 10,
+      // Columns are `timestamp` (no zone) and read back as UTC, so `now()`
+      // defaults must be evaluated in UTC too. A local Postgres defaults to the
+      // machine's zone, which made new rows appear hours in the future.
+      connection: { TimeZone: "UTC" },
+    }))
   : (undefined as unknown as Sql);
 
 if (onServer && process.env.NODE_ENV !== "production") {

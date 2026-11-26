@@ -1,4 +1,5 @@
 import type { NextApiRequest, NextApiResponse } from "next";
+import { VIDEO_RECOMMENDATION_WEIGHT } from "@/constants/features";
 import { redis } from "../../../lib/redis";
 import { findSimilarArticles } from "../../../lib/upstash-vector";
 
@@ -196,15 +197,14 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     // =============================================================
 
     // =============================================================
-    // CONTENT TYPE PENALTY: Videos get 70% reduction
-    // This platform is article-first. Videos are supplementary content.
-    // Even if users engage with videos, articles should be prioritized.
+    // CONTENT TYPE PENALTY: videos are scaled by VIDEO_RECOMMENDATION_WEIGHT
+    // (constants/features.ts): 0.05 while VIDEO_PRIORITY is "low", 0.3 otherwise.
     // =============================================================
     for (const slug of slugList) {
       const metadata = postMetadata.get(slug);
       if (metadata?.contentType === "video") {
         const currentScore = scores.get(slug) ?? 0;
-        scores.set(slug, currentScore * 0.3); // 70% reduction
+        scores.set(slug, currentScore * VIDEO_RECOMMENDATION_WEIGHT);
       }
     }
 

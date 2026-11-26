@@ -399,7 +399,7 @@ const UserHeader = styled.button`
   border: none;
   background: transparent;
   cursor: pointer;
-  transition: background 0.15s ease;
+  transition: background 0.15s var(--ease-silk);
 
   &:hover {
     background: color-mix(in srgb, var(--ink) 3%, transparent);
@@ -436,7 +436,7 @@ const HighlightCountLabel = styled.span`
 const ExpandIcon = styled.span<{ $isExpanded: boolean }>`
   display: flex;
   color: var(--ink-faint);
-  transition: transform 0.15s ease;
+  transition: transform 0.15s var(--ease-silk);
   transform: rotate(${(props) => (props.$isExpanded ? "0deg" : "-90deg")});
 `;
 
@@ -498,7 +498,7 @@ const DeleteButton = styled(m.button)`
   color: var(--ink-faint);
   cursor: pointer;
   opacity: 0;
-  transition: opacity 0.15s ease, background 0.15s ease;
+  transition: opacity 0.15s var(--ease-silk), background 0.15s var(--ease-silk);
 
   ${HighlightItem}:hover & {
     opacity: 1;

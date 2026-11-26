@@ -183,7 +183,7 @@ const ClusterWrapper = styled(m.div)`
   transform: translateY(-50%);
   cursor: pointer;
   pointer-events: auto;
-  transition: background 0.15s ease;
+  transition: background 0.15s var(--ease-silk);
 
   &:hover {
     background: color-mix(in srgb, var(--ink) 10%, transparent);
@@ -200,7 +200,7 @@ const EmojiStack = styled.div<{ $isHovered: boolean; $count: number }>`
     $isHovered
       ? `${Math.max(24, ($count - 1) * 20 + 24)}px`
       : `${Math.max(24, ($count - 1) * -4 + 24)}px`};
-  transition: width 0.2s ease;
+  transition: width 0.2s var(--ease-silk);
 `;
 
 const EmojiCard = styled.span<{
@@ -220,7 +220,7 @@ const EmojiCard = styled.span<{
   border-radius: var(--r-xs);
   border: 1px solid var(--hairline);
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  transition: transform 0.2s var(--ease-silk), box-shadow 0.2s var(--ease-silk);
 
   /* Stacking order: first emoji on top */
   z-index: ${({ $total, $index }) => $total - $index};
