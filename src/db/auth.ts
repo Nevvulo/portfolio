@@ -4,9 +4,17 @@ import { fullNameOf, type WorkosProfile } from "@/src/lib/auth/types";
 import { db } from "./index";
 import { users } from "./schema";
 
-/** CREATOR_WORKOS_ID env var designates the site creator. */
-function isCreatorWorkosId(workosId: string) {
-  return Boolean(process.env.CREATOR_WORKOS_ID) && workosId === process.env.CREATOR_WORKOS_ID;
+/**
+ * The site creator is CREATOR_WORKOS_ID, or (before that id is known) whoever
+ * signs in with CREATOR_EMAIL. The email route exists so the very first sign-in
+ * on a fresh WorkOS environment adopts the legacy creator row below; AuthKit
+ * only hands out emails it has verified.
+ */
+function isCreatorProfile(workosId: string, email: string | null) {
+  const id = process.env.CREATOR_WORKOS_ID;
+  if (id) return workosId === id;
+  const creatorEmail = process.env.CREATOR_EMAIL?.trim().toLowerCase();
+  return Boolean(creatorEmail) && email?.trim().toLowerCase() === creatorEmail;
 }
 
 function displayNameOf(profile?: WorkosProfile | null) {
@@ -23,8 +31,8 @@ function displayNameOf(profile?: WorkosProfile | null) {
  */
 export async function upsertUserFromWorkos(profile: WorkosProfile) {
   const workosId = profile.id;
-  const creator = isCreatorWorkosId(workosId);
   const email = profile.email || null;
+  const creator = isCreatorProfile(workosId, email);
   const displayName = displayNameOf(profile);
   const avatarUrl = profile.profilePictureUrl ?? null;
 

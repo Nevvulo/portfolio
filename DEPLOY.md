@@ -16,47 +16,47 @@ loaded over SSH. `NEXT_PUBLIC_*` values are baked in at build time; the deploy
 script reads them from the server's `portfolio.env`, so editing that file and
 redeploying is all it takes.
 
-## Every deploy
+## Deploy
 
 ```bash
 scripts/deploy-gg.sh
 ```
 
-Builds, ships, restarts, prints the logs. Needs Docker Desktop running.
-Roll back:
+That's the whole thing, first deploy included. It checks ssh and Docker
+(starting Docker Desktop if needed), asks for any missing secrets, backs up the
+database and applies new `deploy/migrations/*.sql`, builds, ships, restarts,
+checks the homepage and `/api/health` (database + WorkOS), **rolls back on its
+own** if those fail, and installs the daily crons. ~12 minutes.
+
+`scripts/deploy-gg.sh --check` runs the preflight and lists pending migrations
+without changing anything.
+
+### First deploy of the WorkOS + Stripe release
+
+The script stops and asks for:
+
+- confirmation that the WorkOS (Production) and Stripe (live) dashboards are set
+  up; it prints exactly what to set
+- `WORKOS_API_KEY`, `WORKOS_CLIENT_ID`, `STRIPE_WEBHOOK_SECRET` (typed hidden,
+  written only to `gg:~/webstack/portfolio.env.next`)
+- `CREATOR_EMAIL`: your first sign-in with that email takes over the existing
+  creator account (posts, admin), so no `CREATOR_WORKOS_ID` dance is needed
+
+After it finishes: sign in on nev.so, and send a test event from the Stripe
+webhook page.
+
+### Rolling back
+
+Automatic if the post-deploy checks fail. By hand:
 
 ```bash
-ssh gg 'docker tag portfolio:previous portfolio:prod && cd ~/webstack && docker compose up -d portfolio'
+ssh gg 'cd ~/webstack && docker tag portfolio:previous portfolio:prod && cp -p portfolio.env.prev portfolio.env && docker compose up -d portfolio'
 ```
 
-## First deploy of the WorkOS + Stripe release (one time)
+Migrations are additive and stay applied; the previous image runs fine on them.
+Database backups land in `gg:~/webstack/backups/`.
 
-1. **Fill the three placeholders** in the staged env file, then make it live:
-   ```bash
-   ssh gg
-   cd ~/webstack && nano portfolio.env.next   # WORKOS_API_KEY, WORKOS_CLIENT_ID, STRIPE_WEBHOOK_SECRET
-   mv portfolio.env.next portfolio.env        # backup: portfolio.env.bak-2026-11-27
-   ```
-2. **Dashboards**
-   - WorkOS (Production): redirect URI `https://nev.so/callback`, sign-in
-     endpoint `https://nev.so/auth/sign-in`, sign-out redirect `https://nev.so`,
-     Google login enabled with production OAuth credentials.
-   - Stripe (live): webhook `https://nev.so/api/stripe/webhook` (checkout,
-     customer.subscription.*, invoice.*, payment_intent.succeeded,
-     charge.refunded, charge.dispute.*); copy its signing secret into step 1.
-     Save a Customer Portal config; turn on "limit customers to one subscription".
-3. **Database** (additive only: 2 tables, 4 nullable columns, 1 index; reviewed
-   against a copy of the prod schema). Back up, then apply:
-   ```bash
-   ssh gg 'cd ~/webstack && docker exec nevi-postgres pg_dump -U <db user> portfolio | gzip > portfolio-db-2026-11-27.sql.gz'
-   ssh gg 'cd ~/webstack && docker exec -i nevi-postgres psql -U <db user> -d portfolio -v ON_ERROR_STOP=1 < migrations/2026-11-27-workos-stripe.sql'
-   ```
-4. **Deploy:** `scripts/deploy-gg.sh`
-5. **Check:** `https://nev.so/api/health`, sign in once, then put your prod
-   `user_` id in `CREATOR_WORKOS_ID` (portfolio.env) and run
-   `ssh gg 'cd ~/webstack && docker compose up -d portfolio'` (env only, no rebuild).
-   Send a Stripe test webhook; buy and refund one plan.
-6. **Cron** (nothing calls it since Vercel): `crontab -e` on gg:
-   ```
-   7 6 * * * curl -fsS -H "Authorization: Bearer <CRON_SECRET>" https://nev.so/api/cron/sync-views >/dev/null
-   ```
+### Adding a migration
+
+Drop a `.sql` file in `deploy/migrations/` (no BEGIN/COMMIT; the script wraps
+each file in a transaction and records it in the `deploy_migrations` table).
