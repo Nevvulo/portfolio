@@ -100,7 +100,7 @@ if [[ -n "$MISSING" || $NEED_CREATOR == 1 ]]; then
                  sign-in endpoint  https://nev.so/auth/sign-in
                  sign-out redirect https://nev.so
     • Authentication → Google: enabled, using your own Google OAuth client
-    • API Keys: copy the API key (sk_live_…) and Client ID (client_…)
+    • API Keys: copy the API key (sk_…) and Client ID (client_…)
 
   Stripe → LIVE mode
     • Developers → Webhooks → add endpoint https://nev.so/api/stripe/webhook
@@ -116,7 +116,7 @@ TXT
 
   for key in $MISSING; do
     case "$key" in
-      WORKOS_API_KEY) hint="sk_live_" ;;
+      WORKOS_API_KEY) hint="sk_" ;;
       WORKOS_CLIENT_ID) hint="client_" ;;
       STRIPE_WEBHOOK_SECRET) hint="whsec_" ;;
       *) hint="" ;;

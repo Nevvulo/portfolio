@@ -37,6 +37,7 @@ ARG DATABASE_URL
 # Next's build needs more heap than Node's default
 ARG NODE_OPTIONS
 
+ENV DB_POOL_MAX=2
 RUN bun run build
 
 FROM node:22-alpine AS runner

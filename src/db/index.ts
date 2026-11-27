@@ -20,7 +20,10 @@ const sql: Sql = onServer
   ? (globalForDb.__nevuloSql ??
     // biome-ignore lint/style/noNonNullAssertion: the server cannot start without it
     postgres(process.env.DATABASE_URL!, {
-      max: 10,
+      // DB_POOL_MAX is lowered in the Docker build: Next prerenders with one
+      // worker per CPU and each opens its own pool against the shared prod DB.
+      max: Number(process.env.DB_POOL_MAX) || 10,
+      idle_timeout: 20,
       // Columns are `timestamp` (no zone) and read back as UTC, so `now()`
       // defaults must be evaluated in UTC too. A local Postgres defaults to the
       // machine's zone, which made new rows appear hours in the future.
