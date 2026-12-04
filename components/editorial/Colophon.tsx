@@ -14,6 +14,7 @@ import styled from "styled-components";
 import { NevuloLockup } from "@/components/brand/NevuloLockup";
 import { Divider } from "@/components/decor/Divider";
 import { FadeUp } from "@/components/motion/FadeUp";
+import { GOLFQUEST } from "@/constants/golfquest";
 import Socials from "@/constants/socials";
 
 const SOCIALS: Array<{ label: string; href: string; icon: IconDefinition }> = [
@@ -26,6 +27,7 @@ const SOCIALS: Array<{ label: string; href: string; icon: IconDefinition }> = [
 
 /** The small print every page should be one click from */
 const SMALL_PRINT = [
+  { label: "play golfquest", href: GOLFQUEST.url },
   { label: "credits", href: "/credits" },
   { label: "privacy", href: "/privacy" },
   { label: "terms", href: "/terms" },

@@ -11,6 +11,7 @@
  * FEATURES.consultancy in constants/features.ts.
  */
 
+import { GOLFQUEST } from "./golfquest";
 import Socials from "./socials";
 
 /** Hide a whole chapter by setting it to false. Dividers adjust on their own. */
@@ -80,7 +81,7 @@ export const INFO_WHAT_I_LIKE = {
       show: true,
       icon: "gamepad",
       item: "making experiences",
-      aside: "golfquest is the current one",
+      aside: "golfquest is the current one, in pre-release now",
     },
     { show: true, icon: "headphones", item: "drum & bass", aside: "i produce it and dj it" },
     { show: true, icon: "zap", item: "performance", aside: "making it unreasonably fast and scalable" },
@@ -118,7 +119,7 @@ export const INFO_WHAT_I_DO = {
     {
       show: true,
       term: "games",
-      description: "On Roblox now, Steam soon. Golfquest lands in {{2026}}.",
+      description: `On Roblox now, Steam soon. [Golfquest](${GOLFQUEST.url}) is out in pre-release: come play it.`,
       link: { href: "/games", label: "play", ariaLabel: "see my games" },
     },
     {

@@ -36,7 +36,7 @@ export default function GamesPage() {
             </GameMedia>
             <GameContent>
               <HandTagRow>
-                <HandTag>Coming 2026</HandTag>
+                <HandTag>Pre-release · play now</HandTag>
                 <HandTag>Roblox</HandTag>
               </HandTagRow>
               <GameTitle>
@@ -45,7 +45,7 @@ export default function GamesPage() {
               </GameTitle>
               <GameDescription>
                 A golf adventure game combining precision mechanics with exploration through
-                beautifully crafted courses.
+                beautifully crafted courses. Out now in pre-release on Roblox.
               </GameDescription>
               <GameTags>
                 <GameTag $tone="mint">Golf</GameTag>

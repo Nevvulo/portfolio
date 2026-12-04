@@ -188,6 +188,17 @@ const nextConfig = {
         permanent: true,
         basePath: false,
       },
+      // Golfquest short links (shareable; temporary so the target can change)
+      {
+        source: "/golfquest",
+        destination: "https://www.roblox.com/games/126968622888246/Golfquest",
+        permanent: false,
+      },
+      {
+        source: "/play",
+        destination: "https://www.roblox.com/games/126968622888246/Golfquest",
+        permanent: false,
+      },
       // Blog -> Learn redirects (articles moved from /blog to /learn)
       {
         source: "/blog",
@@ -258,7 +269,7 @@ const nextConfig = {
 
   // Baseline security headers on every response. There is deliberately no
   // Content-Security-Policy yet: the site runs inline boot scripts and embeds
-  // Twitch, Discord, YouTube and Calendly, so a policy needs its own pass.
+  // Twitch, Discord, YouTube and Cal.com, so a policy needs its own pass.
   async headers() {
     return [
       {

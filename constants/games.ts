@@ -1,5 +1,6 @@
 import type { ProjectProps, ProjectStyleProps } from "../components/project";
 import Golfquest, { GolfquestPreview } from "../pages/games/golfquest";
+import { GOLFQUEST } from "./golfquest";
 
 export type Game = ProjectProps & ProjectStyleProps;
 export const Games: Game[] = [
@@ -10,7 +11,7 @@ export const Games: Game[] = [
     component: Golfquest,
     maintained: true,
     links: {
-      website: "https://www.roblox.com/games/golfquest", // Update with actual link when available
+      website: GOLFQUEST.url,
     },
   },
 ];

@@ -13,9 +13,11 @@ import { PageHeader } from "@/components/editorial/PageHeader";
 import { FadeUp, FadeUpGroup } from "@/components/motion/FadeUp";
 import { STAGGER } from "@/constants/motion";
 import { useVeil } from "@/lib/veil-store";
+import { Button } from "@/components/ui/Button";
+import { GOLFQUEST } from "@/constants/golfquest";
 
 const id = "golfquest";
-const shortDescription = "A golf adventure game on Roblox";
+const shortDescription = "A golf adventure game on Roblox, out now in pre-release";
 
 /** The banner follows the PageHeader entrance (spec §5.4) */
 const FIRST_BLOCK_DELAY_MS = 420;
@@ -47,7 +49,7 @@ const Golfquest: React.FC = () => {
       <SimpleNavbar backRoute="/games" />
       <PageHeader
         title="Golfquest"
-        annotation="in development"
+        annotation={GOLFQUEST.status}
         lede={`${shortDescription}.`}
         actions={
           <>
@@ -61,6 +63,9 @@ const Golfquest: React.FC = () => {
             />
             <GameBadge $tone="mint">Golf</GameBadge>
             <GameBadge $tone="rose">Adventure</GameBadge>
+            <Button href={GOLFQUEST.url} external target="_blank" rel="noopener" trailing="external">
+              {GOLFQUEST.playLabel}
+            </Button>
           </>
         }
       />
@@ -87,7 +92,11 @@ const Golfquest: React.FC = () => {
           <ContentHeader>Golf meets adventure</ContentHeader>
           <ContentText>
             Golfquest is a golf adventure I&apos;m building on Roblox: precise shots, wide courses
-            and a few secrets tucked into the rough.
+            and a few secrets tucked into the rough. It&apos;s in pre-release now, so you can{" "}
+            <a href={GOLFQUEST.url} target="_blank" rel="noopener">
+              play Golfquest on Roblox
+            </a>{" "}
+            today and help shape it before full launch.
           </ContentText>
         </ContentGroup>
 
@@ -103,6 +112,22 @@ const Golfquest: React.FC = () => {
             personalize your player.
           </ContentText>
         </ContentGroup>
+
+        <ContentGroup forwardedAs="section" stagger={CONTENT_STAGGER_MS}>
+          <ContentHeader>Play the pre-release</ContentHeader>
+          <ContentText>
+            Things will change, break and get better every week. Jump in, tell me what feels
+            off, and come hang out in the Discord while it grows.
+          </ContentText>
+          <PlayRow>
+            <Button href={GOLFQUEST.url} external target="_blank" rel="noopener" trailing="external">
+              {GOLFQUEST.playLabel}
+            </Button>
+            <Button variant="ghost" href="/learn/golfquest-code" trailing="arrow">
+              how it&apos;s built
+            </Button>
+          </PlayRow>
+        </ContentGroup>
       </MainContent>
 
       <PageFooter />
@@ -111,12 +136,12 @@ const Golfquest: React.FC = () => {
         <title>Golfquest | Nevulo</title>
         <meta
           name="description"
-          content="Golfquest is an exciting golf adventure game on Roblox. Explore unique courses, master golf mechanics, and compete with friends!"
+          content="Golfquest is a golf adventure game on Roblox, playable now in pre-release. Explore unique courses, master golf mechanics, and compete with friends."
         />
         <meta property="og:title" content="Golfquest | Nevulo" />
         <meta
           property="og:description"
-          content="An exciting golf adventure game on Roblox combining precision golf with exploration and multiplayer fun."
+          content="A golf adventure game on Roblox combining precision golf with exploration and multiplayer fun. Play the pre-release now."
         />
         <meta property="og:type" content="website" />
         <meta property="og:site_name" content="Nevulo" />
@@ -128,10 +153,30 @@ const Golfquest: React.FC = () => {
         <meta property="og:image:height" content="630" />
         <meta name="twitter:card" content="summary_large_image" />
         <meta name="twitter:title" content="Golfquest | Nevulo" />
-        <meta name="twitter:description" content="An exciting golf adventure game on Roblox." />
+        <meta name="twitter:description" content="A golf adventure game on Roblox. Play the pre-release now." />
         <meta
           name="twitter:image"
           content="https://nev.so/api/og?title=Golfquest&subtitle=Roblox%20Golf%20Adventure%20Game"
+        />
+        <link rel="canonical" href="https://nev.so/games/golfquest" />
+        <script
+          type="application/ld+json"
+          // biome-ignore lint/security/noDangerouslySetInnerHtml: static JSON-LD
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify({
+              "@context": "https://schema.org",
+              "@type": "VideoGame",
+              name: "Golfquest",
+              description: shortDescription,
+              url: "https://nev.so/games/golfquest",
+              sameAs: [GOLFQUEST.url],
+              gamePlatform: "Roblox",
+              genre: ["Sports", "Adventure"],
+              playMode: ["SinglePlayer", "MultiPlayer"],
+              author: { "@type": "Person", name: "Blake Ward", alternateName: "Nevulo", url: "https://nev.so" },
+              offers: { "@type": "Offer", price: "0", priceCurrency: "USD", url: GOLFQUEST.url },
+            }),
+          }}
         />
       </Head>
     </PageWrapper>
@@ -260,6 +305,13 @@ const ContentHeader = styled.h2`
   line-height: 1.15;
   text-transform: lowercase;
   color: var(--ink);
+`;
+
+const PlayRow = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 18px;
 `;
 
 const ContentText = styled.p`
