@@ -3,27 +3,23 @@
 import { useEffect, useMemo, useState } from "react";
 import styled, { keyframes } from "styled-components";
 
-export type CalendlyEmbedProps = {
-  /** A Calendly scheduling link, e.g. https://calendly.com/nevulo/intro-call */
+export type CalEmbedProps = {
+  /** A Cal.com booking link, e.g. https://cal.com/nevulo/15min */
   url: string;
   /** Prefills the invitee fields when the visitor already sent the form */
   prefill?: { name?: string; email?: string; notes?: string };
-  /** Fires once Calendly reports the meeting as booked */
+  /** Fires once Cal.com reports the meeting as booked */
   onScheduled?: () => void;
 };
 
-/** Calendly's embed colours (hex without #) per site theme */
-const THEME_COLORS = {
-  dark: { background: "24142a", text: "fbf3f6", primary: "f5a3c7" },
-  light: { background: "fffaf8", text: "2a1630", primary: "a82a62" },
-} as const;
-
 const DEFAULT_HEIGHT = 720;
 
-const isCalendlyEvent = (event: MessageEvent) =>
-  event.origin === "https://calendly.com" &&
-  typeof event.data?.event === "string" &&
-  event.data.event.startsWith("calendly.");
+/** Cal.com posts `{ originator: "CAL", type, data }` messages from its iframe */
+type CalMessage = {
+  originator?: string;
+  type?: string;
+  data?: { iframeHeight?: number | string };
+};
 
 function useSiteTheme(): "dark" | "light" {
   const [theme, setTheme] = useState<"dark" | "light">("dark");
@@ -39,55 +35,53 @@ function useSiteTheme(): "dark" | "light" {
 }
 
 /**
- * Calendly's inline widget, rendered as the iframe its widget.js would build
- * (no third-party script on the homepage). Calendly posts `calendly.*`
- * messages to the parent: `page_height` sizes the frame to its content and
- * `event_scheduled` reports the booking.
+ * Cal.com's booking widget, rendered as a plain iframe (no third-party script
+ * on the homepage). The `/embed` path puts Cal.com into embed mode; it posts
+ * `__dimensionChanged` messages to size the frame and `bookingSuccessfulV2`
+ * when the meeting is booked.
  */
-export function CalendlyEmbed({ url, prefill, onScheduled }: CalendlyEmbedProps) {
+export function CalEmbed({ url, prefill, onScheduled }: CalEmbedProps) {
   const theme = useSiteTheme();
   const [loaded, setLoaded] = useState(false);
   const [height, setHeight] = useState(DEFAULT_HEIGHT);
-  const [host, setHost] = useState<string | null>(null);
-
-  useEffect(() => setHost(window.location.host), []);
 
   const src = useMemo(() => {
-    if (!host) return null;
     try {
-      const target = new URL(url);
-      const colors = THEME_COLORS[theme];
-      target.searchParams.set("embed_domain", host);
-      target.searchParams.set("embed_type", "Inline");
-      target.searchParams.set("hide_gdpr_banner", "1");
-      target.searchParams.set("background_color", colors.background);
-      target.searchParams.set("text_color", colors.text);
-      target.searchParams.set("primary_color", colors.primary);
+      // Tolerate protocol-relative links like //cal.com/nevulo/intro-call
+      const target = new URL(url.startsWith("//") ? `https:${url}` : url);
+      target.pathname = target.pathname.replace(/\/+$/, "");
+      if (!target.pathname.endsWith("/embed")) target.pathname += "/embed";
+      target.searchParams.set("embed", "");
+      target.searchParams.set("embedType", "inline");
+      target.searchParams.set("theme", theme);
       if (prefill?.name) target.searchParams.set("name", prefill.name);
       if (prefill?.email) target.searchParams.set("email", prefill.email);
-      if (prefill?.notes) target.searchParams.set("a1", prefill.notes.slice(0, 900));
+      if (prefill?.notes) target.searchParams.set("notes", prefill.notes.slice(0, 900));
       return target.toString();
     } catch {
       return null;
     }
-  }, [url, host, theme, prefill?.name, prefill?.email, prefill?.notes]);
+  }, [url, theme, prefill?.name, prefill?.email, prefill?.notes]);
 
   useEffect(() => {
+    if (!src) return;
+    const origin = new URL(src).origin;
     const onMessage = (event: MessageEvent) => {
-      if (!isCalendlyEvent(event)) return;
-      const { event: name, payload } = event.data as {
-        event: string;
-        payload?: { height?: string };
-      };
-      if (name === "calendly.page_height" && payload?.height) {
-        const next = Number.parseInt(payload.height, 10);
-        if (Number.isFinite(next) && next > 300) setHeight(next);
+      if (event.origin !== origin) return;
+      const message = event.data as CalMessage | undefined;
+      if (message?.originator !== "CAL") return;
+      const raw = message.data?.iframeHeight;
+      const next = typeof raw === "number" ? raw : Number.parseInt(String(raw), 10);
+      if (message.type === "__dimensionChanged" && Number.isFinite(next) && next > 300) {
+        setHeight(next);
       }
-      if (name === "calendly.event_scheduled") onScheduled?.();
+      if (message.type === "bookingSuccessfulV2" || message.type === "bookingSuccessful") {
+        onScheduled?.();
+      }
     };
     window.addEventListener("message", onMessage);
     return () => window.removeEventListener("message", onMessage);
-  }, [onScheduled]);
+  }, [src, onScheduled]);
 
   // A theme or prefill change reloads the frame
   // biome-ignore lint/correctness/useExhaustiveDependencies: src is the trigger

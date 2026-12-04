@@ -6,7 +6,7 @@ import { type RefObject, useCallback, useEffect, useRef, useState } from "react"
 import styled, { createGlobalStyle, css } from "styled-components";
 import { Annotation } from "@/components/decor/Annotation";
 import { Sparkle } from "@/components/decor/Sparkle";
-import { CalendlyEmbed } from "@/components/home/consultancy/CalendlyEmbed";
+import { CalEmbed } from "@/components/home/consultancy/CalEmbed";
 import { ClientCards } from "@/components/home/consultancy/ClientCards";
 import { PromptBox } from "@/components/home/consultancy/PromptBox";
 import { Questions } from "@/components/home/consultancy/Questions";
@@ -145,7 +145,7 @@ function useStageFocus(ref: RefObject<HTMLElement | null>) {
  * types a cheeky prompt; the questions a prototype can't answer fade in; the
  * turn ("that's where I can help") lands big; the companies Blake has shipped
  * for back it up; and the close leads into a two-path picker: book a call
- * (Calendly) or send details (the enquiry form). Either path offers the other
+ * (Cal.com) or send details (the enquiry form). Either path offers the other
  * once it's done.
  */
 export function Consultancy() {
@@ -334,9 +334,9 @@ export function Consultancy() {
                           </DoneFollow>
                         )}
                       </Done>
-                    ) : CONSULTANCY.calendlyUrl ? (
-                      <CalendlyEmbed
-                        url={CONSULTANCY.calendlyUrl}
+                    ) : CONSULTANCY.calUrl ? (
+                      <CalEmbed
+                        url={CONSULTANCY.calUrl}
                         prefill={
                           sent
                             ? { name: sent.name, email: sent.email, notes: sent.description }

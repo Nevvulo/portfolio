@@ -4,7 +4,7 @@
  * House rule for this copy: plain first person, concrete nouns, no em dashes.
  *
  * Env overrides (all optional, NEXT_PUBLIC_* so they reach the client):
- * - NEXT_PUBLIC_CALENDLY_URL          e.g. https://calendly.com/nevulo/intro-call
+ * - NEXT_PUBLIC_CAL_URL              e.g. https://cal.com/nevulo/15min
  * - NEXT_PUBLIC_CONSULTANCY_HEADLINE  "first line|second line" (the pipe splits
  *                                     the plain lead from the gradient payoff)
  */
@@ -91,8 +91,8 @@ export const CONSULTANCY = {
     },
   },
 
-  /** Calendly scheduling link; booking falls back to email when unset */
-  calendlyUrl: process.env.NEXT_PUBLIC_CALENDLY_URL ?? "",
+  /** Cal.com scheduling link; defaults to the 15 minute intro call */
+  calUrl: process.env.NEXT_PUBLIC_CAL_URL || "https://cal.com/nevulo/15min",
 
   /** Promise shown after a form submission */
   replyPromise: "within 2 business days",

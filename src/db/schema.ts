@@ -1084,7 +1084,7 @@ export const consultancyInquiries = pgTable(
     company: varchar("company", { length: 120 }),
     // e.g. "under-5k" | "5k-15k" | "15k-50k" | "50k-plus" | "unsure"
     budget: varchar("budget", { length: 20 }),
-    // true when the enquirer also booked a call through Calendly
+    // true when the enquirer also booked a call through Cal.com
     bookedCall: boolean("booked_call").notNull().default(false),
     // new | contacted | quoted | accepted | declined | archived
     status: varchar("status", { length: 20 }).notNull().default("new"),
