@@ -16,7 +16,7 @@ async function generateRssFeed(posts: Blogmap) {
   const date = new Date();
   const author = {
     name: "Blake Ward",
-    email: "hello@nev.so",
+    email: "blake@nev.so",
     link: "https://nev.so",
   };
 

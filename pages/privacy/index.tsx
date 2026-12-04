@@ -252,7 +252,7 @@ export default function Privacy() {
           </List>
           <Paragraph>
             To exercise these rights, contact me at{" "}
-            <TextLink href="mailto:support@nev.so">support@nev.so</TextLink>. I will respond within
+            <TextLink href="mailto:blake@nev.so">blake@nev.so</TextLink>. I will respond within
             30 days.
           </Paragraph>
         </Section>
@@ -300,7 +300,7 @@ export default function Privacy() {
             This website and the Nevulounge are not intended for users under 16 years of age. I do
             not knowingly collect personal information from children under 16. If you believe a
             child under 16 has provided me with personal information, please contact me at{" "}
-            <TextLink href="mailto:support@nev.so">support@nev.so</TextLink> so I can delete such
+            <TextLink href="mailto:blake@nev.so">blake@nev.so</TextLink> so I can delete such
             information.
           </Paragraph>
         </Section>
@@ -332,7 +332,7 @@ export default function Privacy() {
           <ContactInfo>
             <Paragraph>
               <strong>Email:</strong>{" "}
-              <TextLink href="mailto:support@nev.so">support@nev.so</TextLink>
+              <TextLink href="mailto:blake@nev.so">blake@nev.so</TextLink>
             </Paragraph>
             <Paragraph>
               <strong>Location:</strong> Melbourne, Victoria, Australia

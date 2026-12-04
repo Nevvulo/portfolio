@@ -236,7 +236,7 @@ export default function AIDisclosure() {
           <SectionHeader>Questions?</SectionHeader>
           <Paragraph>
             If you have questions about any specific article or my content creation process, feel
-            free to reach out at <TextLink href="mailto:support@nev.so">support@nev.so</TextLink>.
+            free to reach out at <TextLink href="mailto:blake@nev.so">blake@nev.so</TextLink>.
           </Paragraph>
         </Section>
 

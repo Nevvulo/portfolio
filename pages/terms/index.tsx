@@ -150,7 +150,7 @@ export default function Terms() {
               Supporter subscriptions are generally non-refundable. However, this does not affect
               your rights under the Australian Consumer Law. If you believe you are entitled to a
               refund under consumer protection laws, please contact{" "}
-              <TextLink href="mailto:support@nev.so">support@nev.so</TextLink>.
+              <TextLink href="mailto:blake@nev.so">blake@nev.so</TextLink>.
             </Paragraph>
           </SubSection>
           <SubSection>
@@ -179,7 +179,7 @@ export default function Terms() {
           </List>
           <Paragraph>
             If you find errors or outdated information, please let me know at{" "}
-            <TextLink href="mailto:support@nev.so">support@nev.so</TextLink> so I can correct it.
+            <TextLink href="mailto:blake@nev.so">blake@nev.so</TextLink> so I can correct it.
           </Paragraph>
         </Section>
 
@@ -349,7 +349,7 @@ export default function Terms() {
           <ContactInfo>
             <Paragraph>
               <strong>Email:</strong>{" "}
-              <TextLink href="mailto:support@nev.so">support@nev.so</TextLink>
+              <TextLink href="mailto:blake@nev.so">blake@nev.so</TextLink>
             </Paragraph>
             <Paragraph>
               <strong>Location:</strong> Melbourne, Victoria, Australia

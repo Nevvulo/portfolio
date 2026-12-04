@@ -6,7 +6,6 @@ import {
   faLinkedin,
   faMastodon,
   faReddit,
-  faTiktok,
   faTwitch,
   faYoutube,
 } from "@fortawesome/free-brands-svg-icons";
@@ -27,8 +26,7 @@ export type SocialPlatform =
   | "youtube"
   | "mastodon"
   | "reddit"
-  | "email"
-  | "tiktok";
+  | "email";
 
 const PLATFORMS: Record<SocialPlatform, { label: string; href: string; icon: IconDefinition }> = {
   github: { label: "GitHub", href: Socials.GitHub, icon: faGithub },
@@ -38,13 +36,11 @@ const PLATFORMS: Record<SocialPlatform, { label: string; href: string; icon: Ico
   mastodon: { label: "Mastodon", href: Socials.Mastodon, icon: faMastodon },
   reddit: { label: "Reddit", href: Socials.Reddit, icon: faReddit },
   email: { label: "E-mail", href: `mailto:${Socials.Email}`, icon: faEnvelope },
-  tiktok: { label: "TikTok", href: Socials.TikTok, icon: faTiktok },
 };
 
 interface ExtraSocialLinks {
   linkedIn?: boolean;
   email?: boolean;
-  tiktok?: boolean;
   mastodon?: boolean;
 }
 
@@ -69,7 +65,6 @@ function legacyPlatforms(include: ExtraSocialLinks, hideTwitch: boolean): Social
   const list: SocialPlatform[] = [];
   if (!hideTwitch) list.push("twitch");
   list.push("youtube");
-  if (include.tiktok) list.push("tiktok");
   list.push("reddit", "github");
   if (include.email) list.push("email");
   if (include.linkedIn) list.push("linkedin");
