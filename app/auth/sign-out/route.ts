@@ -1,7 +1,7 @@
 import { signOut } from "@workos-inc/authkit-nextjs";
 import { cookies } from "next/headers";
 import { type NextRequest, NextResponse } from "next/server";
-import { isAuthConfigured, sessionCookieName } from "@/src/lib/auth/session";
+import { isAuthConfigured, publicUrl, sessionCookieName } from "@/src/lib/auth/session";
 
 export const dynamic = "force-dynamic";
 
@@ -12,12 +12,12 @@ export const dynamic = "force-dynamic";
 async function handle(request: NextRequest) {
   if (!isAuthConfigured()) {
     (await cookies()).delete(sessionCookieName());
-    return NextResponse.redirect(new URL("/", request.url), 303);
+    return NextResponse.redirect(publicUrl("/", request), 303);
   }
   // signOut() deletes the cookie, then redirect()s (throws NEXT_REDIRECT) to the
   // WorkOS logout URL, or to "/" when there was no session.
   await signOut();
-  return NextResponse.redirect(new URL("/", request.url), 303);
+  return NextResponse.redirect(publicUrl("/", request), 303);
 }
 
 export const GET = handle;

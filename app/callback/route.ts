@@ -1,7 +1,7 @@
 import { handleAuth } from "@workos-inc/authkit-nextjs";
 import { type NextRequest, NextResponse } from "next/server";
 import { upsertUserFromWorkos } from "@/src/db/auth";
-import { isAuthConfigured } from "@/src/lib/auth/session";
+import { isAuthConfigured, publicOrigin, publicUrl } from "@/src/lib/auth/session";
 
 export const dynamic = "force-dynamic";
 
@@ -13,6 +13,8 @@ export const dynamic = "force-dynamic";
  */
 const authHandler = handleAuth({
   returnPathname: "/",
+  // Without this the SDK redirects to request.url's origin, http://0.0.0.0:3000 in Docker
+  baseURL: publicOrigin(),
   onSuccess: async ({ user }) => {
     try {
       await upsertUserFromWorkos(user);
@@ -23,11 +25,11 @@ const authHandler = handleAuth({
   },
   onError: ({ error, request }) => {
     console.error("[auth] callback failed:", error);
-    return NextResponse.redirect(new URL("/?auth_error=1", request.url));
+    return NextResponse.redirect(publicUrl("/?auth_error=1", request));
   },
 });
 
 export function GET(request: NextRequest) {
-  if (!isAuthConfigured()) return NextResponse.redirect(new URL("/", request.url));
+  if (!isAuthConfigured()) return NextResponse.redirect(publicUrl("/", request));
   return authHandler(request);
 }

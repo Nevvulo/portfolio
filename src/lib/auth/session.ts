@@ -42,6 +42,29 @@ export function isAuthConfigured() {
   );
 }
 
+/**
+ * The browser-facing origin for auth redirects. In the Docker image Next listens
+ * on HOSTNAME=0.0.0.0, so `request.url` is http://0.0.0.0:3000/… and must not be
+ * used to build redirects. NEXT_PUBLIC_URL wins, then the WorkOS redirect URI's
+ * origin, then the request (local dev).
+ */
+export function publicOrigin(request?: { url: string }): string | undefined {
+  const configured = process.env.NEXT_PUBLIC_URL?.trim().replace(/\/+$/, "");
+  if (configured) return configured;
+  try {
+    const redirectUri = process.env.NEXT_PUBLIC_WORKOS_REDIRECT_URI;
+    if (redirectUri) return new URL(redirectUri).origin;
+  } catch {
+    // fall through to the request
+  }
+  return request ? new URL(request.url).origin : undefined;
+}
+
+/** An absolute URL on the public origin, for NextResponse.redirect */
+export function publicUrl(path: string, request: { url: string }): URL {
+  return new URL(path, publicOrigin(request));
+}
+
 interface SealedSession {
   accessToken: string;
   refreshToken: string;
