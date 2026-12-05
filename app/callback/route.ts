@@ -1,5 +1,7 @@
 import { handleAuth } from "@workos-inc/authkit-nextjs";
+import { cookies } from "next/headers";
 import { type NextRequest, NextResponse } from "next/server";
+import { AUTH_HINT_COOKIE } from "@/lib/theme-boot";
 import { upsertUserFromWorkos } from "@/src/db/auth";
 import { isAuthConfigured, publicOrigin, publicUrl } from "@/src/lib/auth/session";
 
@@ -16,6 +18,14 @@ const authHandler = handleAuth({
   // Without this the SDK redirects to request.url's origin, http://0.0.0.0:3000 in Docker
   baseURL: publicOrigin(),
   onSuccess: async ({ user }) => {
+    // Readable hint for the head boot script (not a credential): lets the very
+    // first page after sign-in skip painting the signed-out homepage
+    (await cookies()).set(AUTH_HINT_COOKIE, "1", {
+      path: "/",
+      sameSite: "lax",
+      secure: process.env.NODE_ENV === "production",
+      maxAge: 60 * 60 * 24 * 400,
+    });
     try {
       await upsertUserFromWorkos(user);
     } catch (error) {

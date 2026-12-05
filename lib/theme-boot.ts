@@ -8,7 +8,11 @@
  *    which keys every token in styles/tokens.css
  *  - `reveal-ready`, which arms the FadeUp hidden state (no JS = all visible;
  *    never set under prefers-reduced-motion, so nothing waits to be revealed)
- *  - `intro-pending` / `intro-soft` on "/" only, when motion is allowed
+ *  - `data-auth="in"` when this browser is probably signed in (the hint cookie
+ *    set at sign-in, or the cached user), which hides `[data-signed-out-only]`
+ *    so a returning member never sees the public homepage flash first
+ *  - `intro-pending` / `intro-soft` on "/" only, when motion is allowed and
+ *    the visit isn't a signed-in one
  * A failsafe drops those classes after 4s unless the FadeUp module
  * (`window.__nevReveal`) or HomePage (`window.__nevIntro`) has taken over.
  */
@@ -20,6 +24,11 @@ export const INTRO_ALWAYS_REPLAY = false;
 
 /** localStorage key for an explicit light/dark choice (absent = follow the OS) */
 export const THEME_OVERRIDE_KEY = "theme-override";
+/** Non-httpOnly cookie set on sign-in (app/callback) and cleared on sign-out: "probably signed in" */
+export const AUTH_HINT_COOKIE = "nev-signed-in";
+/** localStorage key holding the last known AuthUser, for an instant first render */
+export const AUTH_CACHE_KEY = "nev-auth-user";
+
 /** sessionStorage key set once the full homepage intro has played */
 export const INTRO_SESSION_KEY = "nevulo-intro";
 /** `?intro` in the URL forces the full intro even when the session has seen it */
@@ -34,7 +43,9 @@ var t=o==="light"||o==="dark"?o:(mm("(prefers-color-scheme: light)")?"light":"da
 d.dataset.theme=t;d.style.colorScheme=t;
 var rm=mm("(prefers-reduced-motion: reduce)");
 if(!rm)d.classList.add("reveal-ready");
-if(location.pathname==="/"&&!rm){
+var a=false;try{a=/(?:^|; )${AUTH_HINT_COOKIE}=1(?:;|$)/.test(document.cookie)||!!localStorage.getItem(${JSON.stringify(AUTH_CACHE_KEY)})}catch(e){}
+if(a)d.dataset.auth="in";
+if(location.pathname==="/"&&!rm&&!a){
 var seen=false;
 if(!${JSON.stringify(INTRO_ALWAYS_REPLAY)}){try{seen=sessionStorage.getItem(${JSON.stringify(INTRO_SESSION_KEY)})==="1"&&!${INTRO_REPLAY_PARAM.toString()}.test(location.search)}catch(e){}}
 d.classList.add("intro-pending");if(seen)d.classList.add("intro-soft");

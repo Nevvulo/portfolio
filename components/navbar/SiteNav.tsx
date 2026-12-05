@@ -217,7 +217,7 @@ export function SiteNav({
 
       {/* Auth — always visible */}
       <AuthContainer>
-        <SignedOut>
+        <SignedOut prePaint>
           <SignInButton mode="modal">
             <LoginButton type="button" {...ripple}>
               log in

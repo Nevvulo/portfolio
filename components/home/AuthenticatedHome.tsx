@@ -76,7 +76,8 @@ export function AuthenticatedHome({ discordWidget, allWidgetPosts, featuredConte
     staleTime: 30_000,
   });
 
-  const displayName = dbUser?.displayName || clerkUser?.firstName || "there";
+  const displayName =
+    dbUser?.displayName || clerkUser?.displayName || clerkUser?.firstName || "there";
   // The signed-in provider picture, the same one the nav shows
   const avatarUrl = clerkUser?.imageUrl || dbUser?.avatarUrl;
 

@@ -7,17 +7,58 @@
 // Loading behaviour: until the first session fetch resolves, `isLoaded` is
 // false, <SignedIn> renders nothing and <SignedOut> renders its children (most
 // visitors are signed out, so the public page paints immediately).
+//
+// Returning members: the last known user is cached in localStorage and used for
+// the first client render (validated by the fetch right after), and the head
+// boot script (lib/theme-boot.ts) sets html[data-auth="in"] before first paint
+// so `<SignedOut prePaint>` blocks never flash. Both are kept in step with every
+// session response here.
 
 import React, {
   createContext,
   useCallback,
   useContext,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
 } from "react";
+import { AUTH_CACHE_KEY, AUTH_HINT_COOKIE } from "@/lib/theme-boot";
 import type { AuthUser, SessionResponse } from "./types";
+
+const useIsomorphicLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
+
+function readCachedUser(): AuthUser | null {
+  try {
+    const raw = localStorage.getItem(AUTH_CACHE_KEY);
+    const parsed = raw ? (JSON.parse(raw) as AuthUser) : null;
+    return parsed && typeof parsed.id === "string" ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Keep the cached user, the hint cookie and html[data-auth] in step with the session */
+function rememberUser(user: AuthUser | null) {
+  try {
+    const root = document.documentElement;
+    const secure = location.protocol === "https:" ? "; Secure" : "";
+    if (user) {
+      localStorage.setItem(AUTH_CACHE_KEY, JSON.stringify(user));
+      // biome-ignore lint/suspicious/noDocumentCookie: a plain readable hint, no Cookie Store API in Safari
+      document.cookie = `${AUTH_HINT_COOKIE}=1; Path=/; Max-Age=34560000; SameSite=Lax${secure}`;
+      root.dataset.auth = "in";
+    } else {
+      localStorage.removeItem(AUTH_CACHE_KEY);
+      // biome-ignore lint/suspicious/noDocumentCookie: see above
+      document.cookie = `${AUTH_HINT_COOKIE}=; Path=/; Max-Age=0; SameSite=Lax${secure}`;
+      delete root.dataset.auth;
+    }
+  } catch {
+    /* storage blocked: the hint just doesn't apply */
+  }
+}
 
 
 interface AuthState {
@@ -50,12 +91,25 @@ export function AuthProvider({
     lastFetch.current = Date.now();
     inflight.current = fetch("/api/auth/session", { credentials: "same-origin", cache: "no-store" })
       .then((res) => (res.ok ? (res.json() as Promise<SessionResponse>) : { user: null }))
-      .then((data) => setState({ isLoaded: true, user: data.user ?? null }))
+      .then((data) => {
+        rememberUser(data.user ?? null);
+        setState({ isLoaded: true, user: data.user ?? null });
+      })
       .catch(() => setState((prev) => ({ isLoaded: true, user: prev.user })))
       .finally(() => {
         inflight.current = null;
       });
     return inflight.current;
+  }, []);
+
+  // Returning member: render from the cached user before the session fetch lands.
+  // A layout effect, so it applies after hydration (which must match the
+  // signed-out server HTML) but before that frame paints.
+  useIsomorphicLayoutEffect(() => {
+    if (initialUser !== undefined) return;
+    const cached = readCachedUser();
+    if (cached) setState((prev) => (prev.isLoaded ? prev : { isLoaded: true, user: cached }));
+    // initialUser only matters on mount
   }, []);
 
   useEffect(() => {
@@ -85,6 +139,7 @@ export function useUser(): { isLoaded: boolean; isSignedIn: boolean; user: AuthU
 
 /** Full-page navigation to the sign-out route (clears the cookie, ends the WorkOS session). */
 export async function signOut(): Promise<void> {
+  rememberUser(null);
   window.location.assign("/auth/sign-out");
 }
 
@@ -105,9 +160,27 @@ export function SignedIn({ children }: { children?: React.ReactNode }) {
   return isLoaded && user ? <>{children}</> : null;
 }
 
-export function SignedOut({ children }: { children?: React.ReactNode }) {
+export function SignedOut({
+  children,
+  prePaint = false,
+}: {
+  children?: React.ReactNode;
+  /**
+   * Also hide this block before first paint when the browser is probably signed
+   * in (html[data-auth="in"], see lib/theme-boot.ts), so it never flashes for
+   * returning members. Wraps the children in a `display: contents` div.
+   */
+  prePaint?: boolean;
+}) {
   const { user } = useAuthState();
-  return user ? null : <>{children}</>;
+  if (user) return null;
+  return prePaint ? (
+    <div data-signed-out-only="" style={{ display: "contents" }}>
+      {children}
+    </div>
+  ) : (
+    <>{children}</>
+  );
 }
 
 function currentPath() {

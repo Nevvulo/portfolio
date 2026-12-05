@@ -10,6 +10,8 @@ export interface AuthUser {
   fullName: string | null;
   /** WorkOS has no usernames; this is the site username from the `users` row, if one is set. */
   username: string | null;
+  /** The site display name from the `users` row (what the UI greets with), if known. */
+  displayName: string | null;
   imageUrl: string | null;
 }
 
@@ -36,7 +38,11 @@ export function fullNameOf(profile: Pick<WorkosProfile, "firstName" | "lastName"
   );
 }
 
-export function toAuthUser(profile: WorkosProfile, username: string | null = null): AuthUser {
+export function toAuthUser(
+  profile: WorkosProfile,
+  username: string | null = null,
+  displayName: string | null = null,
+): AuthUser {
   return {
     id: profile.id,
     email: profile.email || null,
@@ -44,6 +50,7 @@ export function toAuthUser(profile: WorkosProfile, username: string | null = nul
     lastName: profile.lastName,
     fullName: fullNameOf(profile),
     username,
+    displayName,
     imageUrl: profile.profilePictureUrl,
   };
 }

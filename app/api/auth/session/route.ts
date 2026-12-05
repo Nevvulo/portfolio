@@ -15,14 +15,16 @@ export async function GET() {
   }
 
   let username: string | null = null;
+  let displayName: string | null = null;
   try {
     const row = await getOrCreateUserByWorkosId(session.user.id, session.user);
     username = row?.username ?? null;
+    displayName = row?.displayName && row.displayName !== "User" ? row.displayName : null;
   } catch (error) {
     console.error("[auth] session user lookup failed:", error);
   }
 
-  return NextResponse.json({ user: toAuthUser(session.user, username) } satisfies SessionResponse, {
+  return NextResponse.json({ user: toAuthUser(session.user, username, displayName) } satisfies SessionResponse, {
     headers: noStore,
   });
 }

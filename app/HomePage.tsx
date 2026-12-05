@@ -785,7 +785,9 @@ export default function Home({
     homeMountedBefore = true;
     const html = document.documentElement;
 
-    if (prefersReducedMotion()) {
+    // Signed-in visits (boot script hint) skip the intro: it plays on the
+    // public homepage, which they're about to swap out
+    if (prefersReducedMotion() || html.dataset.auth === "in") {
       releaseIntroClasses();
       setRole({ start: true });
       setIntroPhase("done");
@@ -1274,7 +1276,7 @@ export default function Home({
       </SignedIn>
 
       {/* Non-authenticated users see the marketing homepage */}
-      <SignedOut>
+      <SignedOut prePaint>
         <HomeVeil />
         <SiteNav
           variant="home"

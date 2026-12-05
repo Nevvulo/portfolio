@@ -1,6 +1,7 @@
 import { signOut } from "@workos-inc/authkit-nextjs";
 import { cookies } from "next/headers";
 import { type NextRequest, NextResponse } from "next/server";
+import { AUTH_HINT_COOKIE } from "@/lib/theme-boot";
 import { isAuthConfigured, publicUrl, sessionCookieName } from "@/src/lib/auth/session";
 
 export const dynamic = "force-dynamic";
@@ -10,6 +11,7 @@ export const dynamic = "force-dynamic";
  * session. WorkOS then redirects to the dashboard's default sign-out redirect.
  */
 async function handle(request: NextRequest) {
+  (await cookies()).delete(AUTH_HINT_COOKIE);
   if (!isAuthConfigured()) {
     (await cookies()).delete(sessionCookieName());
     return NextResponse.redirect(publicUrl("/", request), 303);

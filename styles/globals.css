@@ -113,6 +113,12 @@ html {
   scrollbar-color: var(--scrollbar) transparent;
 }
 
+/* Probably signed in (head boot script): don't paint signed-out-only UI while
+   the session loads. AuthProvider drops data-auth if the session says otherwise. */
+html[data-auth="in"] [data-signed-out-only] {
+  display: none !important;
+}
+
 /* The intro plate is --bg: keep the canvas on it while the intro runs */
 html.intro-pending body {
   background: var(--bg);
