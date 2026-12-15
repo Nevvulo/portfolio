@@ -147,6 +147,20 @@ TXT
   ok "saved to $HOST:~/$STACK/$TARGET"
 fi
 
+# Consultancy leads go to Discord: copy the webhook from .env.local if the
+# server env doesn't have one (without it, enquiries never reach Discord)
+if [[ -z "$(envget CONSULTANCY_WEBHOOK_URL)" ]]; then
+  LOCAL_HOOK="$(grep -E '^CONSULTANCY_WEBHOOK_URL=' .env.local 2>/dev/null | tail -1 | cut -d= -f2- | sed -E 's/^"(.*)"$/\1/' || true)"
+  if [[ -n "$LOCAL_HOOK" && $CHECK_ONLY != 1 ]]; then
+    envset CONSULTANCY_WEBHOOK_URL "$LOCAL_HOOK"
+    TARGET="portfolio.env"; [[ $FIRST == 1 ]] && TARGET="portfolio.env.next"
+    ssh "$HOST" "umask 077 && cat > ~/$STACK/$TARGET.tmp && mv ~/$STACK/$TARGET.tmp ~/$STACK/$TARGET" <"$WORK/env"
+    ok "CONSULTANCY_WEBHOOK_URL copied from .env.local to $HOST:~/$STACK/$TARGET"
+  else
+    warn "CONSULTANCY_WEBHOOK_URL is empty: consultancy enquiries won't reach Discord"
+  fi
+fi
+
 for required in DATABASE_URL NEXT_PUBLIC_URL NEXT_PUBLIC_WORKOS_REDIRECT_URI NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY \
   WORKOS_API_KEY WORKOS_CLIENT_ID WORKOS_COOKIE_PASSWORD STRIPE_SECRET_KEY STRIPE_WEBHOOK_SECRET CRON_SECRET; do
   [[ -n "$(envget "$required")" ]] || die "$required is empty in the env file"
@@ -287,6 +301,7 @@ S="$(grep -E '^CRON_SECRET=' ~/webstack/portfolio.env | tail -1 | cut -d= -f2- |
   crontab -l 2>/dev/null | grep -v '# portfolio-cron' || true
   echo "7 6 * * * curl -fsS -H 'Authorization: Bearer $S' https://nev.so/api/cron/sync-views >/dev/null 2>&1 # portfolio-cron"
   echo "17 7 * * * curl -fsS -H 'Authorization: Bearer $S' https://nev.so/api/cron/flush-watchtime >/dev/null 2>&1 # portfolio-cron"
+  echo "23 * * * * curl -fsS -H 'Authorization: Bearer $S' https://nev.so/api/cron/expire-entitlements >/dev/null 2>&1 # portfolio-cron"
 } | crontab -
 REMOTE
 ok "daily sync-views + flush-watchtime installed"
