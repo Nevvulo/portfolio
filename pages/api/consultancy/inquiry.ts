@@ -79,50 +79,73 @@ const clip = (value: string, max: number) =>
 
 /**
  * Pings the consultancy Discord webhook (CONSULTANCY_WEBHOOK_URL, falling back
- * to DISCORD_SUPPORT_WEBHOOK_URL). Returns whether the ping was delivered.
+ * to DISCORD_SUPPORT_WEBHOOK_URL). Retries once on a 429/5xx or network error.
+ * Returns whether the ping was delivered.
  */
 async function notifyDiscord(inquiry: Inquiry): Promise<boolean> {
-  const url = process.env.CONSULTANCY_WEBHOOK_URL || process.env.DISCORD_SUPPORT_WEBHOOK_URL;
-  if (!url) return false;
+  const url = (
+    process.env.CONSULTANCY_WEBHOOK_URL ||
+    process.env.DISCORD_SUPPORT_WEBHOOK_URL ||
+    ""
+  ).trim();
+  if (!url) {
+    console.error(
+      "[consultancy/inquiry] CONSULTANCY_WEBHOOK_URL is not set: enquiry saved but Discord was NOT pinged",
+    );
+    return false;
+  }
 
+  const replyLink = `mailto:${inquiry.email}?subject=${encodeURIComponent("Re: your enquiry on nev.so")}`;
   const fields = [
-    { name: "Email", value: inquiry.email, inline: true },
+    { name: "Name", value: inquiry.name, inline: true },
+    { name: "Email", value: `[${inquiry.email}](${replyLink})`, inline: true },
     ...(inquiry.company ? [{ name: "Company", value: inquiry.company, inline: true }] : []),
     { name: "Project", value: PROJECT_LABELS[inquiry.projectType], inline: true },
-    ...(inquiry.budget
-      ? [{ name: "Budget", value: BUDGET_LABELS[inquiry.budget], inline: true }]
-      : []),
+    {
+      name: "Budget",
+      value: inquiry.budget ? BUDGET_LABELS[inquiry.budget] : "Not given",
+      inline: true,
+    },
     { name: "Booked a call", value: inquiry.bookedCall ? "Yes ✅" : "No", inline: true },
   ];
 
-  try {
-    const res = await fetch(url, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        username: "nevulo.xyz leads",
-        allowed_mentions: { parse: [] },
-        embeds: [
-          {
-            title: `New consultancy enquiry — ${clip(inquiry.name, 200)}`,
-            description: clip(inquiry.description, 4000),
-            color: 0xf5a3c7,
-            fields: fields.map((f) => ({ ...f, value: clip(f.value, 1000) })),
-            timestamp: new Date().toISOString(),
-          },
-        ],
-      }),
-      signal: AbortSignal.timeout(5000),
-    });
-    if (!res.ok) {
-      console.error("[consultancy/inquiry] Webhook responded", res.status);
-      return false;
+  const payload = JSON.stringify({
+    username: "nev.so leads",
+    allowed_mentions: { parse: [] },
+    embeds: [
+      {
+        title: clip(`New enquiry from ${inquiry.name}`, 250),
+        url: "https://nev.so/#consultancy",
+        description: clip(inquiry.description, 4000),
+        color: 0xf5a3c7,
+        fields: fields.map((f) => ({ ...f, value: clip(f.value, 1000) })),
+        footer: { text: "nev.so consultancy" },
+        timestamp: new Date().toISOString(),
+      },
+    ],
+  });
+
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    try {
+      const res = await fetch(`${url}${url.includes("?") ? "&" : "?"}wait=true`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: payload,
+        signal: AbortSignal.timeout(8000),
+      });
+      if (res.ok) return true;
+      const detail = await res.text().catch(() => "");
+      console.error(
+        `[consultancy/inquiry] Webhook responded ${res.status} (attempt ${attempt}):`,
+        detail.slice(0, 300),
+      );
+      if (res.status !== 429 && res.status < 500) return false;
+    } catch (error) {
+      console.error(`[consultancy/inquiry] Webhook failed (attempt ${attempt}):`, error);
     }
-    return true;
-  } catch (error) {
-    console.error("[consultancy/inquiry] Webhook failed:", error);
-    return false;
+    if (attempt === 1) await new Promise((r) => setTimeout(r, 1200));
   }
+  return false;
 }
 
 async function saveToDatabase(inquiry: Inquiry): Promise<boolean> {

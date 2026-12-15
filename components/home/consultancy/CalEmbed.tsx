@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import styled, { keyframes } from "styled-components";
 
 export type CalEmbedProps = {
@@ -12,20 +12,69 @@ export type CalEmbedProps = {
   onScheduled?: () => void;
 };
 
-const DEFAULT_HEIGHT = 720;
+/** Cal.com's loader for cal.com-hosted links */
+const EMBED_SCRIPT = "https://app.cal.com/embed/embed.js";
+const NAMESPACE = "nevulo-consult";
+/** Show the "open in a new tab" fallback if the booker isn't up by then */
+const SLOW_MS = 12_000;
 
-/** Cal.com posts `{ originator: "CAL", type, data }` messages from its iframe */
-type CalMessage = {
-  originator?: string;
-  type?: string;
-  data?: { iframeHeight?: number | string };
+type CalApi = ((...args: unknown[]) => void) & {
+  q?: unknown[];
+  ns?: Record<string, CalApi>;
+  loaded?: boolean;
 };
 
+declare global {
+  interface Window {
+    Cal?: CalApi;
+  }
+}
+
+/**
+ * Cal.com's documented loader snippet, typed: it stubs `window.Cal`, queues
+ * every call, and injects embed.js on first use. embed.js replays the queues
+ * once it loads, so callers never wait on the script.
+ */
+function loadCal(): CalApi {
+  if (window.Cal) return window.Cal;
+  const cal = ((...args: unknown[]) => {
+    if (!cal.loaded) {
+      cal.ns = {};
+      const script = document.createElement("script");
+      script.src = EMBED_SCRIPT;
+      script.async = true;
+      document.head.appendChild(script);
+      cal.loaded = true;
+    }
+    const [method, namespace] = args;
+    if (method === "init" && typeof namespace === "string") {
+      const api = ((...inner: unknown[]) => {
+        api.q?.push(inner);
+      }) as CalApi;
+      api.q = [];
+      const ns = cal.ns as Record<string, CalApi>;
+      ns[namespace] = ns[namespace] || api;
+      ns[namespace].q?.push(args);
+      cal.q?.push(["initNamespace", namespace]);
+      return;
+    }
+    cal.q?.push(args);
+  }) as CalApi;
+  cal.q = [];
+  window.Cal = cal;
+  return cal;
+}
+
+const readTheme = (): "dark" | "light" =>
+  typeof document !== "undefined" && document.documentElement.dataset.theme === "light"
+    ? "light"
+    : "dark";
+
 function useSiteTheme(): "dark" | "light" {
-  const [theme, setTheme] = useState<"dark" | "light">("dark");
+  const [theme, setTheme] = useState<"dark" | "light">(readTheme);
   useEffect(() => {
     const root = document.documentElement;
-    const read = () => setTheme(root.dataset.theme === "light" ? "light" : "dark");
+    const read = () => setTheme(readTheme());
     read();
     const observer = new MutationObserver(read);
     observer.observe(root, { attributes: true, attributeFilter: ["data-theme"] });
@@ -34,79 +83,112 @@ function useSiteTheme(): "dark" | "light" {
   return theme;
 }
 
+/** "https://cal.com/nevulo/15min/embed?x" → { origin: "https://cal.com", link: "nevulo/15min" } */
+function parseCalUrl(url: string): { origin: string; link: string; href: string } | null {
+  try {
+    const target = new URL(url.startsWith("//") ? `https:${url}` : url);
+    const link = target.pathname.replace(/\/embed\/?$/, "").replace(/^\/+|\/+$/g, "");
+    if (!link) return null;
+    return { origin: target.origin, link, href: `${target.origin}/${link}` };
+  } catch {
+    return null;
+  }
+}
+
 /**
- * Cal.com's booking widget, rendered as a plain iframe (no third-party script
- * on the homepage). The `/embed` path puts Cal.com into embed mode; it posts
- * `__dimensionChanged` messages to size the frame and `bookingSuccessfulV2`
- * when the meeting is booked.
+ * Cal.com's booking widget via the official embed.js. A bare iframe of the
+ * `/embed` page never shows: Cal.com keeps it hidden until the parent-side
+ * script handshakes with it, so the script is required.
  */
 export function CalEmbed({ url, prefill, onScheduled }: CalEmbedProps) {
   const theme = useSiteTheme();
-  const [loaded, setLoaded] = useState(false);
-  const [height, setHeight] = useState(DEFAULT_HEIGHT);
+  const target = useMemo(() => parseCalUrl(url), [url]);
+  const hostRef = useRef<HTMLDivElement>(null);
+  const [ready, setReady] = useState(false);
+  const [slow, setSlow] = useState(false);
 
-  const src = useMemo(() => {
-    try {
-      // Tolerate protocol-relative links like //cal.com/nevulo/intro-call
-      const target = new URL(url.startsWith("//") ? `https:${url}` : url);
-      target.pathname = target.pathname.replace(/\/+$/, "");
-      if (!target.pathname.endsWith("/embed")) target.pathname += "/embed";
-      target.searchParams.set("embed", "");
-      target.searchParams.set("embedType", "inline");
-      target.searchParams.set("theme", theme);
-      if (prefill?.name) target.searchParams.set("name", prefill.name);
-      if (prefill?.email) target.searchParams.set("email", prefill.email);
-      if (prefill?.notes) target.searchParams.set("notes", prefill.notes.slice(0, 900));
-      return target.toString();
-    } catch {
-      return null;
-    }
-  }, [url, theme, prefill?.name, prefill?.email, prefill?.notes]);
+  // Latest callback without re-registering Cal.com listeners
+  const onScheduledRef = useRef(onScheduled);
+  onScheduledRef.current = onScheduled;
+
+  const name = prefill?.name;
+  const email = prefill?.email;
+  const notes = prefill?.notes?.slice(0, 900);
 
   useEffect(() => {
-    if (!src) return;
-    const origin = new URL(src).origin;
-    const onMessage = (event: MessageEvent) => {
-      if (event.origin !== origin) return;
-      const message = event.data as CalMessage | undefined;
-      if (message?.originator !== "CAL") return;
-      const raw = message.data?.iframeHeight;
-      const next = typeof raw === "number" ? raw : Number.parseInt(String(raw), 10);
-      if (message.type === "__dimensionChanged" && Number.isFinite(next) && next > 300) {
-        setHeight(next);
-      }
-      if (message.type === "bookingSuccessfulV2" || message.type === "bookingSuccessful") {
-        onScheduled?.();
+    const host = hostRef.current;
+    if (!target || !host) return;
+
+    setReady(false);
+    setSlow(false);
+    host.innerHTML = "";
+
+    const Cal = loadCal();
+    Cal("init", NAMESPACE, { origin: target.origin });
+    const api = Cal.ns?.[NAMESPACE];
+    if (!api) return;
+
+    let alive = true;
+    // Any sign of life from the booker means it is on screen
+    const LIVE = new Set(["linkReady", "bookerReady", "bookerViewed", "availabilityLoaded"]);
+    const onEvent = (event: Event) => {
+      if (!alive) return;
+      const type = (event as CustomEvent<{ type?: string }>).detail?.type ?? "";
+      if (LIVE.has(type)) setReady(true);
+      if (type === "linkFailed") setSlow(true);
+      if (type === "bookingSuccessfulV2" || type === "bookingSuccessful") {
+        onScheduledRef.current?.();
       }
     };
-    window.addEventListener("message", onMessage);
-    return () => window.removeEventListener("message", onMessage);
-  }, [src, onScheduled]);
 
-  // A theme or prefill change reloads the frame
-  // biome-ignore lint/correctness/useExhaustiveDependencies: src is the trigger
-  useEffect(() => setLoaded(false), [src]);
+    api("inline", {
+      elementOrSelector: host,
+      calLink: target.link,
+      config: {
+        layout: "month_view",
+        theme,
+        ...(name ? { name } : {}),
+        ...(email ? { email } : {}),
+        ...(notes ? { notes } : {}),
+      },
+    });
+    api("ui", { theme, layout: "month_view", hideEventTypeDetails: false });
+    api("on", { action: "*", callback: onEvent });
+
+    const timer = window.setTimeout(() => alive && setSlow(true), SLOW_MS);
+    return () => {
+      alive = false;
+      window.clearTimeout(timer);
+      // embed.js swaps the queued stub for a live instance once it loads
+      window.Cal?.ns?.[NAMESPACE]?.("off", { action: "*", callback: onEvent });
+      host.innerHTML = "";
+    };
+  }, [target, theme, name, email, notes]);
+
+  if (!target) return null;
 
   return (
-    <Frame style={{ height }}>
-      {!loaded && (
-        <Loading aria-hidden="true">
-          <Bar />
-          <Bar style={{ width: "62%" }} />
-          <Bar style={{ width: "48%" }} />
-          <LoadingNote>opening the calendar…</LoadingNote>
+    <Frame data-ready={ready ? "" : undefined}>
+      {!ready && (
+        <Loading aria-hidden={!slow}>
+          {slow ? (
+            <LoadingNote>
+              the calendar is taking a while.{" "}
+              <a href={target.href} target="_blank" rel="noreferrer">
+                open it in a new tab
+              </a>
+            </LoadingNote>
+          ) : (
+            <>
+              <Bar />
+              <Bar style={{ width: "62%" }} />
+              <Bar style={{ width: "48%" }} />
+              <LoadingNote>opening the calendar…</LoadingNote>
+            </>
+          )}
         </Loading>
       )}
-      {src && (
-        <iframe
-          key={src}
-          src={src}
-          title="Book a meeting with Blake"
-          loading="lazy"
-          onLoad={() => setLoaded(true)}
-          data-loaded={loaded ? "" : undefined}
-        />
-      )}
+      <Host ref={hostRef} />
     </Frame>
   );
 }
@@ -120,19 +202,21 @@ const Frame = styled.div`
   background: var(--surface);
   border: 1px solid var(--surface-border);
   box-shadow: var(--surface-shadow);
-  transition: height 400ms var(--ease-silk);
+`;
+
+const Host = styled.div`
+  width: 100%;
+  opacity: 0;
+  transition: opacity 500ms var(--ease-silk);
+
+  ${Frame}[data-ready] & {
+    opacity: 1;
+  }
 
   iframe {
     display: block;
     width: 100%;
-    height: 100%;
     border: 0;
-    opacity: 0;
-    transition: opacity 500ms var(--ease-silk);
-  }
-
-  iframe[data-loaded] {
-    opacity: 1;
   }
 `;
 
@@ -144,6 +228,7 @@ const shimmer = keyframes`
 const Loading = styled.div`
   position: absolute;
   inset: 0;
+  z-index: 1;
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -174,4 +259,9 @@ const LoadingNote = styled.p`
   font-variation-settings: var(--hand-axes);
   font-size: 16px;
   color: var(--rose);
+
+  a {
+    color: inherit;
+    text-decoration: underline;
+  }
 `;
