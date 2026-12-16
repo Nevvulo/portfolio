@@ -249,7 +249,7 @@ const BarContainer = styled(m.div)`
   left: 0;
   right: 0;
   z-index: 1000;
-  background: color-mix(in srgb, var(--bg-raised) 94%, transparent);
+  background: var(--bg-raised);
   border-bottom: 1px solid var(--hairline);
   padding-top: env(safe-area-inset-top);
 
@@ -413,7 +413,7 @@ const ToolbarDropdown = styled(m.div)`
   flex-direction: column;
   gap: 8px;
   padding: 8px;
-  background: color-mix(in srgb, var(--bg-raised) 95%, transparent);
+  background: var(--bg-raised);
   border: 1px solid var(--hairline);
   border-radius: var(--r-md);
   box-shadow: var(--surface-shadow);

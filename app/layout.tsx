@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Suspense } from "react";
+import { SCROLL_RESET_SCRIPT } from "@/lib/scroll-reset";
 import { GOOGLE_FONTS_URL, NOSCRIPT_REVEAL_STYLE, THEME_BOOT_SCRIPT } from "@/lib/theme-boot";
 import { NavigationProgress } from "./NavigationProgress";
 import Providers from "./providers";
@@ -82,6 +83,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
         {/* biome-ignore lint/security/noDangerouslySetInnerHtml: trusted static no-JS reveal stylesheet */}
         <noscript dangerouslySetInnerHTML={{ __html: NOSCRIPT_REVEAL_STYLE }} />
+        {/* Start reloads at the top instead of the restored scroll position */}
+        {/* biome-ignore lint/security/noDangerouslySetInnerHtml: trusted static scroll-reset script */}
+        <script dangerouslySetInnerHTML={{ __html: SCROLL_RESET_SCRIPT }} />
         {/* Google Fonts */}
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
