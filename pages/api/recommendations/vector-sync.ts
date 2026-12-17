@@ -1,5 +1,5 @@
-import { hasBearerKey } from "@/src/lib/auth/shared-key";
 import type { NextApiRequest, NextApiResponse } from "next";
+import { hasBearerKey } from "@/src/lib/auth/shared-key";
 import { deleteArticleEmbedding, upsertArticleWithEmbedding } from "../../../lib/upstash-vector";
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {

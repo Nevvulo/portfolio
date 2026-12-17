@@ -2,9 +2,10 @@ import { useMutation } from "@tanstack/react-query";
 import { Download, Key, Sparkles, X } from "lucide-react";
 import { useState } from "react";
 import styled from "styled-components";
-import { RARITY_COLORS, type Rarity } from "../../constants/rarity";
 import { Button } from "@/components/ui/Button";
-import { useConsumableItem } from "@/src/db/client/inventory";
+// Aliased: a server action, not a React hook (the `use` prefix trips the hook rules)
+import { useConsumableItem as consumeItem } from "@/src/db/client/inventory";
+import { RARITY_COLORS, type Rarity } from "../../constants/rarity";
 
 interface ItemDetailModalProps {
   entry: {
@@ -31,7 +32,7 @@ interface ItemDetailModalProps {
 
 export function ItemDetailModal({ entry, onClose }: ItemDetailModalProps) {
   const useItemMutation = useMutation({
-    mutationFn: (inventoryEntryId: number) => useConsumableItem(inventoryEntryId),
+    mutationFn: (inventoryEntryId: number) => consumeItem(inventoryEntryId),
   });
   const [using, setUsing] = useState(false);
   const [showCode, setShowCode] = useState(false);
@@ -39,6 +40,8 @@ export function ItemDetailModal({ entry, onClose }: ItemDetailModalProps) {
   const { item } = entry;
   const rarity = item.rarity as Rarity;
   const config = RARITY_COLORS[rarity] || RARITY_COLORS.common;
+  const previewSrc = item.previewUrl || item.iconUrl;
+  const { assetUrl } = item;
 
   const handleUse = async () => {
     if (!confirm("Are you sure you want to use this item? This action cannot be undone.")) return;
@@ -62,8 +65,8 @@ export function ItemDetailModal({ entry, onClose }: ItemDetailModalProps) {
         <RarityBar $gradient={config.gradient} />
 
         <Content>
-          {item.previewUrl || item.iconUrl ? (
-            <PreviewImage src={item.previewUrl || item.iconUrl!} alt={item.name} />
+          {previewSrc ? (
+            <PreviewImage src={previewSrc} alt={item.name} />
           ) : (
             <IconPlaceholder $color={config.color}>
               <Sparkles size={40} />
@@ -78,16 +81,14 @@ export function ItemDetailModal({ entry, onClose }: ItemDetailModalProps) {
             <MetaItem>Type: {item.type}</MetaItem>
             {item.category && <MetaItem>Category: {item.category}</MetaItem>}
             {entry.quantity > 1 && <MetaItem>Quantity: {entry.quantity}</MetaItem>}
-            <MetaItem>
-              Acquired: {new Date(entry.acquiredAt).toLocaleDateString()}
-            </MetaItem>
+            <MetaItem>Acquired: {new Date(entry.acquiredAt).toLocaleDateString()}</MetaItem>
           </MetaRow>
 
           {entry.isUsed && <UsedBanner>This item has been used</UsedBanner>}
 
           <Actions>
-            {item.type === "download" && item.assetUrl && (
-              <ActionButton onClick={() => window.open(item.assetUrl!, "_blank")}>
+            {item.type === "download" && assetUrl && (
+              <ActionButton onClick={() => window.open(assetUrl, "_blank")}>
                 <Download size={16} /> Download
               </ActionButton>
             )}

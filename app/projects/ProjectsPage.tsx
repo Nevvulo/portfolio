@@ -1,7 +1,7 @@
 "use client";
 
-import { PageFooter } from "@/components/editorial/Colophon";
 import styled from "styled-components";
+import { PageFooter } from "@/components/editorial/Colophon";
 import { PageHeader } from "@/components/editorial/PageHeader";
 import { useVeil } from "@/lib/veil-store";
 import type { Software } from "@/src/db/types";

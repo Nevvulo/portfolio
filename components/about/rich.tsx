@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, type ElementType, type ReactNode } from "react";
+import { type ElementType, Fragment, type ReactNode } from "react";
 import { Highlight } from "@/components/decor/Highlight";
 import { TextLink } from "@/components/ui/TextLink";
 import { Num } from "./typography";

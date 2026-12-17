@@ -124,7 +124,6 @@ export function VideoThumb({
   return (
     <>
       {src ? (
-        // biome-ignore lint/performance/noImgElement: needs onError/onLoad fallbacks across remote sizes
         <ThumbImage
           ref={imgRef}
           key={src}

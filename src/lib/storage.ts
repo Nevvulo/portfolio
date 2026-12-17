@@ -1,24 +1,36 @@
 import { PutObjectCommand, type PutObjectCommandInput, S3Client } from "@aws-sdk/client-s3";
 
-const s3 = new S3Client({
-  endpoint: process.env.S3_ENDPOINT!,
-  region: "us-east-1",
-  credentials: {
-    accessKeyId: process.env.S3_ACCESS_KEY!,
-    secretAccessKey: process.env.S3_SECRET_KEY!,
-  },
-  forcePathStyle: true, // required for MinIO
-});
+let s3: S3Client | null = null;
+
+/**
+ * S3 client, created on first upload so a missing setting fails the request that
+ * needs it (with a clear message) rather than every route that imports this file.
+ */
+function getS3(): { client: S3Client; endpoint: string } {
+  const endpoint = process.env.S3_ENDPOINT;
+  const accessKeyId = process.env.S3_ACCESS_KEY;
+  const secretAccessKey = process.env.S3_SECRET_KEY;
+  if (!endpoint || !accessKeyId || !secretAccessKey) {
+    throw new Error("S3_ENDPOINT, S3_ACCESS_KEY and S3_SECRET_KEY must be set to upload files");
+  }
+  s3 ??= new S3Client({
+    endpoint,
+    region: "us-east-1",
+    credentials: { accessKeyId, secretAccessKey },
+    forcePathStyle: true, // required for MinIO
+  });
+  return { client: s3, endpoint };
+}
 
 const BUCKET = process.env.S3_BUCKET || "portfolio";
-const PUBLIC_URL = process.env.S3_PUBLIC_URL || process.env.S3_ENDPOINT!;
 
 export async function uploadFile(
   filepath: string,
   body: Buffer | ReadableStream | NodeJS.ReadableStream,
   contentType: string,
 ): Promise<{ url: string }> {
-  await s3.send(
+  const { client, endpoint } = getS3();
+  await client.send(
     new PutObjectCommand({
       Bucket: BUCKET,
       Key: filepath,
@@ -27,5 +39,6 @@ export async function uploadFile(
       ACL: "public-read",
     }),
   );
-  return { url: `${PUBLIC_URL}/${BUCKET}/${filepath}` };
+  const publicUrl = process.env.S3_PUBLIC_URL || endpoint;
+  return { url: `${publicUrl}/${BUCKET}/${filepath}` };
 }

@@ -1,20 +1,21 @@
-import { PageFooter } from "@/components/editorial/Colophon";
 import { useMutation, useQuery as useRQ } from "@tanstack/react-query";
 import { Gift, Package, Sparkles } from "lucide-react";
 import Head from "next/head";
 import { useCallback, useEffect, useRef, useState } from "react";
 import styled, { keyframes } from "styled-components";
-import { SimpleNavbar } from "../../components/navbar/simple";
-import { PreviewModal, VaultCard, VaultGrid, type VaultItem } from "../../components/vault";
-import { RARITY_COLORS, type Rarity } from "../../constants/rarity";
-import { getVaultContent, getAvailableClaimables, claimTierItem } from "@/src/db/client/inventory";
+import { PageFooter } from "@/components/editorial/Colophon";
 import { PageHeader } from "@/components/editorial/PageHeader";
 import { FadeUp, FadeUpGroup } from "@/components/motion/FadeUp";
 import { Button } from "@/components/ui/Button";
 import { STAGGER } from "@/constants/motion";
 import { useVeil } from "@/lib/veil-store";
+import { claimTierItem, getAvailableClaimables, getVaultContent } from "@/src/db/client/inventory";
+import { SimpleNavbar } from "../../components/navbar/simple";
+import { PreviewModal, VaultCard, VaultGrid, type VaultItem } from "../../components/vault";
+import { RARITY_COLORS, type Rarity } from "../../constants/rarity";
 
 const ITEMS_PER_PAGE = 12;
+
 /** The first content block follows the PageHeader entrance (spec §5.4) */
 const FIRST_BLOCK_DELAY_MS = 420;
 /** ms between claimable cards */
@@ -61,13 +62,14 @@ export default function VaultPage() {
 
   useEffect(() => {
     if (result?.items) {
+      const items = result.items;
       setAccumulatedItems((prev) => {
         if (offset === 0) {
-          return result.items as VaultItem[];
+          return items;
         }
         const existingIds = new Set(prev.map((i) => i.id));
-        const newItems = result.items.filter((i) => !existingIds.has(i.id));
-        return [...prev, ...(newItems as VaultItem[])];
+        const newItems = items.filter((i) => !existingIds.has(i.id));
+        return [...prev, ...newItems];
       });
       setIsLoadingMore(false);
     }
@@ -87,6 +89,7 @@ export default function VaultPage() {
 
   const hasItems = accumulatedItems.length > 0;
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `hasItems` is the trigger; the load-more sentinel only mounts once there are items to observe
   useEffect(() => {
     const element = loadMoreRef.current;
     if (!element) return;
@@ -145,7 +148,7 @@ export default function VaultPage() {
               size="sm"
               variant="lift"
             >
-              {claimables!.map((claimable: any) => {
+              {claimables.map((claimable) => {
                 const item = claimable.item;
                 if (!item) return null;
                 const rarity = item.rarity as Rarity;
@@ -224,19 +227,34 @@ export default function VaultPage() {
 
       <Head key="vault">
         <title>Vault | Nevulo</title>
-        <meta name="description" content="Access exclusive downloads, resources, and tier-restricted content in the vault." />
+        <meta
+          name="description"
+          content="Access exclusive downloads, resources, and tier-restricted content in the vault."
+        />
         <meta property="og:title" content="Vault | Nevulo" />
-        <meta property="og:description" content="Access exclusive downloads, resources, and tier-restricted content." />
+        <meta
+          property="og:description"
+          content="Access exclusive downloads, resources, and tier-restricted content."
+        />
         <meta property="og:url" content="https://nev.so/vault" />
-        <meta property="og:image" content="https://nev.so/api/og?title=Vault&subtitle=Exclusive%20Content" />
+        <meta
+          property="og:image"
+          content="https://nev.so/api/og?title=Vault&subtitle=Exclusive%20Content"
+        />
         <meta property="og:image:width" content="1200" />
         <meta property="og:image:height" content="630" />
         <meta property="og:site_name" content="Nevulo" />
         <meta property="og:type" content="website" />
         <meta name="twitter:card" content="summary_large_image" />
         <meta name="twitter:title" content="Vault | Nevulo" />
-        <meta name="twitter:description" content="Access exclusive downloads, resources, and tier-restricted content." />
-        <meta name="twitter:image" content="https://nev.so/api/og?title=Vault&subtitle=Exclusive%20Content" />
+        <meta
+          name="twitter:description"
+          content="Access exclusive downloads, resources, and tier-restricted content."
+        />
+        <meta
+          name="twitter:image"
+          content="https://nev.so/api/og?title=Vault&subtitle=Exclusive%20Content"
+        />
       </Head>
     </PageWrapper>
   );
@@ -246,6 +264,7 @@ function LoadingSkeleton() {
   return (
     <SkeletonGrid aria-hidden="true">
       {Array.from({ length: 6 }).map((_, i) => (
+        // biome-ignore lint/suspicious/noArrayIndexKey: fixed-length skeleton grid
         <SkeletonCard key={i}>
           <SkeletonThumbnail />
           <SkeletonContent>

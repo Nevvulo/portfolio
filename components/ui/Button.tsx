@@ -74,7 +74,10 @@ export const Button = forwardRef<HTMLAnchorElement | HTMLButtonElement, ButtonPr
       <>
         {showSparkle && (
           <SparkleSlot aria-hidden $variant={variant}>
-            <Sparkle size={size === "sm" ? 10 : 11} tone={variant === "primary" ? "current" : "rose"} />
+            <Sparkle
+              size={size === "sm" ? 10 : 11}
+              tone={variant === "primary" ? "current" : "rose"}
+            />
           </SparkleSlot>
         )}
         {props.icon && <IconSlot aria-hidden>{props.icon}</IconSlot>}

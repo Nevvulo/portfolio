@@ -1,13 +1,13 @@
 "use server";
 
 import { and, eq, sql } from "drizzle-orm";
-import { db } from "../index";
-import { blogPosts, experienceEvents, timeTrackingSessions, users } from "../schema";
 import { getCurrentUser, requireUser } from "../auth";
+import { db } from "../index";
 import { levelFromTotalXp } from "../queries/experience";
+import { blogPosts, experienceEvents, timeTrackingSessions, users } from "../schema";
 
 function todayStr() {
-  return new Date().toISOString().split("T")[0]!;
+  return new Date().toISOString().slice(0, 10); // YYYY-MM-DD
 }
 
 async function grantXp(userId: number, amount: number) {
@@ -158,7 +158,9 @@ export async function trackTimeHeartbeat() {
         date: today,
       })
       .returning();
-    session = newSession!;
+    // INSERT ... RETURNING always yields the inserted row; guard for the type checker.
+    if (!newSession) throw new Error("Failed to create time tracking session");
+    session = newSession;
   }
 
   // Calculate minutes since last heartbeat
@@ -216,6 +218,7 @@ export async function getMyExperience() {
     currentXp: info.currentXp,
     xpForNextLevel: info.xpForNextLevel,
     totalExperience: totalXp,
-    progressPercent: info.xpForNextLevel > 0 ? Math.floor((info.currentXp / info.xpForNextLevel) * 100) : 0,
+    progressPercent:
+      info.xpForNextLevel > 0 ? Math.floor((info.currentXp / info.xpForNextLevel) * 100) : 0,
   };
 }

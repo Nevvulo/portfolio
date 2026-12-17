@@ -1,5 +1,5 @@
-import { getAuth } from "@/src/lib/auth/server";
 import type { NextApiRequest, NextApiResponse } from "next";
+import { getAuth } from "@/src/lib/auth/server";
 import { trackWatchTime } from "../../../lib/upstash-presence";
 
 /**

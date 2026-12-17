@@ -3,8 +3,10 @@ import { Redis } from "@upstash/redis";
 // Initialize Upstash Redis client from environment variables
 // Uses REST API - perfect for serverless/edge functions
 const redis = new Redis({
-  url: process.env.UPSTASH_REDIS_REST_URL!,
-  token: process.env.UPSTASH_REDIS_REST_TOKEN!,
+  // Both are typed `string | undefined`: a missing one makes the client warn
+  // at startup and the request that needs it fail, rather than the import.
+  url: process.env.UPSTASH_REDIS_REST_URL,
+  token: process.env.UPSTASH_REDIS_REST_TOKEN,
 });
 
 // Key prefixes for organization

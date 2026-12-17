@@ -1,6 +1,6 @@
-import { useUser } from "@/src/lib/auth";
 import { useCallback, useEffect, useRef } from "react";
 import { trackTimeHeartbeat } from "@/src/db/actions/experience";
+import { useUser } from "@/src/lib/auth";
 
 // Heartbeat interval: 180 seconds (3 minutes)
 // XP logic handles gaps, so less frequent heartbeats are fine

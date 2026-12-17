@@ -116,6 +116,7 @@ html {
 /* Probably signed in (head boot script): don't paint signed-out-only UI while
    the session loads. AuthProvider drops data-auth if the session says otherwise. */
 html[data-auth="in"] [data-signed-out-only] {
+  /* biome-ignore lint/complexity/noImportantStyles: has to beat the display set by each signed-out component's own styles */
   display: none !important;
 }
 
@@ -152,6 +153,7 @@ html::-webkit-scrollbar-thumb:hover {
 
 /* Visually hidden but still announced / focusable (e.g. radio inputs inside chips) */
 .visually-hidden {
+  /* biome-ignore lint/complexity/noImportantStyles: utility class; must win over the positioning of whatever element it's applied to */
   position: absolute !important;
   width: 1px;
   height: 1px;

@@ -1,8 +1,8 @@
 "use client";
 
-import { useUser } from "@/src/lib/auth";
 import { useQuery as useRQ } from "@tanstack/react-query";
 import { createContext, useContext } from "react";
+import { useUser } from "@/src/lib/auth";
 
 interface MeResponse {
   id: number;

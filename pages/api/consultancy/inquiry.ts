@@ -1,6 +1,6 @@
 import type { NextApiRequest, NextApiResponse } from "next";
-import { clientIpFrom } from "@/lib/client-ip";
 import { FEATURES } from "@/constants/features";
+import { clientIpFrom } from "@/lib/client-ip";
 import { db } from "@/src/db";
 import { consultancyInquiries } from "@/src/db/schema";
 

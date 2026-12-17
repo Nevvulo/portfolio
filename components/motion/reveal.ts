@@ -46,7 +46,7 @@ export interface RevealOptions {
    * children). Returning a number sets when `.reveal-done` is added (ms);
    * otherwise `doneAfter` is used.
    */
-  onReveal?: (el: Element) => number | void;
+  onReveal?: (el: Element) => number | undefined;
   /** ms after reveal at which `.reveal-done` is added; null = never */
   doneAfter?: number | null;
 }

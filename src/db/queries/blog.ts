@@ -108,7 +108,7 @@ export async function getReactionCounts(postId: number) {
   const counts: Record<string, number> = { like: 0, helpful: 0, insightful: 0, total: 0 };
   for (const row of rows) {
     counts[row.type] = row.count;
-    counts["total"] = (counts["total"] ?? 0) + row.count;
+    counts.total = (counts.total ?? 0) + row.count;
   }
   return counts;
 }

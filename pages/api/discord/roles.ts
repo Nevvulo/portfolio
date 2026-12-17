@@ -6,19 +6,20 @@ import { getAuth } from "@/src/lib/auth/server";
 import { PLANS } from "../../../lib/clerk";
 
 const DISCORD_API = "https://discord.com/api/v10";
-const BOT_TOKEN = process.env.DISCORD_BOT_TOKEN!;
-const GUILD_ID = process.env.DISCORD_GUILD_ID!;
+const BOT_TOKEN = process.env.DISCORD_BOT_TOKEN;
+const GUILD_ID = process.env.DISCORD_GUILD_ID;
 
-const PLAN_TO_ROLE: Record<string, string> = {
-  [PLANS.SUPER_LEGEND]: process.env.DISCORD_ROLE_SUPER_LEGEND!,
-  [PLANS.SUPER_LEGEND_2]: process.env.DISCORD_ROLE_SUPER_LEGEND_2!,
+// A plan whose role env var is unset maps to undefined, so no role is added for it.
+const PLAN_TO_ROLE: Record<string, string | undefined> = {
+  [PLANS.SUPER_LEGEND]: process.env.DISCORD_ROLE_SUPER_LEGEND,
+  [PLANS.SUPER_LEGEND_2]: process.env.DISCORD_ROLE_SUPER_LEGEND_2,
 };
 
-// All supporter roles (for removal when subscription ends)
+// All supporter roles (for removal when subscription ends); unset ones are skipped.
 const ALL_SUPPORTER_ROLES = [
-  process.env.DISCORD_ROLE_SUPER_LEGEND!,
-  process.env.DISCORD_ROLE_SUPER_LEGEND_2!,
-];
+  process.env.DISCORD_ROLE_SUPER_LEGEND,
+  process.env.DISCORD_ROLE_SUPER_LEGEND_2,
+].filter((roleId): roleId is string => Boolean(roleId));
 
 /** Discord id and active plan come from the `users` row (Discord is no longer a login provider). */
 async function getLinkedDiscord(workosId: string) {
@@ -72,7 +73,9 @@ export async function syncDiscordRoles(
   workosId: string,
 ): Promise<{ success: boolean; error?: string }> {
   const { discordUserId, activePlanId } = await getLinkedDiscord(workosId);
-  console.log(`[syncDiscordRoles] user: ${workosId}, planId: ${activePlanId}, discord: ${discordUserId}`);
+  console.log(
+    `[syncDiscordRoles] user: ${workosId}, planId: ${activePlanId}, discord: ${discordUserId}`,
+  );
 
   if (!discordUserId) {
     return { success: false, error: "No Discord account linked" };
@@ -84,8 +87,8 @@ export async function syncDiscordRoles(
   }
 
   // Add the role for their current plan (if any)
-  if (activePlanId && PLAN_TO_ROLE[activePlanId]) {
-    const roleId = PLAN_TO_ROLE[activePlanId];
+  const roleId = activePlanId ? PLAN_TO_ROLE[activePlanId] : undefined;
+  if (activePlanId && roleId) {
     console.log(`[syncDiscordRoles] Adding role ${roleId} for plan ${activePlanId}`);
     const added = await addRole(discordUserId, roleId);
     if (!added) {

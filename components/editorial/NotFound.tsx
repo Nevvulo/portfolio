@@ -25,7 +25,9 @@ export function NotFound() {
 
       <Main>
         <NumeralsWrap>
-          <Numerals immediate delay={60}>404</Numerals>
+          <Numerals immediate delay={60}>
+            404
+          </Numerals>
           <NoteSlot>
             <Annotation immediate arrow="down-left" rotate={-6}>
               oh no

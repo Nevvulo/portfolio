@@ -1,9 +1,9 @@
 "use server";
 
 import { sql } from "drizzle-orm";
+import { requireUser } from "../auth";
 import { db } from "../index";
 import { widgetInteractions } from "../schema";
-import { requireUser } from "../auth";
 
 /** Track a widget interaction (increment count). */
 export async function trackWidgetInteraction(widgetId: string) {

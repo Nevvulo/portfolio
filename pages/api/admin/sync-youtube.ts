@@ -23,9 +23,9 @@ interface YouTubeVideo {
 
 function parseDuration(duration: string): number {
   const match = duration.match(/PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/);
-  const hours = parseInt(match?.[1] || "0");
-  const minutes = parseInt(match?.[2] || "0");
-  const seconds = parseInt(match?.[3] || "0");
+  const hours = parseInt(match?.[1] || "0", 10);
+  const minutes = parseInt(match?.[2] || "0", 10);
+  const seconds = parseInt(match?.[3] || "0", 10);
   return Math.ceil(hours * 60 + minutes + seconds / 60);
 }
 

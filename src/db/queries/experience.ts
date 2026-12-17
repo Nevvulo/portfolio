@@ -56,7 +56,7 @@ export async function getUserExperience(userId: number) {
 
 /** Today's XP breakdown by type. */
 export async function getTodayXpBreakdown(userId: number) {
-  const today = new Date().toISOString().split("T")[0]!;
+  const today = new Date().toISOString().slice(0, 10); // YYYY-MM-DD
   const rows = await db
     .select({
       type: experienceEvents.type,
@@ -76,7 +76,7 @@ export async function getTodayXpBreakdown(userId: number) {
   };
   for (const row of rows) {
     breakdown[row.type] = Number(row.total);
-    breakdown["total"] = (breakdown["total"] ?? 0) + Number(row.total);
+    breakdown.total = (breakdown.total ?? 0) + Number(row.total);
   }
   return breakdown;
 }

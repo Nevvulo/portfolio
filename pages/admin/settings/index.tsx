@@ -16,10 +16,12 @@ import styled from "styled-components";
 import {
   getDiscordSettings,
   getYouTubeSettings,
+  subscribeYouTube,
   updateDiscordSettings,
   updateYouTubeSettings,
 } from "@/src/db/client/admin";
 import { getMe } from "@/src/db/client/me";
+import type { DiscordChannelConfig, PostVisibility } from "@/src/db/types";
 import { BlogView } from "../../../components/layout/blog";
 import { SimpleNavbar } from "../../../components/navbar/simple";
 
@@ -106,7 +108,7 @@ function YouTubeSection() {
     channelId: "",
     autoPublish: false,
     defaultLabels: "",
-    defaultVisibility: "public" as const,
+    defaultVisibility: "public" as PostVisibility,
   });
   const [saving, setSaving] = useState(false);
   const [subscribing, setSubscribing] = useState(false);
@@ -152,7 +154,7 @@ function YouTubeSection() {
   };
 
   const handleSubscribe = async () => {
-    if (!form.channelId.trim()) {
+    if (!settings?.channelId || form.channelId.trim() !== settings.channelId) {
       setMessage({ type: "error", text: "Save settings with a channel ID first" });
       return;
     }
@@ -161,8 +163,16 @@ function YouTubeSection() {
     setMessage(null);
 
     try {
-      // TODO: PubSubHubbub subscription was Convex-specific — implement server action if needed
-      setMessage({ type: "success", text: "Subscribed to YouTube notifications!" });
+      await subscribeYouTube();
+      setMessage({
+        type: "success",
+        text: "Subscription requested. YouTube confirms it in a few seconds.",
+      });
+      // The hub verifies asynchronously; pick up the new lease once it has
+      setTimeout(
+        () => queryClient.invalidateQueries({ queryKey: ["admin", "youtubeSettings"] }),
+        5000,
+      );
     } catch (error) {
       setMessage({ type: "error", text: `Failed to subscribe: ${error}` });
     } finally {
@@ -306,12 +316,6 @@ function YouTubeSection() {
   );
 }
 
-type ChannelConfig = {
-  channelId: string;
-  channelType: "forum" | "text";
-  webhookUrl: string;
-};
-
 function DiscordBlogSection() {
   const queryClient = useQueryClient();
   const { data: settings } = useRQ({
@@ -366,9 +370,9 @@ function DiscordBlogSection() {
 
     try {
       const channels: {
-        article?: ChannelConfig;
-        video?: ChannelConfig;
-        news?: ChannelConfig;
+        article?: DiscordChannelConfig;
+        video?: DiscordChannelConfig;
+        news?: DiscordChannelConfig;
       } = {};
 
       if (form.articleChannelId.trim()) {
@@ -376,7 +380,7 @@ function DiscordBlogSection() {
           channelId: form.articleChannelId.trim(),
           channelType: form.articleChannelType,
           webhookUrl: form.articleWebhookUrl.trim() || undefined,
-        } as ChannelConfig;
+        };
       }
 
       if (form.videoChannelId.trim()) {
@@ -384,7 +388,7 @@ function DiscordBlogSection() {
           channelId: form.videoChannelId.trim(),
           channelType: form.videoChannelType,
           webhookUrl: form.videoWebhookUrl.trim() || undefined,
-        } as ChannelConfig;
+        };
       }
 
       if (form.newsChannelId.trim()) {
@@ -392,7 +396,7 @@ function DiscordBlogSection() {
           channelId: form.newsChannelId.trim(),
           channelType: form.newsChannelType,
           webhookUrl: form.newsWebhookUrl.trim() || undefined,
-        } as ChannelConfig;
+        };
       }
 
       await updateSettingsMutation.mutateAsync({

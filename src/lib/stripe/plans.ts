@@ -50,10 +50,7 @@ export function getConfiguredPrices(env: Env = process.env): ConfiguredPrice[] {
 }
 
 /** The configured price for an id, or null when it is not on the allowlist */
-export function findAllowedPrice(
-  priceId: unknown,
-  env: Env = process.env,
-): ConfiguredPrice | null {
+export function findAllowedPrice(priceId: unknown, env: Env = process.env): ConfiguredPrice | null {
   if (typeof priceId !== "string" || !priceId.startsWith("price_")) return null;
   return getConfiguredPrices(env).find((p) => p.priceId === priceId) ?? null;
 }
@@ -177,18 +174,6 @@ export function resolveEntitlement(input: EntitlementInput): Entitlement {
     candidates.push({ plan: sub.plan, until: sub.currentPeriodEnd, source: "subscription" });
   }
 
-  if (candidates.length === 0) {
-    // Lapsed subscriber: keep the plan name so the UI can say "canceled"
-    const lapsedStatus = sub?.plan ? toPlanStatus(sub.status) : null;
-    return {
-      plan: lapsedStatus ? sub!.plan : null,
-      planStatus: lapsedStatus,
-      tier: "free",
-      validUntil: null,
-      source: null,
-    };
-  }
-
   candidates.sort((a, b) => {
     const rank = PLAN_RANK[b.plan] - PLAN_RANK[a.plan];
     if (rank !== 0) return rank;
@@ -196,11 +181,24 @@ export function resolveEntitlement(input: EntitlementInput): Entitlement {
     if (b.until === null) return 1;
     return b.until.getTime() - a.until.getTime();
   });
-  const best = candidates[0]!;
+  const best = candidates[0];
+
+  if (!best) {
+    // Lapsed subscriber: keep the plan name so the UI can say "canceled"
+    const lapsedStatus = sub?.plan ? toPlanStatus(sub.status) : null;
+    return {
+      plan: sub?.plan && lapsedStatus ? sub.plan : null,
+      planStatus: lapsedStatus,
+      tier: "free",
+      validUntil: null,
+      source: null,
+    };
+  }
 
   return {
     plan: best.plan,
-    planStatus: best.source === "subscription" ? toPlanStatus(sub!.status) : "active",
+    // a "subscription" candidate is only ever pushed when `sub` is set
+    planStatus: best.source === "subscription" && sub ? toPlanStatus(sub.status) : "active",
     tier: planToTier(best.plan),
     validUntil: best.until,
     source: best.source,

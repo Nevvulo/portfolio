@@ -1,13 +1,17 @@
-import { useUser } from "@/src/lib/auth";
-import { useQuery as useRQ, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient, useQuery as useRQ } from "@tanstack/react-query";
 import { AnimatePresence, m, useReducedMotion } from "framer-motion";
 import { Heart, Lightbulb, Smile, ThumbsUp } from "lucide-react";
 import type React from "react";
 import { useEffect, useRef, useState } from "react";
 import styled, { css, keyframes } from "styled-components";
-import { getReactionCounts, getMyReactions, getAnonymousReactionBudget } from "@/src/db/actions/reactions";
-import { toggleReaction, addAnonymousReaction } from "@/src/db/actions/blog";
 import { DUR, EASE_ARRAY } from "@/constants/motion";
+import { addAnonymousReaction, toggleReaction } from "@/src/db/actions/blog";
+import {
+  getAnonymousReactionBudget,
+  getMyReactions,
+  getReactionCounts,
+} from "@/src/db/actions/reactions";
+import { useUser } from "@/src/lib/auth";
 
 type ReactionType = "like" | "helpful" | "insightful";
 
@@ -99,11 +103,12 @@ export function ReactionFan({
   });
   // Derive the active reaction type (the one with count > 0)
   const myReaction: ReactionType | null = myReactions
-    ? (["like", "helpful", "insightful"] as ReactionType[]).find((t) => myReactions[t] > 0) ?? null
+    ? ((["like", "helpful", "insightful"] as ReactionType[]).find((t) => myReactions[t] > 0) ??
+      null)
     : null;
   const { data: anonymousReactions } = useRQ({
     queryKey: ["anonReactionBudget", postId, clientIp],
-    queryFn: () => getAnonymousReactionBudget(postId, clientIp!),
+    queryFn: () => (clientIp ? getAnonymousReactionBudget(postId, clientIp) : null),
     enabled: !isSignedIn && !!clientIp,
     staleTime: 5_000,
   });

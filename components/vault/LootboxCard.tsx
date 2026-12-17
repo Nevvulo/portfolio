@@ -1,13 +1,7 @@
 import styled, { keyframes } from "styled-components";
 
 interface LootboxCardProps {
-  lootbox: {
-    _id: string;
-    displayName: string;
-    boxStyle: string;
-    deliveredAt: number;
-    isOpened: boolean;
-  };
+  lootbox: { displayName: string; boxStyle: string };
   onClick: () => void;
 }
 

@@ -1,5 +1,3 @@
-import { PageFooter } from "@/components/editorial/Colophon";
-import { useUser } from "@/src/lib/auth";
 import { faDiscord } from "@fortawesome/free-brands-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { BadgeCheck, Bot, Clock, Crown, Gamepad2, Lock, MessageSquare, Vault } from "lucide-react";
@@ -10,6 +8,7 @@ import styled from "styled-components";
 import { SupporterBadge } from "@/components/badges/supporter-badge";
 import { HandDrawnIcon } from "@/components/decor/HandDrawnIcon";
 import { Sparkle } from "@/components/decor/Sparkle";
+import { PageFooter } from "@/components/editorial/Colophon";
 import { PageHeader } from "@/components/editorial/PageHeader";
 import { SectionHeader } from "@/components/editorial/SectionHeader";
 import { FadeUp } from "@/components/motion/FadeUp";
@@ -24,6 +23,7 @@ import { BadgeType } from "@/constants/badges";
 import { STAGGER } from "@/constants/motion";
 import { useSupporterStatus } from "@/hooks/useSupporterStatus";
 import { useVeil, type VeilSettings } from "@/lib/veil-store";
+import { useUser } from "@/src/lib/auth";
 
 /** The support pages' warm veil (spec §10.2), a touch calmer for a long list */
 const SUPPORTER_VEIL: Partial<VeilSettings> = {
@@ -241,12 +241,12 @@ export default function SupporterBenefits() {
   const lede = isSignedIn ? (
     userTier === "free" ? (
       <>
-        You&apos;re on the free tier.{" "}
-        <TextLink href="/support">Upgrade to unlock more.</TextLink>
+        You&apos;re on the free tier. <TextLink href="/support">Upgrade to unlock more.</TextLink>
       </>
     ) : (
       <>
-        You&apos;re a <TierName>{userTier === "tier2" ? "Super Legend II" : "Super Legend I"}</TierName>.
+        You&apos;re a{" "}
+        <TierName>{userTier === "tier2" ? "Super Legend II" : "Super Legend I"}</TierName>.
       </>
     )
   ) : (
@@ -341,12 +341,7 @@ export default function SupporterBenefits() {
                           )}
                           {isVaultCTA && unlocked && featureLink && (
                             <VaultCTA>
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                href={featureLink}
-                                icon={<Vault />}
-                              >
+                              <Button variant="ghost" size="sm" href={featureLink} icon={<Vault />}>
                                 Open the Vault
                               </Button>
                             </VaultCTA>
@@ -466,7 +461,10 @@ export default function SupporterBenefits() {
         <meta property="og:image:height" content="630" />
         <meta name="twitter:card" content="summary_large_image" />
         <meta name="twitter:title" content="Supporter | Nevulo" />
-        <meta name="twitter:description" content="Discover all the benefits of being a Super Legend supporter." />
+        <meta
+          name="twitter:description"
+          content="Discover all the benefits of being a Super Legend supporter."
+        />
         <meta
           name="twitter:image"
           content="https://nev.so/api/og?title=Supporter%20Benefits&subtitle=Exclusive%20content%2C%20VIP%20access%2C%20badges%2C%20and%20more"

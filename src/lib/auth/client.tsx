@@ -60,7 +60,6 @@ function rememberUser(user: AuthUser | null) {
   }
 }
 
-
 interface AuthState {
   isLoaded: boolean;
   user: AuthUser | null;
@@ -157,7 +156,7 @@ export function useAuth(): {
 
 export function SignedIn({ children }: { children?: React.ReactNode }) {
   const { isLoaded, user } = useAuthState();
-  return isLoaded && user ? <>{children}</> : null;
+  return isLoaded && user ? children : null;
 }
 
 export function SignedOut({
@@ -179,7 +178,7 @@ export function SignedOut({
       {children}
     </div>
   ) : (
-    <>{children}</>
+    children
   );
 }
 
@@ -189,7 +188,10 @@ function currentPath() {
 }
 
 /** URL of the sign-in (or sign-up) route that bounces to hosted AuthKit. */
-export function signInUrl(returnTo: string = currentPath(), screen: "sign-in" | "sign-up" = "sign-in") {
+export function signInUrl(
+  returnTo: string = currentPath(),
+  screen: "sign-in" | "sign-up" = "sign-in",
+) {
   return `/auth/${screen}?returnTo=${encodeURIComponent(returnTo)}`;
 }
 
@@ -216,7 +218,10 @@ export function SignInButton({
 }: SignInButtonProps) {
   const go = () => {
     window.location.assign(
-      signInUrl(returnTo ?? forceRedirectUrl ?? fallbackRedirectUrl ?? currentPath(), signUp ? "sign-up" : "sign-in"),
+      signInUrl(
+        returnTo ?? forceRedirectUrl ?? fallbackRedirectUrl ?? currentPath(),
+        signUp ? "sign-up" : "sign-in",
+      ),
     );
   };
 

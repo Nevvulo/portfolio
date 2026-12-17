@@ -2,7 +2,9 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { eq } from "drizzle-orm";
 import type { NextApiRequest, NextApiResponse } from "next";
 import { db } from "@/src/db";
-import { blogPosts, users } from "@/src/db/schema";
+import { adminSettings, blogPosts, users } from "@/src/db/schema";
+import type { YouTubeSettings } from "@/src/db/types";
+import { leaseExpiry, youtubeTopic } from "@/src/lib/youtube-push";
 
 // Disable body parsing - we need the raw body for XML
 export const config = {
@@ -51,20 +53,32 @@ function parseYouTubeAtom(
 }
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
-  // GET request = verification challenge from PubSubHubbub
+  // GET = the hub verifying a subscription. Only confirm our own channel's
+  // feed, and record the granted lease so the admin page can show expiry.
   if (req.method === "GET") {
     const challenge = req.query["hub.challenge"];
     const mode = req.query["hub.mode"];
     const topic = req.query["hub.topic"];
+    if (typeof challenge !== "string" || typeof topic !== "string") {
+      return res.status(400).json({ error: "Invalid verification request" });
+    }
 
-    console.log(`YouTube webhook verification: mode=${mode}, topic=${topic}`);
+    const settings = await db.query.adminSettings.findFirst();
+    const youtube = (settings?.youtube as YouTubeSettings | null) ?? {};
+    if (!settings || !youtube.channelId || topic !== youtubeTopic(youtube.channelId)) {
+      return res.status(404).json({ error: "Unknown topic" });
+    }
 
-    if (mode === "subscribe" && challenge) {
-      // Return the challenge to verify the subscription
-      console.log("Returning challenge for subscription verification");
+    if (mode === "subscribe" || mode === "unsubscribe") {
+      const subscriptionExpiresAt =
+        mode === "subscribe" ? leaseExpiry(req.query["hub.lease_seconds"]) : undefined;
+      await db
+        .update(adminSettings)
+        .set({ youtube: { ...youtube, subscriptionExpiresAt }, updatedAt: new Date() })
+        .where(eq(adminSettings.id, settings.id));
       res.setHeader("Content-Type", "text/plain; charset=utf-8");
       res.setHeader("X-Content-Type-Options", "nosniff");
-      return res.status(200).send(String(challenge));
+      return res.status(200).send(challenge);
     }
 
     return res.status(400).json({ error: "Invalid verification request" });
@@ -107,6 +121,12 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         return res.status(200).json({ received: true, processed: false, reason: "deletion" });
       }
 
+      const settings = await db.query.adminSettings.findFirst();
+      const youtube = (settings?.youtube as YouTubeSettings | null) ?? {};
+      if (!youtube.channelId || parsed.channelId !== youtube.channelId) {
+        return res.status(200).json({ received: true, processed: false, reason: "other channel" });
+      }
+
       // Check if a blog post with this youtubeId already exists
       const existingPost = await db.query.blogPosts.findFirst({
         where: eq(blogPosts.youtubeId, parsed.videoId),
@@ -147,12 +167,12 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
           contentType: "video",
           youtubeId: parsed.videoId,
           authorId: creator.id,
-          status: "published",
-          visibility: "public",
+          status: youtube.autoPublish ? "published" : "draft",
+          visibility: youtube.defaultVisibility ?? "public",
           bentoSize: "medium",
           bentoOrder: 0,
-          publishedAt: new Date(),
-          labels: [],
+          publishedAt: youtube.autoPublish ? new Date() : null,
+          labels: youtube.defaultLabels ?? [],
         })
         .returning({ id: blogPosts.id, slug: blogPosts.slug });
 
@@ -167,7 +187,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     } catch (error) {
       console.error("Error processing YouTube notification:", error);
       // Return 200 to prevent retries for permanent failures
-      return res.status(200).json({ received: true, processed: false, error: String(error) });
+      return res.status(200).json({ received: true, processed: false });
     }
   }
 

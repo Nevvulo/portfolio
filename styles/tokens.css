@@ -32,8 +32,8 @@
   --surface: rgba(61, 33, 71, 0.78);
   --surface-border: rgba(251, 243, 246, 0.1);
   --surface-shadow:
-    inset 0 1px 0 rgba(255, 236, 248, 0.08), 0 1px 2px rgba(6, 2, 8, 0.3),
-    0 24px 48px -28px rgba(6, 2, 8, 0.6);
+    inset 0 1px 0 rgba(255, 236, 248, 0.08), 0 1px 2px rgba(6, 2, 8, 0.3), 0 24px 48px -28px
+    rgba(6, 2, 8, 0.6);
   --grad-candy: linear-gradient(135deg, #ffd9ea 0%, #fcc8e0 45%, #e2d3ff 100%);
   --on-candy: #2a0f24;
   --candy-bevel: inset 0 1px 0 rgba(255, 255, 255, 0.7), inset 0 -2px 0 rgba(120, 40, 110, 0.12);
@@ -135,13 +135,13 @@
   --surface: rgba(255, 255, 255, 0.62);
   --surface-border: rgba(42, 22, 48, 0.08);
   --surface-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.8), 0 1px 2px rgba(91, 31, 94, 0.07),
-    0 18px 40px -24px rgba(91, 31, 94, 0.25);
+    inset 0 1px 0 rgba(255, 255, 255, 0.8), 0 1px 2px rgba(91, 31, 94, 0.07), 0 18px 40px -24px
+    rgba(91, 31, 94, 0.25);
   --grad-candy: linear-gradient(135deg, #ffd0e6 0%, #f9bedc 45%, #dccaff 100%);
   --on-candy: #2a0f24;
   --candy-bevel:
-    inset 0 1px 0 rgba(255, 255, 255, 0.75), inset 0 -2px 0 rgba(120, 40, 110, 0.12),
-    0 0 0 1px rgba(42, 22, 48, 0.06);
+    inset 0 1px 0 rgba(255, 255, 255, 0.75), inset 0 -2px 0 rgba(120, 40, 110, 0.12), 0 0 0 1px
+    rgba(42, 22, 48, 0.06);
   --grad-rosewater: linear-gradient(100deg, #d1477f 0%, #8a5ce0 52%, #d9824a 100%);
   --grad-wordmark: linear-gradient(180deg, #f2689f 30%, #e67fbe 68%, #b388f0 100%);
   --mint: #1e6b52;
@@ -227,13 +227,13 @@
     --surface: rgba(255, 255, 255, 0.62);
     --surface-border: rgba(42, 22, 48, 0.08);
     --surface-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.8), 0 1px 2px rgba(91, 31, 94, 0.07),
-      0 18px 40px -24px rgba(91, 31, 94, 0.25);
+      inset 0 1px 0 rgba(255, 255, 255, 0.8), 0 1px 2px rgba(91, 31, 94, 0.07), 0 18px 40px -24px
+      rgba(91, 31, 94, 0.25);
     --grad-candy: linear-gradient(135deg, #ffd0e6 0%, #f9bedc 45%, #dccaff 100%);
     --on-candy: #2a0f24;
     --candy-bevel:
-      inset 0 1px 0 rgba(255, 255, 255, 0.75), inset 0 -2px 0 rgba(120, 40, 110, 0.12),
-      0 0 0 1px rgba(42, 22, 48, 0.06);
+      inset 0 1px 0 rgba(255, 255, 255, 0.75), inset 0 -2px 0 rgba(120, 40, 110, 0.12), 0 0 0 1px
+      rgba(42, 22, 48, 0.06);
     --grad-rosewater: linear-gradient(100deg, #d1477f 0%, #8a5ce0 52%, #d9824a 100%);
     --grad-wordmark: linear-gradient(180deg, #f2689f 30%, #e67fbe 68%, #b388f0 100%);
     --mint: #1e6b52;
@@ -330,8 +330,25 @@
   /* spring (bounce 0.2, ~530ms) for the docking skull and the links it
      pushes: overshoots ~1.5% and settles; the CSS twin of SPRING.glass */
   --spring-dock: linear(
-    0, 0.072, 0.232, 0.42, 0.599, 0.749, 0.863, 0.944, 0.995, 1.024, 1.036, 1.038, 1.034, 1.028,
-    1.021, 1.014, 1.009, 1.004, 1
+    0,
+    0.072,
+    0.232,
+    0.42,
+    0.599,
+    0.749,
+    0.863,
+    0.944,
+    0.995,
+    1.024,
+    1.036,
+    1.038,
+    1.034,
+    1.028,
+    1.021,
+    1.014,
+    1.009,
+    1.004,
+    1
   );
   --dur-press: 120ms;
   --dur-micro: 200ms;

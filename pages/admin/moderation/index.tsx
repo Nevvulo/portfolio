@@ -498,9 +498,9 @@ const TypeTab = styled.button<{ $active: boolean }>`
   gap: 8px;
   padding: 12px 20px;
   background: ${(props) =>
-    props.$active ? props.theme.linkColor + "22" : props.theme.postBackground};
+    props.$active ? `${props.theme.linkColor}22` : props.theme.postBackground};
   border: 1px solid
-    ${(props) => (props.$active ? props.theme.linkColor + "44" : "rgba(255, 255, 255, 0.08)")};
+    ${(props) => (props.$active ? `${props.theme.linkColor}44` : "rgba(255, 255, 255, 0.08)")};
   border-radius: 10px;
   color: ${(props) => (props.$active ? props.theme.linkColor : props.theme.textColor)};
   font-size: 14px;
@@ -510,7 +510,7 @@ const TypeTab = styled.button<{ $active: boolean }>`
 
   &:hover {
     background: ${(props) =>
-      props.$active ? props.theme.linkColor + "33" : "rgba(255, 255, 255, 0.05)"};
+      props.$active ? `${props.theme.linkColor}33` : "rgba(255, 255, 255, 0.05)"};
   }
 `;
 
@@ -606,9 +606,9 @@ const FilterButton = styled.button<{ $active: boolean }>`
   align-items: center;
   gap: 6px;
   padding: 8px 14px;
-  background: ${(props) => (props.$active ? props.theme.linkColor + "22" : "transparent")};
+  background: ${(props) => (props.$active ? `${props.theme.linkColor}22` : "transparent")};
   border: 1px solid
-    ${(props) => (props.$active ? props.theme.linkColor + "44" : "transparent")};
+    ${(props) => (props.$active ? `${props.theme.linkColor}44` : "transparent")};
   border-radius: 6px;
   color: ${(props) => (props.$active ? props.theme.linkColor : props.theme.textColor)};
   font-size: 13px;
@@ -618,7 +618,7 @@ const FilterButton = styled.button<{ $active: boolean }>`
 
   &:hover {
     background: ${(props) =>
-      props.$active ? props.theme.linkColor + "33" : "rgba(255, 255, 255, 0.05)"};
+      props.$active ? `${props.theme.linkColor}33` : "rgba(255, 255, 255, 0.05)"};
   }
 `;
 

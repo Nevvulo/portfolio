@@ -1,31 +1,11 @@
 import { Download, Eye, File, FileText, Film, Image, Lock, Package, Play } from "lucide-react";
-import Link from "next/link";
 import styled from "styled-components";
 import { Button } from "@/components/ui/Button";
-import { SupporterBadge } from "../badges/supporter-badge";
+import type { VaultFileType, VaultItem, VaultVisibility } from "@/src/db/queries/vault";
 import { BadgeType } from "../../constants/badges";
+import { SupporterBadge } from "../badges/supporter-badge";
 
-type FileType = "pdf" | "video" | "document" | "image" | "archive";
-type ContentType = "file" | "article" | "video";
-type Visibility = "public" | "members" | "tier1" | "tier2";
-
-export interface VaultItem {
-  _id: string;
-  type: ContentType;
-  title: string;
-  description?: string;
-  slug: string;
-  visibility: Visibility;
-  thumbnailUrl?: string;
-  fileUrl?: string;
-  fileType?: FileType;
-  mimeType?: string;
-  fileSize?: number;
-  coverImage?: string;
-  contentType?: string;
-  createdAt: number;
-  hasAccess: boolean;
-}
+export type { VaultItem } from "@/src/db/queries/vault";
 
 interface VaultCardProps {
   item: VaultItem;
@@ -46,7 +26,7 @@ function isPreviewableDoc(mimeType?: string): boolean {
   return previewable.includes(mimeType);
 }
 
-const FILE_TYPE_ICONS: Record<FileType, typeof File> = {
+const FILE_TYPE_ICONS: Record<VaultFileType, typeof File> = {
   pdf: FileText,
   video: Film,
   document: File,
@@ -54,14 +34,14 @@ const FILE_TYPE_ICONS: Record<FileType, typeof File> = {
   archive: Package,
 };
 
-const VISIBILITY_LABELS: Record<Visibility, string> = {
+const VISIBILITY_LABELS: Record<VaultVisibility, string> = {
   public: "Free",
   members: "Members",
   tier1: "Super Legend",
   tier2: "Super Legend II",
 };
 
-function VisibilityDisplay({ visibility }: { visibility: Visibility }) {
+function VisibilityDisplay({ visibility }: { visibility: VaultVisibility }) {
   if (visibility === "tier1") {
     return <SupporterBadge type={BadgeType.SUPER_LEGEND} showLabel size="small" />;
   }
@@ -77,65 +57,15 @@ function VisibilityDisplay({ visibility }: { visibility: Visibility }) {
 }
 
 export function VaultCard({ item, onPreview }: VaultCardProps) {
-  const isFile = item.type === "file";
-  const isVideo = item.type === "video" || item.fileType === "video";
+  const isVideo = item.fileType === "video";
   const isPdf = item.fileType === "pdf";
-
-  const Icon = isFile && item.fileType ? FILE_TYPE_ICONS[item.fileType] : FileText;
-  const thumbnail = item.thumbnailUrl || item.coverImage;
+  const Icon = FILE_TYPE_ICONS[item.fileType] ?? FileText;
+  const thumbnail = item.thumbnailUrl;
 
   const handleClick = () => {
-    if (!item.hasAccess) return;
-
-    if (isFile && onPreview) {
-      onPreview(item);
-    }
+    if (item.hasAccess) onPreview?.(item);
   };
 
-  // For articles/videos, link to the post
-  if (!isFile) {
-    return (
-      <CardLink href={`/learn/${item.slug}`}>
-        <Card $hasAccess={item.hasAccess}>
-          <CardThumbnail>
-            {thumbnail ? (
-              <ThumbnailImage src={thumbnail} alt={item.title} />
-            ) : (
-              <ThumbnailPlaceholder>
-                {isVideo ? <Film size={24} /> : <FileText size={24} />}
-              </ThumbnailPlaceholder>
-            )}
-            {isVideo && (
-              <PlayOverlay>
-                <Play size={28} fill="currentColor" />
-              </PlayOverlay>
-            )}
-            {!item.hasAccess && (
-              <LockedOverlay>
-                <Lock size={24} />
-                <span>Unlock with {VISIBILITY_LABELS[item.visibility]}</span>
-              </LockedOverlay>
-            )}
-          </CardThumbnail>
-
-          <CardContent>
-            <CardTitle>{item.title}</CardTitle>
-            {item.description && <CardDescription>{item.description}</CardDescription>}
-            <CardMeta>
-              <TypeBadge $type={item.contentType === "video" ? "video" : "article"}>
-                {item.contentType === "video" ? "video" : "article"}
-              </TypeBadge>
-              <VisibilityWrapper>
-                <VisibilityDisplay visibility={item.visibility} />
-              </VisibilityWrapper>
-            </CardMeta>
-          </CardContent>
-        </Card>
-      </CardLink>
-    );
-  }
-
-  // For files, use click handler
   return (
     <Card $hasAccess={item.hasAccess} onClick={handleClick} $clickable={item.hasAccess}>
       <CardThumbnail>
@@ -163,9 +93,7 @@ export function VaultCard({ item, onPreview }: VaultCardProps) {
         <CardTitle>{item.title}</CardTitle>
         {item.description && <CardDescription>{item.description}</CardDescription>}
         <CardMeta>
-          <TypeBadge $type={item.fileType || "document"}>
-            {(item.fileType || "file").toLowerCase()}
-          </TypeBadge>
+          <TypeBadge $type={item.fileType}>{item.fileType}</TypeBadge>
           {item.fileSize && <SizeBadge>{formatFileSize(item.fileSize)}</SizeBadge>}
           <VisibilityWrapper>
             <VisibilityDisplay visibility={item.visibility} />
@@ -206,13 +134,6 @@ function formatFileSize(bytes: number): string {
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
-
-const CardLink = styled(Link)`
-  display: block;
-  height: 100%;
-  text-decoration: none;
-  color: inherit;
-`;
 
 const CardThumbnail = styled.div`
   position: relative;
@@ -267,10 +188,6 @@ const Card = styled.div<{ $hasAccess: boolean; $clickable?: boolean }>`
     opacity: 0;
     transition: opacity var(--dur-hover) var(--ease-silk);
     pointer-events: none;
-  }
-
-  ${CardLink}:focus-visible &::after {
-    opacity: 1;
   }
 
   @media (hover: hover) {

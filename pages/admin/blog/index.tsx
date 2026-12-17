@@ -872,6 +872,7 @@ function PostsTab() {
               >
                 {post.coverImage || post.youtubeId ? (
                   <AdminPostImage>
+                    {/* biome-ignore lint/performance/noImgElement: remote cover/YouTube thumbnails of unknown size in an admin-only list */}
                     <img
                       src={
                         post.youtubeId
@@ -905,9 +906,12 @@ function PostsTab() {
                         {post.difficulty}
                       </DifficultyPill>
                     )}
-                    {(post.labels as string[] | null)?.[0] && (
-                      <LabelPill>{(post.labels as string[])[0]!.replace(/-/g, " ")}</LabelPill>
-                    )}
+                    {(post.labels as string[] | null)
+                      ?.slice(0, 1)
+                      .filter(Boolean)
+                      .map((label) => (
+                        <LabelPill key={label}>{label.replace(/-/g, " ")}</LabelPill>
+                      ))}
                     <TypePill $type={post.contentType}>{post.contentType}</TypePill>
                     <StatusPill $status={post.status ?? undefined}>{post.status}</StatusPill>
                   </AdminPostMeta>
@@ -1009,7 +1013,7 @@ export function PostEditor({
 
   const { data: loadedContent } = useRQ({
     queryKey: ["admin-blog", "post-content", post?.id],
-    queryFn: () => getBlogPostContent(post!.id),
+    queryFn: () => (post ? getBlogPostContent(post.id) : null),
     enabled: !!post,
   });
 
@@ -1157,13 +1161,14 @@ export function PostEditor({
             youtubeId: form.youtubeId || null,
             labels,
             difficulty: form.difficulty || null,
-            readTimeMins: form.readTimeMins ? Number.parseInt(form.readTimeMins) : null,
+            readTimeMins: form.readTimeMins ? Number.parseInt(form.readTimeMins, 10) : null,
             visibility: form.visibility,
             bentoSize: form.bentoSize,
             aiDisclosureStatus: form.aiDisclosureStatus || null,
           },
         });
       } else {
+        if (!me) throw new Error("Not signed in");
         await createPostMut.mutateAsync({
           title: form.title,
           slug,
@@ -1177,11 +1182,11 @@ export function PostEditor({
           youtubeId: form.youtubeId || undefined,
           labels,
           difficulty: form.difficulty || undefined,
-          readTimeMins: form.readTimeMins ? Number.parseInt(form.readTimeMins) : undefined,
+          readTimeMins: form.readTimeMins ? Number.parseInt(form.readTimeMins, 10) : undefined,
           visibility: form.visibility,
           bentoSize: form.bentoSize,
           aiDisclosureStatus: form.aiDisclosureStatus || undefined,
-          authorId: me!.id,
+          authorId: me.id,
         });
       }
       onClose();
@@ -1345,6 +1350,7 @@ export function PostEditor({
                   maxHeight: "120px",
                 }}
               >
+                {/* biome-ignore lint/performance/noImgElement: preview of an arbitrary just-entered/uploaded cover URL */}
                 <img
                   src={form.coverImage}
                   alt="Cover preview"

@@ -166,14 +166,14 @@ async function fetchSubscriptionState(
     limit: 10,
     expand: ["data.default_payment_method"],
   });
-  if (data.length === 0) return NO_SUBSCRIPTION;
-
   // Newest first. Prefer one that grants access, in case an old canceled one
   // sits beside it (the dashboard's one-subscription limit should prevent two live ones).
-  const subscription = data.find((s) => subscriptionGrantsAccess(s.status)) ?? data[0]!;
+  const subscription = data.find((s) => subscriptionGrantsAccess(s.status)) ?? data[0];
+  if (!subscription) return NO_SUBSCRIPTION;
   const item = subscription.items.data[0];
   const price = item?.price;
-  const productId = typeof price?.product === "string" ? price.product : (price?.product?.id ?? null);
+  const productId =
+    typeof price?.product === "string" ? price.product : (price?.product?.id ?? null);
 
   let plan = planFromPrice({
     priceId: price?.id,

@@ -1,9 +1,9 @@
 import type { Metadata, Viewport } from "next";
 import { Suspense } from "react";
 import { GOOGLE_FONTS_URL, NOSCRIPT_REVEAL_STYLE, THEME_BOOT_SCRIPT } from "@/lib/theme-boot";
-import StyledComponentsRegistry from "./registry";
-import Providers from "./providers";
 import { NavigationProgress } from "./NavigationProgress";
+import Providers from "./providers";
+import StyledComponentsRegistry from "./registry";
 import "@/styles/globals.css";
 import "@/pages/nprogress.css";
 
@@ -78,7 +78,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en" suppressHydrationWarning>
       <head>
         {/* Theme + reveal/intro classes before first paint — must stay first */}
+        {/* biome-ignore lint/security/noDangerouslySetInnerHtml: trusted static theme-boot script, must run inline before first paint */}
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
+        {/* biome-ignore lint/security/noDangerouslySetInnerHtml: trusted static no-JS reveal stylesheet */}
         <noscript dangerouslySetInnerHTML={{ __html: NOSCRIPT_REVEAL_STYLE }} />
         {/* Google Fonts */}
         <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -93,6 +95,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <Suspense>
               <NavigationProgress />
             </Suspense>
+            {/* biome-ignore lint/correctness/useUniqueElementIds: #scroll-container is a fixed id targeted by styles/globals.css */}
             <div id="scroll-container">{children}</div>
           </Providers>
         </StyledComponentsRegistry>

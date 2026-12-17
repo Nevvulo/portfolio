@@ -1,5 +1,3 @@
-import { scrollBehavior } from "@/lib/motion";
-import { useUser } from "@/src/lib/auth";
 import { useQuery as useRQ } from "@tanstack/react-query";
 import { m } from "framer-motion";
 import {
@@ -15,7 +13,9 @@ import {
 import { useRouter } from "next/navigation";
 import { type RefObject, useCallback, useEffect, useState } from "react";
 import styled from "styled-components";
+import { scrollBehavior } from "@/lib/motion";
 import { canEditPost } from "@/src/db/actions/blog";
+import { useUser } from "@/src/lib/auth";
 import { ReactionFan } from "./ReactionFan";
 import { ReportModal } from "./ReportModal";
 import { ToolbarButton } from "./ToolbarButton";
@@ -167,8 +167,7 @@ export function FloatingToolbar({
     if (navigator.share) {
       try {
         await navigator.share(shareData);
-      } catch (err) {
-        // User cancelled or error
+      } catch {
         // share sheet dismissed: nothing to do
       }
     } else {
@@ -380,7 +379,7 @@ export function MobileToolbarContent({
     if (navigator.share) {
       try {
         await navigator.share(shareData);
-      } catch (err) {
+      } catch {
         // share sheet dismissed: nothing to do
       }
     } else {

@@ -1,16 +1,16 @@
 "use client";
 
-import { MotionGate } from "@/components/motion/MotionGate";
-import { AuthProvider } from "@/src/lib/auth";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { LazyMotion } from "framer-motion";
 import React, { useEffect, useState } from "react";
 import { createGlobalStyle, ThemeProvider } from "styled-components";
-import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { SiteBackdrop } from "@/components/backgrounds/SiteBackdrop";
+import { ErrorBoundary } from "@/components/ErrorBoundary";
+import { MotionGate } from "@/components/motion/MotionGate";
 import { DarkTheme, LightTheme } from "@/constants/theme";
 import { useDocumentTheme } from "@/hooks/useDocumentTheme";
 import { useTheme } from "@/hooks/useTheme";
+import { AuthProvider } from "@/src/lib/auth";
 
 const loadMotionFeatures = () => import("@/utils/animation").then((res) => res.animationFeatures);
 

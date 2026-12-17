@@ -2,17 +2,17 @@
 
 import { AnimatePresence, m, useReducedMotion } from "framer-motion";
 import dynamic from "next/dynamic";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import styled, { keyframes } from "styled-components";
 import { NevuloLockup } from "@/components/brand/NevuloLockup";
 import { FadeUp } from "@/components/motion/FadeUp";
 import { RiseWords } from "@/components/motion/RiseWords";
 import { DUR, EASE_ARRAY } from "@/constants/motion";
 import { useVeil } from "@/lib/veil-store";
+import type { Project, Role, Software, Technology } from "@/src/db/types";
 import { ProjectExpanded } from "../../components/project/ProjectExpanded";
 import { SoftwareGallery } from "../../components/project/software-gallery";
-import type { Project, Technology, Role, Software } from "@/src/db/types";
 
 type WorkView = "professional" | "personal";
 
@@ -77,7 +77,13 @@ interface WorkPageProps {
   software: Software[];
 }
 
-export default function WorkPage({ projects, timelineYears, technologies, roles, software }: WorkPageProps) {
+export default function WorkPage({
+  projects,
+  timelineYears,
+  technologies,
+  roles,
+  software,
+}: WorkPageProps) {
   // The timeline paints its own background, so the global lava veil pauses here
   useVeil({ intensity: 0 });
   const reduceMotion = useReducedMotion();
@@ -120,8 +126,7 @@ export default function WorkPage({ projects, timelineYears, technologies, roles,
       const prev = scrollProgressRef.current;
       const diff = targetProgress - prev;
       // under reduced motion the timeline jumps straight to where it was sent
-      const next =
-        reduceMotion || Math.abs(diff) < 0.0001 ? targetProgress : prev + diff * 0.12;
+      const next = reduceMotion || Math.abs(diff) < 0.0001 ? targetProgress : prev + diff * 0.12;
       scrollProgressRef.current = next;
       setScrollProgress(next);
       if (next !== targetProgress) {
@@ -150,7 +155,12 @@ export default function WorkPage({ projects, timelineYears, technologies, roles,
     };
 
     const handleTouchMove = (e: TouchEvent) => {
-      if (expandedProjectRef.current || viewRef.current === "personal" || touchLastYRef.current === null) return;
+      if (
+        expandedProjectRef.current ||
+        viewRef.current === "personal" ||
+        touchLastYRef.current === null
+      )
+        return;
       e.preventDefault();
       const touch = e.touches[0];
       if (!touch) return;
@@ -367,7 +377,9 @@ export default function WorkPage({ projects, timelineYears, technologies, roles,
         <ScrollHint size="sm" immediate delay={420} $isMobile={viewport.isMobile}>
           <ScrollHintInner $visible={showScrollHint} aria-hidden={!showScrollHint}>
             <ScrollIcon aria-hidden="true">↓</ScrollIcon>
-            <span>{viewport.isMobile ? "swipe through the years" : "scroll through the years"}</span>
+            <span>
+              {viewport.isMobile ? "swipe through the years" : "scroll through the years"}
+            </span>
           </ScrollHintInner>
         </ScrollHint>
       </OverlayUI>
@@ -807,4 +819,3 @@ const ScrollIcon = styled.span`
     animation: ${nudge} 2.4s var(--ease-sway) 600ms 3;
   }
 `;
-

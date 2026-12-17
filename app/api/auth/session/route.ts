@@ -24,7 +24,10 @@ export async function GET() {
     console.error("[auth] session user lookup failed:", error);
   }
 
-  return NextResponse.json({ user: toAuthUser(session.user, username, displayName) } satisfies SessionResponse, {
-    headers: noStore,
-  });
+  return NextResponse.json(
+    { user: toAuthUser(session.user, username, displayName) } satisfies SessionResponse,
+    {
+      headers: noStore,
+    },
+  );
 }

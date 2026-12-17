@@ -21,8 +21,7 @@ export default async function handler(
 
   try {
     const result = await getSupporterStatusFromDb(user.id);
-    const needsSync =
-      !result?.syncedAt || Date.now() - result.syncedAt.getTime() > STALE_AFTER_MS;
+    const needsSync = !result?.syncedAt || Date.now() - result.syncedAt.getTime() > STALE_AFTER_MS;
     return res.status(200).json({ status: result?.status ?? null, needsSync });
   } catch (error) {
     console.error("[supporter/status] Error:", error);

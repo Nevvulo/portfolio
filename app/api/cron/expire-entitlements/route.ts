@@ -1,8 +1,8 @@
 import { and, isNotNull, lt, ne } from "drizzle-orm";
 import { db } from "@/src/db";
 import { users } from "@/src/db/schema";
-import { recomputeUserEntitlement } from "@/src/lib/stripe/sync";
 import { hasBearerKey } from "@/src/lib/auth/shared-key";
+import { recomputeUserEntitlement } from "@/src/lib/stripe/sync";
 
 /**
  * Cron: re-derive tiers whose stored expiry has passed (hourly, from the gg

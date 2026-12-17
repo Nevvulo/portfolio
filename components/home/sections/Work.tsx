@@ -9,14 +9,16 @@ import { FadeUpGroup } from "@/components/motion/FadeUp";
 import { FeaturedProjectCard } from "@/components/project/featured-project";
 import { DECOR_ROTATIONS, STAGGER, TILE_POP_ORDER } from "@/constants/motion";
 import { ROUTES } from "@/constants/routes";
-import type { Project } from "@/src/db/types";
+import type { Project, Software } from "@/src/db/types";
 import { HomeSection, WideColumn } from "./layout";
+
+type SoftwareLinks = { github?: string; website?: string; roblox?: string };
 
 export type WorkProps = {
   /** Unloan, Flux and Compass (in that formation) */
   featuredProjects: Project[];
   /** The software & games gallery; null while it has not loaded */
-  compactProjects: any[] | null;
+  compactProjects: Software[] | null;
 };
 
 /**
@@ -93,11 +95,13 @@ export function Work({ featuredProjects, compactProjects }: WorkProps) {
                   const accent: string = sw.accentColor ?? "var(--lilac)";
                   const isGame = sw.type === "game";
                   const isComingSoon = sw.status === "coming-soon";
+                  // links is untyped jsonb in the schema
+                  const links = sw.links as SoftwareLinks | null;
                   const getHref = () => {
                     if (sw.openExternally) {
-                      if (isGame && sw.links?.roblox) return sw.links.roblox;
-                      if (sw.links?.website) return sw.links.website;
-                      if (sw.links?.github) return sw.links.github;
+                      if (isGame && links?.roblox) return links.roblox;
+                      if (links?.website) return links.website;
+                      if (links?.github) return links.github;
                     }
                     // no detail pages: without an outside link the tile is plain
                     return undefined;
@@ -115,12 +119,9 @@ export function Work({ featuredProjects, compactProjects }: WorkProps) {
                       style={{ "--rest": `${rest}deg` } as CSSProperties}
                     >
                       <TileIconSlot>
-                        <TileIcon
-                          $accent={accent}
-                          $letter={!sw.logoUrl}
-                          $comingSoon={isComingSoon}
-                        >
+                        <TileIcon $accent={accent} $letter={!sw.logoUrl} $comingSoon={isComingSoon}>
                           {sw.logoUrl ? (
+                            // biome-ignore lint/performance/noImgElement: small remote logo of unknown size, sized by the tile's CSS
                             <img src={sw.logoUrl} alt={sw.name} />
                           ) : (
                             <span>{sw.name.charAt(0)}</span>

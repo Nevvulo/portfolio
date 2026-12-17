@@ -59,6 +59,7 @@ export function LabelFilter({
   return (
     <Container>
       <FilterRow>
+        {/* biome-ignore lint/a11y/useSemanticElements: a <fieldset> brings UA border/padding/min-inline-size that break the swipeable chip row */}
         <LabelsScroll role="group" aria-label="Filter articles by topic">
           {visibleLabels.map((label) => {
             const selected = selectedLabels.includes(label);

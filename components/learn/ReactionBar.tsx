@@ -1,23 +1,23 @@
-import { useUser } from "@/src/lib/auth";
 import { faHeart, faLightbulb, faThumbsUp } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { useQuery as useRQ, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient, useQuery as useRQ } from "@tanstack/react-query";
 import { AnimatePresence, m, useReducedMotion } from "framer-motion";
 import { Eraser, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import styled, { css, keyframes } from "styled-components";
+import { DUR, EASE_ARRAY } from "@/constants/motion";
+import { grantReactionXp } from "@/src/db/actions/experience";
 import {
-  getReactionCounts,
-  getMyReactions,
-  getMyReactionBudget,
-  getAnonymousReactionBudget,
   addReaction,
   addReactionBatch,
-  removeAllReactionsFromPost,
+  getAnonymousReactionBudget,
+  getMyReactionBudget,
+  getMyReactions,
+  getReactionCounts,
   removeAllHighlightsFromPost,
+  removeAllReactionsFromPost,
 } from "@/src/db/actions/reactions";
-import { grantReactionXp } from "@/src/db/actions/experience";
-import { DUR, EASE_ARRAY } from "@/constants/motion";
+import { useUser } from "@/src/lib/auth";
 import { ReactionToast } from "./ReactionToast";
 
 interface ReactionBarProps {
@@ -160,7 +160,7 @@ export function ReactionBar({ postId, variant = "hero" }: ReactionBarProps) {
   });
   const { data: anonymousReactions } = useRQ({
     queryKey: ["anon-reactions", postId, clientIp],
-    queryFn: () => getAnonymousReactionBudget(postId, clientIp!),
+    queryFn: () => (clientIp ? getAnonymousReactionBudget(postId, clientIp) : null),
     enabled: !isSignedIn && !!clientIp,
     staleTime: 10_000,
   });
@@ -309,7 +309,7 @@ export function ReactionBar({ postId, variant = "hero" }: ReactionBarProps) {
 
             if (result.action === "rate_limited") {
               triggerShakeAndGlow(type);
-              showLimitToast(result.reason === "daily_limit" ? "daily" : "post");
+              showLimitToast("post");
               // Reset optimistic offset for remaining unsent reactions
               const remainingForType = pending[type] - i;
               setOptimisticOffset((prev) => ({
@@ -354,7 +354,7 @@ export function ReactionBar({ postId, variant = "hero" }: ReactionBarProps) {
         if (result.action === "rate_limited") {
           const type = reactions[0]?.type ?? "like";
           triggerShakeAndGlow(type);
-          showLimitToast(result.reason === "daily_limit" ? "daily" : "post");
+          showLimitToast("post");
           // Reset optimistic offset since nothing was added
           setOptimisticOffset((prev) => ({
             like: Math.max(0, prev.like - pending.like),
@@ -372,7 +372,7 @@ export function ReactionBar({ postId, variant = "hero" }: ReactionBarProps) {
         if (result.action === "partial" || result.postRemaining === 0) {
           const type = reactions[0]?.type ?? "like";
           triggerShakeAndGlow(type);
-          showLimitToast(result.reason === "daily_limit" ? "daily" : "post");
+          showLimitToast("post");
 
           // Reset optimistic offset for reactions that weren't added
           if (result.action === "partial") {
@@ -406,14 +406,7 @@ export function ReactionBar({ postId, variant = "hero" }: ReactionBarProps) {
       // Refresh server data
       invalidateReactions();
     }
-  }, [
-    isSignedIn,
-    clientIp,
-    postId,
-    triggerShakeAndGlow,
-    showLimitToast,
-    invalidateReactions,
-  ]);
+  }, [isSignedIn, clientIp, postId, triggerShakeAndGlow, showLimitToast, invalidateReactions]);
 
   // Add a pending reaction optimistically
   const addPendingReaction = useCallback(
@@ -689,7 +682,9 @@ export function ReactionBar({ postId, variant = "hero" }: ReactionBarProps) {
                   <DropdownItem
                     onClick={handleClearAll}
                     disabled={isClearing}
-                    whileHover={{ backgroundColor: "color-mix(in srgb, var(--danger) 15%, transparent)" }}
+                    whileHover={{
+                      backgroundColor: "color-mix(in srgb, var(--danger) 15%, transparent)",
+                    }}
                     whileTap={reduceMotion ? undefined : { scale: 0.98 }}
                   >
                     <span>Remove all reactions</span>
@@ -956,9 +951,13 @@ const ClearIconCircle = styled.div<{ $isOpen: boolean }>`
 
   /* iOS 26 Liquid Glass - slightly smaller */
   background: ${(props) =>
-    props.$isOpen ? "color-mix(in srgb, var(--danger) 15%, transparent)" : "color-mix(in srgb, var(--ink) 6%, transparent)"};
+    props.$isOpen
+      ? "color-mix(in srgb, var(--danger) 15%, transparent)"
+      : "color-mix(in srgb, var(--ink) 6%, transparent)"};
   border: 1px solid ${(props) =>
-    props.$isOpen ? "color-mix(in srgb, var(--danger) 30%, transparent)" : "var(--hairline-strong)"};
+    props.$isOpen
+      ? "color-mix(in srgb, var(--danger) 30%, transparent)"
+      : "var(--hairline-strong)"};
   box-shadow:
     0 4px 16px rgba(0, 0, 0, 0.1),
     inset 0 1px 0 rgba(255, 255, 255, 0.15);

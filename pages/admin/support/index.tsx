@@ -205,7 +205,7 @@ function SubscribersTab() {
 
   const { data: verification } = useRQ({
     queryKey: ["admin", "support", "verification", expandedUserId],
-    queryFn: () => getSubscriberVerification(expandedUserId!),
+    queryFn: () => (expandedUserId ? getSubscriberVerification(expandedUserId) : null),
     enabled: !!expandedUserId,
   });
 
@@ -332,26 +332,24 @@ function ContentDeliveryTab() {
       {!stats ? (
         <LoadingText>Loading content stats...</LoadingText>
       ) : (
-        <>
-          <StatsBar>
-            <StatCard>
-              <StatValue>{stats.totalPublished}</StatValue>
-              <StatLabel>Total Published</StatLabel>
-            </StatCard>
-            <StatCard $accent="purple">
-              <StatValue>{stats.tier1Posts}</StatValue>
-              <StatLabel>Tier I Posts</StatLabel>
-            </StatCard>
-            <StatCard $accent="gold">
-              <StatValue>{stats.tier2Posts}</StatValue>
-              <StatLabel>Tier II Posts</StatLabel>
-            </StatCard>
-            <StatCard $accent="green">
-              <StatValue>{stats.vaultFiles}</StatValue>
-              <StatLabel>Vault Files</StatLabel>
-            </StatCard>
-          </StatsBar>
-        </>
+        <StatsBar>
+          <StatCard>
+            <StatValue>{stats.totalPublished}</StatValue>
+            <StatLabel>Total Published</StatLabel>
+          </StatCard>
+          <StatCard $accent="purple">
+            <StatValue>{stats.tier1Posts}</StatValue>
+            <StatLabel>Tier I Posts</StatLabel>
+          </StatCard>
+          <StatCard $accent="gold">
+            <StatValue>{stats.tier2Posts}</StatValue>
+            <StatLabel>Tier II Posts</StatLabel>
+          </StatCard>
+          <StatCard $accent="green">
+            <StatValue>{stats.vaultFiles}</StatValue>
+            <StatLabel>Vault Files</StatLabel>
+          </StatCard>
+        </StatsBar>
       )}
     </Section>
   );

@@ -1,5 +1,5 @@
-import { useUser } from "@/src/lib/auth";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useUser } from "@/src/lib/auth";
 import type { SupporterStatus } from "../types/supporter";
 
 /**
@@ -36,7 +36,6 @@ interface SyncResponse {
 }
 
 async function fetchSupporterStatus(): Promise<SupporterStatusResponse> {
-
   const res = await fetch("/api/supporter/status");
 
   const data = await res.json();
@@ -50,7 +49,6 @@ async function fetchSupporterStatus(): Promise<SupporterStatusResponse> {
 }
 
 async function syncSupporterStatus(): Promise<SyncResponse> {
-
   const res = await fetch("/api/supporter/sync", { method: "POST" });
 
   const data = await res.json();

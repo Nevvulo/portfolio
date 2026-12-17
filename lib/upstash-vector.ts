@@ -1,8 +1,10 @@
 import { Index } from "@upstash/vector";
 
 const vectorIndex = new Index({
-  url: process.env.UPSTASH_VECTOR_REST_URL!,
-  token: process.env.UPSTASH_VECTOR_REST_TOKEN!,
+  // Both are optional in IndexConfig: the client throws a clear "... is missing!"
+  // error itself when neither these nor its own env fallbacks are set.
+  url: process.env.UPSTASH_VECTOR_REST_URL,
+  token: process.env.UPSTASH_VECTOR_REST_TOKEN,
 });
 
 export interface ArticleMetadata {

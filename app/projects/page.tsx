@@ -1,5 +1,5 @@
-import { pageMeta } from "@/lib/seo";
 import type { Metadata } from "next";
+import { pageMeta } from "@/lib/seo";
 import { getAllPublicSoftware } from "@/src/db/queries/software";
 import ProjectsPage from "./ProjectsPage";
 

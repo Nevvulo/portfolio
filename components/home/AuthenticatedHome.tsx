@@ -1,27 +1,30 @@
-import { useUser } from "@/src/lib/auth";
 import { useQuery as useRQ } from "@tanstack/react-query";
 import Image from "next/image";
 import { useSearchParams } from "next/navigation";
-import { type ReactNode } from "react";
+import type { ReactNode } from "react";
 import styled from "styled-components";
-import { getMe } from "@/src/db/client/me";
+import { Annotation } from "@/components/decor/Annotation";
+import { SectionHeader } from "@/components/editorial/SectionHeader";
+import { FadeUp } from "@/components/motion/FadeUp";
+import { Button } from "@/components/ui/Button";
+import { glassRim } from "@/components/ui/glass-rim";
+import { VIDEO_PRIORITY } from "@/constants/features";
+import { useVeil } from "@/lib/veil-store";
 import { getMyWidgetInteractions } from "@/src/db/actions/dashboard";
+import { getMe } from "@/src/db/client/me";
+import type { getPostsForBento } from "@/src/db/queries/blog";
+import type { featuredContent as featuredContentTable } from "@/src/db/schema";
+import type { Software } from "@/src/db/types";
+import { useUser } from "@/src/lib/auth";
 import { useBentoLayout } from "../../hooks/useBentoLayout";
 import { useRecommendations } from "../../hooks/useRecommendations";
 import type { DiscordWidget } from "../../types/discord";
-import { Annotation } from "@/components/decor/Annotation";
-import { FadeUp } from "@/components/motion/FadeUp";
-import { VIDEO_PRIORITY } from "@/constants/features";
-import { useVeil } from "@/lib/veil-store";
-import { SectionHeader } from "@/components/editorial/SectionHeader";
-import { Button } from "@/components/ui/Button";
-import { glassRim } from "@/components/ui/glass-rim";
 import { SiteNav } from "../navbar/SiteNav";
 import { HomeFeed, HomeFeedSkeleton } from "./HomeFeed";
 import { LevelProgress } from "./LevelProgress";
 import { QuickAccessBar } from "./QuickAccessBar";
-import { HomeColophon } from "./sections/Colophon";
 import { StarField } from "./StarField";
+import { HomeColophon } from "./sections/Colophon";
 import {
   ActivityWidget,
   BENTO_SIZES,
@@ -41,9 +44,9 @@ import {
 
 interface AuthenticatedHomeProps {
   discordWidget?: DiscordWidget | null;
-  allWidgetPosts?: any[];
-  featuredContent?: any[];
-  featuredGames?: any[];
+  allWidgetPosts?: Awaited<ReturnType<typeof getPostsForBento>>;
+  featuredContent?: (typeof featuredContentTable.$inferSelect)[];
+  featuredGames?: Software[];
 }
 
 /** The signed-out homepage's lava, minus the hero boost (there's no hero here) */
@@ -63,7 +66,12 @@ function getGreeting(): string {
   return "good evening";
 }
 
-export function AuthenticatedHome({ discordWidget, allWidgetPosts, featuredContent, featuredGames }: AuthenticatedHomeProps) {
+export function AuthenticatedHome({
+  discordWidget,
+  allWidgetPosts,
+  featuredContent,
+  featuredGames,
+}: AuthenticatedHomeProps) {
   useVeil(SIGNED_IN_VEIL);
   const { user: clerkUser } = useUser();
   const searchParams = useSearchParams();
@@ -98,19 +106,29 @@ export function AuthenticatedHome({ discordWidget, allWidgetPosts, featuredConte
       : laidOutWidgets;
 
   const WIDGET_RENDERERS: Record<string, (size: string) => ReactNode> = {
-    "latest-content": (size) => <LatestContentWidget compact={size === "small" || size === "medium"} posts={allWidgetPosts ?? undefined} />,
-    "music":          () => <MusicWidget />,
-    "activity":       () => <ActivityWidget />,
-    "community":      () => <CommunityWidget discordWidget={discordWidget} />,
-    "integrations":   () => <IntegrationsWidget />,
-    "perks":          () => <PerksWidget />,
-    "videos":         () => <VideosWidget posts={allWidgetPosts ?? undefined} />,
-    "software":       () => <SoftwareWidget />,
-    "games":          () => <GamesWidget games={featuredGames} />,
+    "latest-content": (size) => (
+      <LatestContentWidget
+        compact={size === "small" || size === "medium"}
+        posts={allWidgetPosts ?? undefined}
+      />
+    ),
+    music: () => <MusicWidget />,
+    activity: () => <ActivityWidget />,
+    community: () => <CommunityWidget discordWidget={discordWidget} />,
+    integrations: () => <IntegrationsWidget />,
+    perks: () => <PerksWidget />,
+    videos: () => <VideosWidget posts={allWidgetPosts ?? undefined} />,
+    software: () => <SoftwareWidget />,
+    games: () => <GamesWidget games={featuredGames} />,
   };
 
   // Recommendations + infinite scroll (shared hook)
-  const { posts: articlePosts, isLoading, loadMoreRef, isLoadingMore } = useRecommendations({
+  const {
+    posts: articlePosts,
+    isLoading,
+    loadMoreRef,
+    isLoadingMore,
+  } = useRecommendations({
     excludeNews: true,
     excludeShorts: true,
     postsPerPage: 12,
@@ -156,26 +174,26 @@ export function AuthenticatedHome({ discordWidget, allWidgetPosts, featuredConte
 
           {/* Bento widget grid — sorted by interaction count */}
           <FadeUp delay={80}>
-          <BentoWidgetGrid loading={!interactions}>
-            {sortedWidgets
-              .filter((widget) => {
-                // Hide perks widget for free users
-                if (widget.id === "perks" && dbUser?.tier === "free") {
-                  return false;
-                }
-                return true;
-              })
-              .map((widget) => {
-                const content = WIDGET_RENDERERS[widget.id]?.(widget.effectiveSize);
-                if (!content) return null;
-                const size = BENTO_SIZES[widget.effectiveSize];
-                return (
-                  <BentoCell key={widget.id} $cols={size.cols}>
-                    <WidgetTracker widgetId={widget.id}>{content}</WidgetTracker>
-                  </BentoCell>
-                );
-              })}
-          </BentoWidgetGrid>
+            <BentoWidgetGrid loading={!interactions}>
+              {sortedWidgets
+                .filter((widget) => {
+                  // Hide perks widget for free users
+                  if (widget.id === "perks" && dbUser?.tier === "free") {
+                    return false;
+                  }
+                  return true;
+                })
+                .map((widget) => {
+                  const content = WIDGET_RENDERERS[widget.id]?.(widget.effectiveSize);
+                  if (!content) return null;
+                  const size = BENTO_SIZES[widget.effectiveSize];
+                  return (
+                    <BentoCell key={widget.id} $cols={size.cols}>
+                      <WidgetTracker widgetId={widget.id}>{content}</WidgetTracker>
+                    </BentoCell>
+                  );
+                })}
+            </BentoWidgetGrid>
           </FadeUp>
 
           {/* Tier promo for free users */}
@@ -204,7 +222,9 @@ export function AuthenticatedHome({ discordWidget, allWidgetPosts, featuredConte
 
             {/* Infinite scroll trigger */}
             {hasPosts && (
-              <LoadMoreTrigger ref={loadMoreRef}>{isLoadingMore && <LoadingSpinner />}</LoadMoreTrigger>
+              <LoadMoreTrigger ref={loadMoreRef}>
+                {isLoadingMore && <LoadingSpinner />}
+              </LoadMoreTrigger>
             )}
           </FeedSection>
         </Column>

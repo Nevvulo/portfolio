@@ -65,6 +65,9 @@ export function getYouTubeSettings() {
 export function updateYouTubeSettings(data: Record<string, unknown>) {
   return rpc<Result<"updateYouTubeSettings">>("updateYouTubeSettings", { data });
 }
+export function subscribeYouTube() {
+  return rpc<Result<"subscribeYouTube">>("subscribeYouTube");
+}
 
 // Discord settings
 export function getDiscordSettings() {

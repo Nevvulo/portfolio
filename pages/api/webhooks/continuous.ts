@@ -1,4 +1,4 @@
-import { createHmac, timingSafeEqual } from "crypto";
+import { createHmac, timingSafeEqual } from "node:crypto";
 import type { NextApiRequest, NextApiResponse } from "next";
 
 // Disable body parsing - we need the raw body for signature verification
@@ -63,7 +63,7 @@ function verifySignature(
 ): boolean {
   try {
     const hmac = createHmac("sha256", secret);
-    hmac.update(timestamp + "." + payload);
+    hmac.update(`${timestamp}.${payload}`);
     const expectedSignature = hmac.digest("hex");
 
     // Use timing-safe comparison
@@ -103,7 +103,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   // Verify timestamp is not too old (5 minute window)
   const timestampMs = parseInt(timestamp, 10);
   const now = Date.now();
-  if (isNaN(timestampMs) || Math.abs(now - timestampMs) > 5 * 60 * 1000) {
+  if (Number.isNaN(timestampMs) || Math.abs(now - timestampMs) > 5 * 60 * 1000) {
     console.warn("Continuous webhook timestamp too old or invalid");
     return res.status(400).json({ error: "Invalid timestamp" });
   }

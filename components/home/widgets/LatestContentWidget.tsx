@@ -2,8 +2,8 @@ import { useQuery as useRQ } from "@tanstack/react-query";
 import { Clock, FileText, Film, Newspaper, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
-import { VIDEO_PRIORITY } from "@/constants/features";
 import styled from "styled-components";
+import { VIDEO_PRIORITY } from "@/constants/features";
 import { getPostsForBentoAction } from "@/src/db/actions/queries";
 import { LOUNGE_COLORS } from "../../../constants/theme";
 import { WidgetContainer } from "./WidgetContainer";
@@ -17,7 +17,10 @@ const FILTERS: { key: ContentFilter; label: string; icon: React.ReactNode }[] = 
   { key: "news", label: "News", icon: <Newspaper size={12} /> },
 ];
 
-function getThumbnail(post: { coverImage?: string | null; youtubeId?: string | null }): string | null {
+function getThumbnail(post: {
+  coverImage?: string | null;
+  youtubeId?: string | null;
+}): string | null {
   if (post.coverImage) return post.coverImage;
   if (post.youtubeId) return `https://img.youtube.com/vi/${post.youtubeId}/mqdefault.jpg`;
   return null;
@@ -26,7 +29,16 @@ function getThumbnail(post: { coverImage?: string | null; youtubeId?: string | n
 interface LatestContentWidgetProps {
   compact?: boolean;
   /** Pre-fetched posts to avoid duplicate subscriptions. Falls back to own query if not provided. */
-  posts?: Array<{ id: number; slug: string; title: string; description: string; contentType: string; coverImage?: string | null; youtubeId?: string | null; publishedAt?: Date | string | null }>;
+  posts?: Array<{
+    id: number;
+    slug: string;
+    title: string;
+    description: string;
+    contentType: string;
+    coverImage?: string | null;
+    youtubeId?: string | null;
+    publishedAt?: Date | string | null;
+  }>;
 }
 
 /** Latest content across all types */
@@ -52,14 +64,14 @@ export function LatestContentWidget({ compact, posts: externalPosts }: LatestCon
     .slice(0, maxItems);
 
   return (
-    <WidgetContainer title="Latest" icon={<Clock size={16} />} headerAction={<Link href="/learn">View all</Link>}>
+    <WidgetContainer
+      title="Latest"
+      icon={<Clock size={16} />}
+      headerAction={<Link href="/learn">View all</Link>}
+    >
       <FilterRow>
         {FILTERS.map((f) => (
-          <FilterChip
-            key={f.key}
-            $active={filter === f.key}
-            onClick={() => setFilter(f.key)}
-          >
+          <FilterChip key={f.key} $active={filter === f.key} onClick={() => setFilter(f.key)}>
             {f.icon}
             {f.label}
           </FilterChip>
@@ -67,19 +79,27 @@ export function LatestContentWidget({ compact, posts: externalPosts }: LatestCon
       </FilterRow>
 
       <ContentList>
-        {!posts && Array.from({ length: 6 }).map((_, i) => (
-          <SkeletonItem key={i}>
-            <SkeletonBadge />
-            <SkeletonTitle />
-            <SkeletonDesc />
-          </SkeletonItem>
-        ))}
+        {!posts &&
+          Array.from({ length: 6 }).map((_, i) => (
+            // biome-ignore lint/suspicious/noArrayIndexKey: fixed-length skeleton list
+            <SkeletonItem key={i}>
+              <SkeletonBadge />
+              <SkeletonTitle />
+              <SkeletonDesc />
+            </SkeletonItem>
+          ))}
         {filtered?.map((post) => {
           const thumb = getThumbnail(post);
           const isYouTube = post.contentType === "video" && post.youtubeId;
-          const href = isYouTube ? `https://www.youtube.com/watch?v=${post.youtubeId}` : `/learn/${post.slug}`;
+          const href = isYouTube
+            ? `https://www.youtube.com/watch?v=${post.youtubeId}`
+            : `/learn/${post.slug}`;
           return (
-            <ContentItem key={post.id} href={href} {...(isYouTube ? { target: "_blank", rel: "noopener noreferrer" } : {})}>
+            <ContentItem
+              key={post.id}
+              href={href}
+              {...(isYouTube ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+            >
               {thumb && (
                 <ContentBg>
                   <ContentBgImage style={{ backgroundImage: `url(${thumb})` }} />
@@ -88,11 +108,18 @@ export function LatestContentWidget({ compact, posts: externalPosts }: LatestCon
               <ContentInner>
                 <ContentMeta>
                   <TypeBadge $type={post.contentType}>
-                    {post.contentType === "article" ? "Article" : post.contentType === "video" ? "Video" : "News"}
+                    {post.contentType === "article"
+                      ? "Article"
+                      : post.contentType === "video"
+                        ? "Video"
+                        : "News"}
                   </TypeBadge>
                   {post.publishedAt && (
                     <ContentDate>
-                      {new Date(post.publishedAt).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}
+                      {new Date(post.publishedAt).toLocaleDateString("en-GB", {
+                        day: "numeric",
+                        month: "short",
+                      })}
                     </ContentDate>
                   )}
                 </ContentMeta>
@@ -103,7 +130,6 @@ export function LatestContentWidget({ compact, posts: externalPosts }: LatestCon
           );
         })}
       </ContentList>
-
     </WidgetContainer>
   );
 }
@@ -157,10 +183,18 @@ const ContentItemBase = styled.a`
   }
 `;
 
-function ContentItem({ href, children, ...props }: React.ComponentProps<typeof ContentItemBase> & { href: string }) {
+function ContentItem({
+  href,
+  children,
+  ...props
+}: React.ComponentProps<typeof ContentItemBase> & { href: string }) {
   const isExternal = href.startsWith("http");
   if (isExternal) {
-    return <ContentItemBase href={href} {...props}>{children}</ContentItemBase>;
+    return (
+      <ContentItemBase href={href} {...props}>
+        {children}
+      </ContentItemBase>
+    );
   }
   return (
     <Link href={href} prefetch={false} passHref legacyBehavior>
@@ -213,17 +247,19 @@ const TypeBadge = styled.span<{ $type?: string }>`
   border-radius: var(--r-xs);
   font-family: var(--font-mono);
   background: ${(p) =>
-    p.$type === "article" ? "color-mix(in srgb, var(--lilac) 15%, transparent)" :
-    p.$type === "video" ? "rgba(193,77,120,0.15)" :
-    "rgba(193,160,77,0.15)"};
+    p.$type === "article"
+      ? "color-mix(in srgb, var(--lilac) 15%, transparent)"
+      : p.$type === "video"
+        ? "rgba(193,77,120,0.15)"
+        : "rgba(193,160,77,0.15)"};
   border: 1px solid ${(p) =>
-    p.$type === "article" ? "color-mix(in srgb, var(--lilac) 30%, transparent)" :
-    p.$type === "video" ? "rgba(193,77,120,0.3)" :
-    "rgba(193,160,77,0.3)"};
+    p.$type === "article"
+      ? "color-mix(in srgb, var(--lilac) 30%, transparent)"
+      : p.$type === "video"
+        ? "rgba(193,77,120,0.3)"
+        : "rgba(193,160,77,0.3)"};
   color: ${(p) =>
-    p.$type === "article" ? "#a5a3f5" :
-    p.$type === "video" ? "#f5a3bf" :
-    "#f5dba3"};
+    p.$type === "article" ? "#a5a3f5" : p.$type === "video" ? "#f5a3bf" : "#f5dba3"};
 `;
 
 const ContentDate = styled.span`
@@ -296,4 +332,3 @@ const SkeletonDesc = styled.div`
   animation: shimmer 1.5s infinite;
   ${shimmer}
 `;
-

@@ -1,12 +1,12 @@
 "use server";
 
 import { and, asc, eq } from "drizzle-orm";
-import { db } from "../index";
-import { featuredContent, tierClaimRecords, tierClaimables } from "../schema";
 import { getCurrentUser, requireUser } from "../auth";
 import { canAccessTier } from "../auth-utils";
+import { db } from "../index";
 import { getUserWidgetInteractions } from "../queries/dashboard";
 import { getTodayXpBreakdown } from "../queries/experience";
+import { featuredContent, tierClaimables, tierClaimRecords } from "../schema";
 
 /** Get current user's widget interactions (for bento layout ordering). */
 export async function getMyWidgetInteractions() {
@@ -109,7 +109,11 @@ export async function claimTierItem(tierClaimableId: number) {
 export async function getLinkedServices() {
   const user = await getCurrentUser();
   if (!user) return [];
-  const services = user.linkedServices as Array<{ slug: string; serviceUserId?: string; serviceUsername?: string; linkedAt: number }> | null;
+  const services = user.linkedServices as Array<{
+    slug: string;
+    serviceUserId?: string;
+    serviceUsername?: string;
+    linkedAt: number;
+  }> | null;
   return services ?? [];
 }
-

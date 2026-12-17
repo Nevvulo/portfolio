@@ -1,19 +1,19 @@
-import { PageFooter } from "@/components/editorial/Colophon";
-import { avatarFor } from "@/lib/brand";
 import { useQuery as useRQ } from "@tanstack/react-query";
 import Head from "next/head";
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import styled, { css, keyframes } from "styled-components";
-import { SimpleNavbar } from "../../components/navbar/simple";
-import { getCreditsPage } from "@/src/db/client/queries";
 import { Annotation } from "@/components/decor/Annotation";
+import { PageFooter } from "@/components/editorial/Colophon";
 import { PageHeader } from "@/components/editorial/PageHeader";
 import { FadeUp, FadeUpGroup } from "@/components/motion/FadeUp";
 import { TextLink } from "@/components/ui/TextLink";
 import { STAGGER } from "@/constants/motion";
+import { avatarFor } from "@/lib/brand";
 import { useVeil } from "@/lib/veil-store";
+import { getCreditsPage } from "@/src/db/client/queries";
+import { SimpleNavbar } from "../../components/navbar/simple";
 
 /** The first content block follows the PageHeader entrance (spec §5.4) */
 const FIRST_BLOCK_DELAY_MS = 420;
@@ -197,7 +197,9 @@ export default function CreditsPage() {
           isLoading ? (
             <SkeletonSupporterCount />
           ) : totalSupporters !== undefined && totalSupporters > 0 ? (
-            <SupporterCount>{totalSupporters} {totalSupporters === 1 ? "supporter" : "supporters"} and counting</SupporterCount>
+            <SupporterCount>
+              {totalSupporters} {totalSupporters === 1 ? "supporter" : "supporters"} and counting
+            </SupporterCount>
           ) : null
         }
       />
@@ -230,8 +232,8 @@ export default function CreditsPage() {
                   <EmptyDescription>
                     No supporters have opted into the credits page yet.
                     <br />
-                    <TextLink href="/support">Become a supporter</TextLink> and enable &quot;Show
-                    on credits&quot; in your account settings!
+                    <TextLink href="/support">Become a supporter</TextLink> and enable &quot;Show on
+                    credits&quot; in your account settings!
                   </EmptyDescription>
                 </FadeUp>
               </EmptyState>
@@ -252,10 +254,7 @@ export default function CreditsPage() {
 
       <Head>
         <title>Credits | Nevulo</title>
-        <meta
-          name="description"
-          content="Thank you to everyone who supports what I make."
-        />
+        <meta name="description" content="Thank you to everyone who supports what I make." />
         <meta property="og:title" content="Credits | Nevulo" />
         <meta property="og:description" content="Thank you to everyone who supports what I make." />
         <meta property="og:url" content="https://nev.so/credits" />
@@ -268,7 +267,10 @@ export default function CreditsPage() {
         <meta property="og:image:height" content="630" />
         <meta name="twitter:card" content="summary_large_image" />
         <meta name="twitter:title" content="Credits | Nevulo" />
-        <meta name="twitter:description" content="Thank you to everyone who supports what I make." />
+        <meta
+          name="twitter:description"
+          content="Thank you to everyone who supports what I make."
+        />
         <meta
           name="twitter:image"
           content="https://nev.so/api/og?title=Credits&subtitle=Thank%20you%20to%20my%20supporters"
@@ -333,6 +335,7 @@ function SkeletonSection({ cardCount = 6 }: { cardCount?: number }) {
       </SkeletonHeader>
       <SkeletonGrid>
         {Array.from({ length: cardCount }).map((_, i) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: fixed-length skeleton grid
           <SkeletonCard key={i}>
             <SkeletonAvatar />
             <SkeletonInfo>

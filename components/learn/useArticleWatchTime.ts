@@ -1,5 +1,5 @@
-import { useUser } from "@/src/lib/auth";
 import { useEffect, useRef } from "react";
+import { useUser } from "@/src/lib/auth";
 
 // Heartbeat interval in milliseconds (30 seconds)
 const HEARTBEAT_INTERVAL = 30000;

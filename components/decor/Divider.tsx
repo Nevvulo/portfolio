@@ -13,6 +13,7 @@ import { Sparkle } from "./Sparkle";
 export function Divider({ className }: { className?: string }) {
   const ref = useReveal<HTMLDivElement>();
   return (
+    // biome-ignore lint/a11y/useSemanticElements: the separator wraps the animated rule and sparkle, and <hr> is a void element that can't hold children
     <Root ref={ref} role="separator" className={className} data-reveal-scope="">
       <Rule origin="center" duration={900} />
       <Mark>

@@ -1,13 +1,13 @@
-import { PageFooter } from "@/components/editorial/Colophon";
 import Head from "next/head";
 import Image from "next/image";
 import styled, { css } from "styled-components";
-import GolfquestBanner from "../../assets/img/games/golfquest.png";
-import { StrippedLink } from "../../components/generics";
-import { SimpleNavbar } from "../../components/navbar/simple";
+import { PageFooter } from "@/components/editorial/Colophon";
 import { PageHeader } from "@/components/editorial/PageHeader";
 import { FadeUpGroup } from "@/components/motion/FadeUp";
 import { useVeil } from "@/lib/veil-store";
+import GolfquestBanner from "../../assets/img/games/golfquest.png";
+import { StrippedLink } from "../../components/generics";
+import { SimpleNavbar } from "../../components/navbar/simple";
 
 export default function GamesPage() {
   useVeil({ intensity: 0.85, dimTo: 0.72, motion: "live", warm: 0.2, heroBoost: false });
@@ -15,10 +15,7 @@ export default function GamesPage() {
   return (
     <PageWrapper>
       <SimpleNavbar />
-      <PageHeader
-        title="games"
-        lede="Golf on Roblox, plus one more that's still under wraps."
-      />
+      <PageHeader title="games" lede="Golf on Roblox, plus one more that's still under wraps." />
 
       <MainContent>
         <GamesGrid immediate baseDelay={420} variant="lift">

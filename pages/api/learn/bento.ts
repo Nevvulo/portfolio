@@ -1,8 +1,8 @@
-import { getAuth } from "@/src/lib/auth/server";
 import { and, desc, eq, ne } from "drizzle-orm";
 import type { NextApiRequest, NextApiResponse } from "next";
 import { db } from "@/src/db";
 import { blogPosts } from "@/src/db/schema";
+import { getAuth } from "@/src/lib/auth/server";
 import { redis } from "../../../lib/redis";
 
 // Cache configuration

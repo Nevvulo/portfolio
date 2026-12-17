@@ -15,6 +15,7 @@ export async function redirectToHostedAuth(request: NextRequest, screen: "sign-i
     return NextResponse.redirect(publicUrl(returnTo, request));
   }
 
-  const url = screen === "sign-up" ? await getSignUpUrl({ returnTo }) : await getSignInUrl({ returnTo });
+  const url =
+    screen === "sign-up" ? await getSignUpUrl({ returnTo }) : await getSignInUrl({ returnTo });
   return NextResponse.redirect(url);
 }

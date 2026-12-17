@@ -35,7 +35,9 @@ export default class MyDocument extends Document {
       <Html lang="en">
         <Head>
           {/* Theme + reveal classes before first paint — must stay first */}
+          {/* biome-ignore lint/security/noDangerouslySetInnerHtml: trusted static theme-boot script, must run inline before first paint */}
           <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
+          {/* biome-ignore lint/security/noDangerouslySetInnerHtml: trusted static no-JS reveal stylesheet */}
           <noscript dangerouslySetInnerHTML={{ __html: NOSCRIPT_REVEAL_STYLE }} />
           {/* Google Fonts */}
           <link rel="preconnect" href="https://fonts.googleapis.com" />

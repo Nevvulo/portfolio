@@ -22,3 +22,38 @@ export type Project = InferSelectModel<typeof projects>;
 export type Software = InferSelectModel<typeof software>;
 export type Technology = InferSelectModel<typeof technologies>;
 export type Role = InferSelectModel<typeof roles>;
+
+// ============================================
+// Admin settings (jsonb blobs on admin_settings)
+// ============================================
+
+export type PostVisibility = "public" | "members" | "tier1" | "tier2";
+
+/** admin_settings.youtube: how new YouTube uploads become posts */
+export interface YouTubeSettings {
+  channelId?: string;
+  autoPublish?: boolean;
+  defaultLabels?: string[];
+  defaultVisibility?: PostVisibility;
+  /** Hub lease expiry (ms since epoch), written when the hub verifies the callback */
+  subscriptionExpiresAt?: number;
+}
+
+export interface DiscordChannelConfig {
+  channelId: string;
+  channelType: "forum" | "text";
+  webhookUrl?: string;
+}
+
+/** admin_settings.discord: where new posts are announced */
+export interface DiscordSettings {
+  botEnabled?: boolean;
+  useUserToken?: boolean;
+  channels?: {
+    article?: DiscordChannelConfig;
+    video?: DiscordChannelConfig;
+    news?: DiscordChannelConfig;
+  };
+}
+
+export type { ProfileLink } from "./schema";

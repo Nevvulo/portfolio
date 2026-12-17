@@ -24,7 +24,9 @@ export const isExternalHref = (href: string) => /^https?:\/\//i.test(href);
 export const isPlainAnchorHref = (href: string) =>
   isExternalHref(href) ||
   /^(#|mailto:|tel:)/i.test(href) ||
-  /\.(pdf|zip|txt|csv|json|xml|ics|vcf|png|jpe?g|gif|webp|avif|svg|mp3|mp4|webm)([?#].*)?$/i.test(href);
+  /\.(pdf|zip|txt|csv|json|xml|ics|vcf|png|jpe?g|gif|webp|avif|svg|mp3|mp4|webm)([?#].*)?$/i.test(
+    href,
+  );
 
 const TRAILING_GLYPH = /\s*([→↗↓])\s*$/;
 

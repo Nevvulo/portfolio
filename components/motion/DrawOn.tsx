@@ -22,7 +22,13 @@ export type DrawOnPathProps = SVGProps<SVGPathElement> & {
 };
 
 /** A `<path pathLength=1>` that strokes itself on via stroke-dashoffset 1 → 0 */
-export function DrawOnPath({ delay = 0, duration = 800, style, onTransitionEnd, ...rest }: DrawOnPathProps) {
+export function DrawOnPath({
+  delay = 0,
+  duration = 800,
+  style,
+  onTransitionEnd,
+  ...rest
+}: DrawOnPathProps) {
   const ref = useReveal<SVGPathElement>();
 
   // Once drawn, drop the dash pattern so the stroke is guaranteed complete
@@ -60,7 +66,12 @@ export type DrawOnLineProps = {
  * A rule that grows `scale: 0 1 → 1`. Defaults to a 1px block in
  * currentColor; style it (height, colour, border) through `className`.
  */
-export function DrawOnLine({ origin = "left", delay = 0, duration = 700, className }: DrawOnLineProps) {
+export function DrawOnLine({
+  origin = "left",
+  delay = 0,
+  duration = 700,
+  className,
+}: DrawOnLineProps) {
   const ref = useReveal<HTMLSpanElement>();
   return (
     <span

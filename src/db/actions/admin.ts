@@ -2,6 +2,11 @@
 
 import { and, desc, eq, ilike, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
+import {
+  isYouTubeChannelId,
+  parseYouTubeSettings,
+  requestYouTubeSubscription,
+} from "../../lib/youtube-push";
 import { requireCreator, requireStaff } from "../auth";
 import { db } from "../index";
 import {
@@ -13,6 +18,7 @@ import {
   discordEvents,
   users,
 } from "../schema";
+import type { DiscordSettings, YouTubeSettings } from "../types";
 
 // ============================================
 // STAFF MANAGEMENT
@@ -39,10 +45,7 @@ export async function searchUsers(query: string) {
   await requireCreator();
   if (!query || query.length < 2) return [];
   return db.query.users.findMany({
-    where: or(
-      ilike(users.displayName, `%${query}%`),
-      ilike(users.username, `%${query}%`),
-    ),
+    where: or(ilike(users.displayName, `%${query}%`), ilike(users.username, `%${query}%`)),
     columns: {
       id: true,
       clerkId: true,
@@ -70,6 +73,14 @@ export async function removeStaff(userId: number) {
 // ADMIN SETTINGS (YouTube, Discord, Stream)
 // ============================================
 
+/** The `stream` jsonb column, as written by updateStreamChance. */
+type StreamSettings = {
+  streamChance?: number;
+  streamChanceMessage?: string | null;
+  lastUpdated?: string;
+  [key: string]: unknown;
+};
+
 async function getOrCreateSettings() {
   const existing = await db.query.adminSettings.findFirst();
   if (existing) return existing;
@@ -82,9 +93,9 @@ async function getOrCreateSettings() {
   return created;
 }
 
-export async function getStreamSettings() {
+export async function getStreamSettings(): Promise<StreamSettings> {
   const settings = await getOrCreateSettings();
-  return (settings.stream as Record<string, any>) ?? {};
+  return (settings.stream as StreamSettings | null) ?? {};
 }
 
 export async function updateStreamChance(data: {
@@ -93,7 +104,7 @@ export async function updateStreamChance(data: {
 }) {
   await requireCreator();
   const settings = await getOrCreateSettings();
-  const current = (settings.stream as Record<string, any>) ?? {};
+  const current = (settings.stream as StreamSettings | null) ?? {};
   await db
     .update(adminSettings)
     .set({
@@ -121,25 +132,39 @@ export async function getUpcomingEvents() {
 export async function getYouTubeSettings() {
   await requireCreator();
   const settings = await getOrCreateSettings();
-  return (settings.youtube as Record<string, any>) ?? {};
+  return (settings.youtube as YouTubeSettings | null) ?? {};
 }
 
-export async function updateYouTubeSettings(data: Record<string, any>) {
+export async function updateYouTubeSettings(data: Record<string, unknown>) {
   await requireCreator();
   const settings = await getOrCreateSettings();
+  // Merge so a save never drops the hub lease written by the webhook
+  const youtube = {
+    ...(settings.youtube as YouTubeSettings | null),
+    ...parseYouTubeSettings(data),
+  };
   await db
     .update(adminSettings)
-    .set({ youtube: data, updatedAt: new Date() })
+    .set({ youtube, updatedAt: new Date() })
     .where(eq(adminSettings.id, settings.id));
+}
+
+export async function subscribeYouTube() {
+  await requireCreator();
+  const settings = await getOrCreateSettings();
+  const channelId = (settings.youtube as YouTubeSettings | null)?.channelId;
+  if (!isYouTubeChannelId(channelId)) throw new Error("Save a valid channel ID (UC…) first");
+  await requestYouTubeSubscription(channelId);
+  return { ok: true as const };
 }
 
 export async function getDiscordSettings() {
   await requireCreator();
   const settings = await getOrCreateSettings();
-  return (settings.discord as Record<string, any>) ?? {};
+  return (settings.discord as DiscordSettings | null) ?? {};
 }
 
-export async function updateDiscordSettings(data: Record<string, any>) {
+export async function updateDiscordSettings(data: Record<string, unknown>) {
   await requireCreator();
   const settings = await getOrCreateSettings();
   await db

@@ -1,19 +1,19 @@
-import { PageFooter } from "@/components/editorial/Colophon";
 import { useQuery as useRQ } from "@tanstack/react-query";
 import { ArrowRight, Bot, Calendar, Eye, Sparkles } from "lucide-react";
 import Head from "next/head";
 import Link from "next/link";
 import { type ReactNode, useEffect, useState } from "react";
 import styled from "styled-components";
-import { TopNavView } from "../../components/layout/topnav";
-import { SimpleNavbar } from "../../components/navbar/simple";
-import { getPreLLMPosts } from "@/src/db/client/queries";
+import { PageFooter } from "@/components/editorial/Colophon";
 import { PageHeader } from "@/components/editorial/PageHeader";
 import { DrawOnLine } from "@/components/motion/DrawOn";
 import { FadeUp, FadeUpGroup } from "@/components/motion/FadeUp";
 import { TextLink } from "@/components/ui/TextLink";
 import { STAGGER } from "@/constants/motion";
 import { useVeil } from "@/lib/veil-store";
+import { getPreLLMPosts } from "@/src/db/client/queries";
+import { TopNavView } from "../../components/layout/topnav";
+import { SimpleNavbar } from "../../components/navbar/simple";
 
 /** The first content block follows the PageHeader entrance (spec §5.4) */
 const FIRST_BLOCK_DELAY_MS = 420;
@@ -61,8 +61,8 @@ export default function AIDisclosure() {
           </div>
           <InfoBoxText>
             Every article, tutorial, opinion piece, etc. on this site is written by me. I'm
-            passionate about teaching difficult concepts to real people, and creating content
-            which represents my unique (sometimes strange) style.
+            passionate about teaching difficult concepts to real people, and creating content which
+            represents my unique (sometimes strange) style.
           </InfoBoxText>
         </InfoBox>
 

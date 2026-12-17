@@ -33,6 +33,7 @@ export function SearchBar({ value, onChange, placeholder = "search…" }: Search
   };
 
   return (
+    // biome-ignore lint/a11y/useSemanticElements: the <search> element isn't in older Safari/Firefox, so the landmark role stays on a div
     <Field role="search">
       <IconLabel htmlFor={inputId}>
         <Search size={17} aria-hidden />

@@ -1,7 +1,7 @@
-import { auth } from "@/src/lib/auth/server";
 import { eq, sql } from "drizzle-orm";
 import { db } from "@/src/db";
 import { articleWatchTime, users } from "@/src/db/schema";
+import { auth } from "@/src/lib/auth/server";
 
 /**
  * Watch time heartbeat endpoint.

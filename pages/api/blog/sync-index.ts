@@ -1,9 +1,9 @@
-import { hasBearerKey } from "@/src/lib/auth/shared-key";
 import { Search } from "@upstash/search";
 import { eq } from "drizzle-orm";
 import type { NextApiRequest, NextApiResponse } from "next";
 import { db } from "@/src/db";
 import { blogPosts } from "@/src/db/schema";
+import { hasBearerKey } from "@/src/lib/auth/shared-key";
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   if (req.method !== "POST") {

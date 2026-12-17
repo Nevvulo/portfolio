@@ -358,7 +358,7 @@ function CreateItemModal({
         iconUrl: form.iconUrl || undefined,
         previewUrl: form.previewUrl || undefined,
         backgroundColor: form.backgroundColor || undefined,
-        maxPerUser: form.maxPerUser ? parseInt(form.maxPerUser) : undefined,
+        maxPerUser: form.maxPerUser ? parseInt(form.maxPerUser, 10) : undefined,
         assetUrl: form.assetUrl || undefined,
         code: form.code || undefined,
         metadata: buildMetadata(),

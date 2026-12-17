@@ -1,8 +1,8 @@
-import { scrollBehavior } from "@/lib/motion";
 import { AnimatePresence, m } from "framer-motion";
 import { ChevronLeft, List } from "lucide-react";
 import { type RefObject, useCallback, useEffect, useState } from "react";
 import styled from "styled-components";
+import { scrollBehavior } from "@/lib/motion";
 
 export interface TOCItem {
   id: string;
@@ -353,11 +353,7 @@ const TOCItem = styled.li<{ $level: 2 | 3; $isActive: boolean }>`
   font-size: 13.5px;
   font-weight: ${(props) => (props.$level === 2 ? 500 : 400)};
   color: ${(props) =>
-    props.$isActive
-      ? "var(--rose)"
-      : props.$level === 2
-        ? "var(--ink-muted)"
-        : "var(--ink-faint)"};
+    props.$isActive ? "var(--rose)" : props.$level === 2 ? "var(--ink-muted)" : "var(--ink-faint)"};
   cursor: pointer;
   border-radius: var(--r-xs);
   border-left: 2px solid ${(props) => (props.$isActive ? "var(--rose-fill)" : "transparent")};

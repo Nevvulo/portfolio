@@ -4,7 +4,7 @@ import Image from "next/image";
 import styled from "styled-components";
 import { Button } from "@/components/ui/Button";
 import { DUR, EASE_ARRAY } from "@/constants/motion";
-import type { Project, Technology, Role } from "@/src/db/types";
+import type { Project, Role, Technology } from "@/src/db/types";
 
 const OVERLAY_ENTER = { duration: DUR.micro / 1000, ease: EASE_ARRAY.silk };
 const OVERLAY_EXIT = { duration: DUR.exit / 1000, ease: EASE_ARRAY.exit };
@@ -57,7 +57,9 @@ export function ProjectExpanded({ project, onClose, technologies, roles }: Proje
   }>;
 
   // Resolve tech and role badges from the maps
-  const resolvedTechnologies = techKeys.map((key) => technologies.get(key)).filter(Boolean) as Technology[];
+  const resolvedTechnologies = techKeys
+    .map((key) => technologies.get(key))
+    .filter(Boolean) as Technology[];
   const resolvedRoles = roleKeys.map((key) => roles.get(key)).filter(Boolean) as Role[];
 
   // The sheet is always dark, so the light-on-dark logo is always the right one

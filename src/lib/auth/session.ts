@@ -123,7 +123,11 @@ export async function verifySealedSession(
       if (!session?.accessToken || !session.user?.id) continue;
 
       const issuer = expectedIssuer();
-      const { payload } = await jwtVerify(session.accessToken, getJwks(), issuer ? { issuer } : undefined);
+      const { payload } = await jwtVerify(
+        session.accessToken,
+        getJwks(),
+        issuer ? { issuer } : undefined,
+      );
       if (payload.sub && payload.sub !== session.user.id) continue;
 
       return {

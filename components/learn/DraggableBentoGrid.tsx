@@ -289,7 +289,6 @@ const CardWrapper = styled.div<{
           grid-row: span 1 !important;
           @media (max-width: 600px) { grid-column: span 1 !important; }
         `;
-      case "small":
       default:
         return `
           grid-column: span 1 !important;

@@ -5,7 +5,8 @@
 // size, <UserButton.MenuItems>/<UserButton.Link>) so call sites stay unchanged.
 
 import Link from "next/link";
-import React, { useEffect, useId, useRef, useState } from "react";
+import type React from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import styled from "styled-components";
 import { signOut, useUser } from "./client";
 
@@ -18,7 +19,9 @@ interface UserButtonProps {
   /** Clerk-compat; sign-out always lands on the WorkOS sign-out redirect. */
   afterSignOutUrl?: string;
   /** Clerk-compat; only `elements.avatarBox.width` is read. */
-  appearance?: { elements?: { avatarBox?: { width?: Size; height?: Size } } & Record<string, unknown> };
+  appearance?: {
+    elements?: { avatarBox?: { width?: Size; height?: Size } } & Record<string, unknown>;
+  };
 }
 
 interface MenuLinkProps {
