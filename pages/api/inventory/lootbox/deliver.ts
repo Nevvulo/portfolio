@@ -1,4 +1,5 @@
 import type { NextApiRequest, NextApiResponse } from "next";
+import { hasSharedKey } from "@/src/lib/auth/shared-key";
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   if (req.method !== "POST") {
@@ -6,8 +7,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   }
 
   // Admin API key auth
-  const apiKey = req.headers["x-api-key"];
-  if (apiKey !== process.env.INVENTORY_API_KEY) {
+  if (!hasSharedKey(req.headers, "x-api-key", "INVENTORY_API_KEY")) {
     return res.status(401).json({ error: "Unauthorized" });
   }
 

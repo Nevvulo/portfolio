@@ -2,6 +2,7 @@ import { and, eq } from "drizzle-orm";
 import type { NextApiRequest, NextApiResponse } from "next";
 import { db } from "@/src/db";
 import { inventoryItems } from "@/src/db/schema";
+import { hasSharedKey } from "@/src/lib/auth/shared-key";
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   if (req.method !== "GET") {
@@ -9,8 +10,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   }
 
   // Server-to-server auth via API key
-  const apiKey = req.headers["x-api-key"];
-  if (apiKey !== process.env.INVENTORY_API_KEY) {
+  if (!hasSharedKey(req.headers, "x-api-key", "INVENTORY_API_KEY")) {
     return res.status(401).json({ error: "Unauthorized" });
   }
 

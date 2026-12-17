@@ -1,7 +1,8 @@
 import { openai } from "@ai-sdk/openai";
-import { getAuth } from "@/src/lib/auth/server";
 import { generateText } from "ai";
 import type { NextApiRequest, NextApiResponse } from "next";
+import { getAuth } from "@/src/lib/auth/server";
+import { hasSharedKey } from "@/src/lib/auth/shared-key";
 
 export const config = {
   api: {
@@ -55,9 +56,7 @@ export default async function handler(
 
   // Verify auth - only internal calls or authenticated users
   const { userId } = await getAuth(req);
-  const internalKey = req.headers["x-internal-key"];
-
-  if (!userId && internalKey !== process.env.INTERNAL_API_KEY) {
+  if (!userId && !hasSharedKey(req.headers, "x-internal-key", "INTERNAL_API_KEY")) {
     return res.status(401).json({ error: "Unauthorized" });
   }
 

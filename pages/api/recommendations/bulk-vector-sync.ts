@@ -2,6 +2,7 @@ import { eq } from "drizzle-orm";
 import type { NextApiRequest, NextApiResponse } from "next";
 import { db } from "@/src/db";
 import { blogPosts } from "@/src/db/schema";
+import { hasBearerKey } from "@/src/lib/auth/shared-key";
 import { upsertArticleWithEmbedding, vectorIndex } from "../../../lib/upstash-vector";
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
@@ -30,8 +31,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   }
 
   // Auth check for production - require ADMIN_SECRET
-  const authHeader = req.headers.authorization;
-  if (!process.env.ADMIN_SECRET || authHeader !== `Bearer ${process.env.ADMIN_SECRET}`) {
+  if (!hasBearerKey(req.headers, "ADMIN_SECRET")) {
     return res.status(401).json({ error: "Unauthorized" });
   }
 
