@@ -1,12 +1,16 @@
 "use client";
 
-import type { PropsWithChildren } from "react";
+import type { CSSProperties, PropsWithChildren } from "react";
 import styled from "styled-components";
 import { PageHeader } from "@/components/editorial/PageHeader";
-import type { NavbarProps } from ".";
 import { SiteNav } from "./SiteNav";
 
-type SimpleNavbarProps = Omit<NavbarProps, "title"> & { title?: string; backRoute?: string };
+type SimpleNavbarProps = {
+  title?: string;
+  route?: string;
+  style?: CSSProperties;
+  backRoute?: string;
+};
 
 /**
  * The navbar for every non-home page. Its API is unchanged so the existing

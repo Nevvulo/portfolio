@@ -14,9 +14,6 @@
 # production
 /build
 
-# generated at build time
-public/rss
-
 # env files (only .env.example is committed)
 .env
 .env*.local
