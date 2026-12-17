@@ -1,8 +1,4 @@
-import {
-  useQuery as useRQ,
-  useMutation,
-  useQueryClient,
-} from "@tanstack/react-query";
+import { useMutation, useQueryClient, useQuery as useRQ } from "@tanstack/react-query";
 import {
   Bell,
   CheckCircle2,
@@ -17,24 +13,42 @@ import {
 import Head from "next/head";
 import { useEffect, useState } from "react";
 import styled from "styled-components";
-import { BlogView } from "../../../components/layout/blog";
-import { SimpleNavbar } from "../../../components/navbar/simple";
-import { getMe } from "@/src/db/client/me";
 import {
-  getQuickStats,
-  listSuperLegends,
-  getSubscriberVerification,
   getContentDeliveryStats,
+  getQuickStats,
+  getSubscriberVerification,
   listNotifications,
+  listSuperLegends,
   sendNotification,
 } from "@/src/db/client/admin-support";
+import { getMe } from "@/src/db/client/me";
 import type { supporterNotifications, users } from "@/src/db/schema";
+import { BlogView } from "../../../components/layout/blog";
+import { SimpleNavbar } from "../../../components/navbar/simple";
 
 // Row shapes as returned over JSON by /api/admin/support-actions (Dates arrive as strings)
-type Serialized<T> = { [K in keyof T]: T[K] extends Date ? string : T[K] extends Date | null ? string | null : T[K] };
-type SuperLegend = Serialized<Pick<typeof users.$inferSelect,
-  | "id" | "clerkId" | "displayName" | "username" | "avatarUrl" | "tier" | "tierValidUntil" | "twitchSubTier"
-  | "discordBooster" | "clerkPlan" | "clerkPlanStatus" | "founderNumber" | "supporterSyncedAt" | "linkedServices">>;
+type Serialized<T> = {
+  [K in keyof T]: T[K] extends Date ? string : T[K] extends Date | null ? string | null : T[K];
+};
+type SuperLegend = Serialized<
+  Pick<
+    typeof users.$inferSelect,
+    | "id"
+    | "clerkId"
+    | "displayName"
+    | "username"
+    | "avatarUrl"
+    | "tier"
+    | "tierValidUntil"
+    | "twitchSubTier"
+    | "discordBooster"
+    | "clerkPlan"
+    | "clerkPlanStatus"
+    | "founderNumber"
+    | "supporterSyncedAt"
+    | "linkedServices"
+  >
+>;
 type SentNotification = Serialized<typeof supporterNotifications.$inferSelect>;
 
 export const getServerSideProps = () => ({ props: {} });
@@ -185,7 +199,8 @@ function SubscribersTab() {
 
   const { data: subscribers } = useRQ({
     queryKey: ["admin", "support", "superLegends", tierFilter],
-    queryFn: (): Promise<SuperLegend[]> => listSuperLegends(tierFilter === "all" ? undefined : tierFilter),
+    queryFn: (): Promise<SuperLegend[]> =>
+      listSuperLegends(tierFilter === "all" ? undefined : tierFilter),
   });
 
   const { data: verification } = useRQ({
@@ -266,17 +281,11 @@ function SubscribersTab() {
                       )}
                       Plan status: {verification.clerkPlanStatus ?? "unknown"}
                       {verification.clerkPlan && (
-                        <ChecklistDetail>
-                          Plan: {verification.clerkPlan}
-                        </ChecklistDetail>
+                        <ChecklistDetail>Plan: {verification.clerkPlan}</ChecklistDetail>
                       )}
                     </ChecklistItem>
                     <ChecklistItem $checked={!!verification.tier}>
-                      {verification.tier ? (
-                        <CheckCircle2 size={14} />
-                      ) : (
-                        <XCircle size={14} />
-                      )}
+                      {verification.tier ? <CheckCircle2 size={14} /> : <XCircle size={14} />}
                       Tier: {verification.tier ?? "none"}
                     </ChecklistItem>
                     <ChecklistItem $checked={!!verification.supporterSyncedAt}>

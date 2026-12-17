@@ -1,10 +1,11 @@
 /**
  * Pages Router API route for admin vault file management.
  */
-import type { NextApiRequest, NextApiResponse } from "next";
+
 import { desc, eq } from "drizzle-orm";
-import { requireCreatorApi } from "@/src/db/api-auth";
+import type { NextApiRequest, NextApiResponse } from "next";
 import { db } from "@/src/db";
+import { requireCreatorApi } from "@/src/db/api-auth";
 import { vaultFiles } from "@/src/db/schema";
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
@@ -64,13 +65,19 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
       case "archiveVaultFile": {
         await requireCreatorApi(req);
-        await db.update(vaultFiles).set({ isArchived: true }).where(eq(vaultFiles.id, params.fileId));
+        await db
+          .update(vaultFiles)
+          .set({ isArchived: true })
+          .where(eq(vaultFiles.id, params.fileId));
         return res.json({ ok: true });
       }
 
       case "unarchiveVaultFile": {
         await requireCreatorApi(req);
-        await db.update(vaultFiles).set({ isArchived: false }).where(eq(vaultFiles.id, params.fileId));
+        await db
+          .update(vaultFiles)
+          .set({ isArchived: false })
+          .where(eq(vaultFiles.id, params.fileId));
         return res.json({ ok: true });
       }
 

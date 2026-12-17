@@ -2,12 +2,12 @@
 
 import { AnimatePresence } from "framer-motion";
 import dynamic from "next/dynamic";
-import { useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
+import { useCallback, useEffect, useRef, useState } from "react";
 import styled from "styled-components";
+import type { Project, Role, Technology } from "@/src/db/types";
 import { BackButton } from "../../components/generics";
 import { ProjectExpanded } from "../../components/project/ProjectExpanded";
-import type { Project, Technology, Role } from "@/src/db/types";
 
 function useViewport() {
   const [viewport, setViewport] = useState({
@@ -52,7 +52,12 @@ interface ProjectsPageProps {
   roles: Role[];
 }
 
-export default function ProjectsPage({ projects, timelineYears, technologies, roles }: ProjectsPageProps) {
+export default function ProjectsPage({
+  projects,
+  timelineYears,
+  technologies,
+  roles,
+}: ProjectsPageProps) {
   const searchParams = useSearchParams();
   const viewport = useViewport();
   const [scrollProgress, setScrollProgress] = useState(0);

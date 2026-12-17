@@ -1,16 +1,16 @@
 import type { Metadata } from "next";
-import type { ComponentProps } from "react";
 import { notFound } from "next/navigation";
+import type { ComponentProps } from "react";
+import rehypeSlug from "rehype-slug";
+import rehypeStringify from "rehype-stringify";
 import remarkBreaks from "remark-breaks";
 import remarkGfm from "remark-gfm";
 import remarkParse from "remark-parse";
 import remarkRehype from "remark-rehype";
-import rehypeSlug from "rehype-slug";
-import rehypeStringify from "rehype-stringify";
 import { unified } from "unified";
-import { getPostBySlug, getPublishedSlugs } from "@/src/db/queries/blog";
 import { getCurrentUser } from "@/src/db/auth";
 import { canAccessTier } from "@/src/db/auth-utils";
+import { getPostBySlug, getPublishedSlugs } from "@/src/db/queries/blog";
 import { fetchDiscordWidget } from "@/utils/discord-widget";
 import LearnPost from "./LearnPost";
 

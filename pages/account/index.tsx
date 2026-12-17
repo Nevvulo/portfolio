@@ -7,6 +7,8 @@ import Link from "next/link";
 import { useRouter } from "next/router";
 import { useEffect, useState } from "react";
 import styled from "styled-components";
+import { getMyInventory, getMyLootboxes } from "@/src/db/client/inventory";
+import { getMeForProfile, updateShowOnCredits } from "@/src/db/client/profile";
 import { SupporterBadges } from "../../components/badges/supporter-badges";
 import { SimpleNavbar } from "../../components/navbar/simple";
 import { InventoryItemCard } from "../../components/vault/InventoryItemCard";
@@ -14,11 +16,11 @@ import { ItemDetailModal } from "../../components/vault/ItemDetailModal";
 import { LootboxCard } from "../../components/vault/LootboxCard";
 import { LootboxOpenModal } from "../../components/vault/LootboxOpenModal";
 import { RARITY_COLORS, type Rarity } from "../../constants/rarity";
-import { getMeForProfile, updateShowOnCredits } from "@/src/db/client/profile";
-import { getMyInventory, getMyLootboxes } from "@/src/db/client/inventory";
 import { useSupporterStatus } from "../../hooks/useSupporterStatus";
 
-type OAuthStrategy = Parameters<NonNullable<ReturnType<typeof useUser>["user"]>["createExternalAccount"]>[0]["strategy"];
+type OAuthStrategy = Parameters<
+  NonNullable<ReturnType<typeof useUser>["user"]>["createExternalAccount"]
+>[0]["strategy"];
 
 export default function AccountPage() {
   const { isLoaded, isSignedIn, user } = useUser();
@@ -96,17 +98,35 @@ export default function AccountPage() {
   const discordAccount = user.externalAccounts.find((account) => account.provider === "discord");
   const googleAccount = user.externalAccounts.find((account) => account.provider === "google");
   const twitchAccount = user.externalAccounts.find((account) => account.provider === "twitch");
-  const fluxerAccount = user.externalAccounts.find((account) => account.provider === "custom_fluxer");
-  const robloxAccount = user.externalAccounts.find((account) => (account.provider as string) === "oauth_custom_roblox");
+  const fluxerAccount = user.externalAccounts.find(
+    (account) => account.provider === "custom_fluxer",
+  );
+  const robloxAccount = user.externalAccounts.find(
+    (account) => (account.provider as string) === "oauth_custom_roblox",
+  );
 
   const accountName = (account: any) =>
-    account?.username || account?.firstName || account?.emailAddress || account?.label || account?.providerUserId || "linked";
+    account?.username ||
+    account?.firstName ||
+    account?.emailAddress ||
+    account?.label ||
+    account?.providerUserId ||
+    "linked";
 
-  const handleConnectDiscord = () => connectAccount("oauth_discord").catch((e) => console.error("Failed to connect Discord:", e));
-  const handleConnectGoogle = () => connectAccount("oauth_google").catch((e) => console.error("Failed to connect Google:", e));
-  const handleConnectTwitch = () => connectAccount("oauth_twitch").catch((e) => console.error("Failed to connect Twitch:", e));
-  const handleConnectFluxer = () => connectAccount("oauth_custom_fluxer").catch((e) => console.error("Failed to connect Fluxer:", e));
-  const handleConnectRoblox = () => connectAccount("oauth_custom_roblox").catch((e) => console.error("Failed to connect Roblox:", e));
+  const handleConnectDiscord = () =>
+    connectAccount("oauth_discord").catch((e) => console.error("Failed to connect Discord:", e));
+  const handleConnectGoogle = () =>
+    connectAccount("oauth_google").catch((e) => console.error("Failed to connect Google:", e));
+  const handleConnectTwitch = () =>
+    connectAccount("oauth_twitch").catch((e) => console.error("Failed to connect Twitch:", e));
+  const handleConnectFluxer = () =>
+    connectAccount("oauth_custom_fluxer").catch((e) =>
+      console.error("Failed to connect Fluxer:", e),
+    );
+  const handleConnectRoblox = () =>
+    connectAccount("oauth_custom_roblox").catch((e) =>
+      console.error("Failed to connect Roblox:", e),
+    );
 
   const handleSyncDiscordRole = async () => {
     setSyncStatus("syncing");
@@ -219,7 +239,10 @@ export default function AccountPage() {
                   <ItemCount>{inventory!.length} items</ItemCount>
                 </ItemsSectionLabel>
                 <CompactFilterBar>
-                  <CompactFilterChip $active={inventoryFilter === "all"} onClick={() => setInventoryFilter("all")}>
+                  <CompactFilterChip
+                    $active={inventoryFilter === "all"}
+                    onClick={() => setInventoryFilter("all")}
+                  >
                     All
                   </CompactFilterChip>
                   {["common", "uncommon", "rare", "epic", "legendary"].map((r) => {
@@ -834,8 +857,20 @@ const TwitchIcon = () => (
 const FluxerIcon = () => (
   <svg width="32" height="32" viewBox="0 0 24 24" fill="none">
     <circle cx="12" cy="12" r="11" fill="#5865F2" />
-    <path d="M6 9.5C8 7 10 7 12 9.5S16 12 18 9.5" stroke="white" strokeWidth="2.2" strokeLinecap="round" fill="none" />
-    <path d="M6 14.5C8 12 10 12 12 14.5S16 17 18 14.5" stroke="white" strokeWidth="2.2" strokeLinecap="round" fill="none" />
+    <path
+      d="M6 9.5C8 7 10 7 12 9.5S16 12 18 9.5"
+      stroke="white"
+      strokeWidth="2.2"
+      strokeLinecap="round"
+      fill="none"
+    />
+    <path
+      d="M6 14.5C8 12 10 12 12 14.5S16 17 18 14.5"
+      stroke="white"
+      strokeWidth="2.2"
+      strokeLinecap="round"
+      fill="none"
+    />
   </svg>
 );
 
@@ -1026,9 +1061,9 @@ const CompactFilterBar = styled.div`
 const CompactFilterChip = styled.button<{ $active: boolean; $color?: string }>`
   padding: 4px 12px;
   background: ${(p) => (p.$active ? (p.$color ? `${p.$color}22` : "rgba(79, 77, 193, 0.2)") : "rgba(255, 255, 255, 0.05)")};
-  border: 1px solid ${(p) => (p.$active ? (p.$color || "rgba(79, 77, 193, 0.4)") : "rgba(255, 255, 255, 0.08)")};
+  border: 1px solid ${(p) => (p.$active ? p.$color || "rgba(79, 77, 193, 0.4)" : "rgba(255, 255, 255, 0.08)")};
   border-radius: 16px;
-  color: ${(p) => (p.$active ? (p.$color || "#4f4dc1") : p.theme.contrast)};
+  color: ${(p) => (p.$active ? p.$color || "#4f4dc1" : p.theme.contrast)};
   opacity: ${(p) => (p.$active ? 1 : 0.7)};
   font-family: var(--font-sans);
   font-size: 11px;

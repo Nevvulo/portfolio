@@ -1,10 +1,11 @@
 /**
  * Pages Router API route for admin software management.
  */
-import type { NextApiRequest, NextApiResponse } from "next";
+
 import { eq } from "drizzle-orm";
-import { requireCreatorApi } from "@/src/db/api-auth";
+import type { NextApiRequest, NextApiResponse } from "next";
 import { db } from "@/src/db";
+import { requireCreatorApi } from "@/src/db/api-auth";
 import { software } from "@/src/db/schema";
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {

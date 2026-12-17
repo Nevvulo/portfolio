@@ -37,7 +37,20 @@ const theme = {
       style: { color: "#f6c177" },
     },
     {
-      types: ["boolean", "string", "entity", "url", "attr-value", "keyword", "control", "directive", "unit", "statement", "regex", "atrule"],
+      types: [
+        "boolean",
+        "string",
+        "entity",
+        "url",
+        "attr-value",
+        "keyword",
+        "control",
+        "directive",
+        "unit",
+        "statement",
+        "regex",
+        "atrule",
+      ],
       style: { color: "#9ccfd8" },
     },
     {

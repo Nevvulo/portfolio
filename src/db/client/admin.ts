@@ -17,36 +17,56 @@ async function rpc<T = any>(action: string, params?: Record<string, any>): Promi
 }
 
 // Staff management
-export function getStaffMembers() { return rpc("getStaffMembers"); }
-export function searchUsers(query: string) { return rpc("searchUsers", { query }); }
-export function addStaff(userId: number, role: number) { return rpc("addStaff", { userId, role }); }
-export function removeStaff(userId: number) { return rpc("removeStaff", { userId }); }
+export function getStaffMembers() {
+  return rpc("getStaffMembers");
+}
+export function searchUsers(query: string) {
+  return rpc("searchUsers", { query });
+}
+export function addStaff(userId: number, role: number) {
+  return rpc("addStaff", { userId, role });
+}
+export function removeStaff(userId: number) {
+  return rpc("removeStaff", { userId });
+}
 
 // Stream settings
-export function getStreamSettings() { return rpc("getStreamSettings"); }
+export function getStreamSettings() {
+  return rpc("getStreamSettings");
+}
 export function updateStreamChance(data: { streamChance: number; streamChanceMessage?: string }) {
   return rpc("updateStreamChance", data);
 }
-export function getUpcomingEvents() { return rpc("getUpcomingEvents"); }
+export function getUpcomingEvents() {
+  return rpc("getUpcomingEvents");
+}
 
 // YouTube settings
-export function getYouTubeSettings() { return rpc("getYouTubeSettings"); }
+export function getYouTubeSettings() {
+  return rpc("getYouTubeSettings");
+}
 export function updateYouTubeSettings(data: Record<string, any>) {
   return rpc("updateYouTubeSettings", { data });
 }
 
 // Discord settings
-export function getDiscordSettings() { return rpc("getDiscordSettings"); }
+export function getDiscordSettings() {
+  return rpc("getDiscordSettings");
+}
 export function updateDiscordSettings(data: Record<string, any>) {
   return rpc("updateDiscordSettings", { data });
 }
 
 // Moderation
-export function getCommentReports() { return rpc("getCommentReports"); }
+export function getCommentReports() {
+  return rpc("getCommentReports");
+}
 export function resolveCommentReport(reportId: number, status: string, deleteComment: boolean) {
   return rpc("resolveCommentReport", { reportId, status, deleteComment });
 }
-export function getContentReports() { return rpc("getContentReports"); }
+export function getContentReports() {
+  return rpc("getContentReports");
+}
 export function resolveContentReport(reportId: number, status: string) {
   return rpc("resolveContentReport", { reportId, status });
 }

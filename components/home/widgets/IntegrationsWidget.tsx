@@ -28,7 +28,11 @@ export function IntegrationsWidget() {
   const hasTwitch = !!user?.twitchUsername;
 
   return (
-    <WidgetContainer title="Integrations" icon={<Link2 size={16} />} headerAction={<Link href="/account">Manage</Link>}>
+    <WidgetContainer
+      title="Integrations"
+      icon={<Link2 size={16} />}
+      headerAction={<Link href="/account">Manage</Link>}
+    >
       <IntegrationsList>
         <IntegrationRow>
           <IntegrationIcon $connected={hasDiscord} $color="#5865f2">
@@ -60,7 +64,6 @@ export function IntegrationsWidget() {
           </StatusDot>
         </IntegrationRow>
       </IntegrationsList>
-
     </WidgetContainer>
   );
 }
@@ -109,4 +112,3 @@ const StatusDot = styled.div<{ $connected: boolean }>`
   border-radius: 50%;
   color: ${(p) => (p.$connected ? "rgba(255, 255, 255, 0.5)" : "rgba(255, 255, 255, 0.2)")};
 `;
-

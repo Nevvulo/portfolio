@@ -1,8 +1,8 @@
 import { useQuery as useRQ } from "@tanstack/react-query";
 import { Flame, TrendingUp } from "lucide-react";
 import styled from "styled-components";
-import { getMyExperience } from "@/src/db/actions/experience";
 import { getTodayXpBreakdownAction } from "@/src/db/actions/dashboard";
+import { getMyExperience } from "@/src/db/actions/experience";
 import { LOUNGE_COLORS } from "../../../constants/theme";
 import { WidgetContainer } from "./WidgetContainer";
 
@@ -26,10 +26,16 @@ export function ActivityWidget() {
   const xpRemaining = xpForNext - currentXp;
 
   return (
-    <WidgetContainer title="Activity" icon={<TrendingUp size={16} />} variant={todayXp > 0 ? "accent" : "default"}>
+    <WidgetContainer
+      title="Activity"
+      icon={<TrendingUp size={16} />}
+      variant={todayXp > 0 ? "accent" : "default"}
+    >
       <LevelBox>
         <LevelLeft>
-          <LevelXpMain>{currentXp} / {xpForNext} XP</LevelXpMain>
+          <LevelXpMain>
+            {currentXp} / {xpForNext} XP
+          </LevelXpMain>
           {todayXp > 0 && <TodayXp>+{todayXp} today</TodayXp>}
         </LevelLeft>
         <LevelRight>

@@ -15,23 +15,23 @@ import {
   faTrash,
 } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { useQuery as useRQ, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient, useQuery as useRQ } from "@tanstack/react-query";
 import { formatDistanceToNow } from "date-fns";
 import React, { useState } from "react";
 import styled from "styled-components";
-import { LOUNGE_COLORS } from "../../constants/theme";
 import {
   addComment,
   deleteComment,
-  getCommentsForPost,
   getCommentCountForPost,
   getCommentReactionsForPost,
-  getMyCommentReactionsForPost,
+  getCommentsForPost,
   getMe,
+  getMyCommentReactionsForPost,
   reportComment,
   toggleCommentReaction,
 } from "@/src/db/actions/blog";
 import { grantCommentXp } from "@/src/db/actions/experience";
+import { LOUNGE_COLORS } from "../../constants/theme";
 import { UserPopoutTrigger } from "../shared/UserPopout";
 
 // Reaction types for comments

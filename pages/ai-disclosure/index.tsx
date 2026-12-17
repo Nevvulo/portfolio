@@ -3,10 +3,10 @@ import { ArrowRight, Bot, Calendar, CheckCircle, Eye, Sparkles } from "lucide-re
 import Head from "next/head";
 import Link from "next/link";
 import styled from "styled-components";
+import { getPreLLMPosts } from "@/src/db/client/queries";
 import nevuloImg from "../../assets/img/nevulo.jpg";
 import { TopNavView } from "../../components/layout/topnav";
 import { SimpleNavbar } from "../../components/navbar/simple";
-import { getPreLLMPosts } from "@/src/db/client/queries";
 
 /** Shape of getPreLLMPosts rows as received over JSON (dates are serialized to strings). */
 type PreLLMPost = { id: number; slug: string; title: string; publishedAt: string };

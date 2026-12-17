@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import StyledComponentsRegistry from "./registry";
-import Providers from "./providers";
 import { NavigationProgress } from "./NavigationProgress";
+import Providers from "./providers";
+import StyledComponentsRegistry from "./registry";
 import "@/styles/globals.css";
 import "@/pages/nprogress.css";
 

@@ -1,4 +1,4 @@
-import { useQuery as useRQ, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient, useQuery as useRQ } from "@tanstack/react-query";
 import { formatDistanceToNow } from "date-fns";
 import {
   AlertTriangle,
@@ -18,8 +18,6 @@ import Head from "next/head";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import styled from "styled-components";
-import { BlogView } from "../../../components/layout/blog";
-import { SimpleNavbar } from "../../../components/navbar/simple";
 import {
   getCommentReports,
   getContentReports,
@@ -27,6 +25,8 @@ import {
   resolveContentReport,
 } from "@/src/db/client/admin";
 import { getMe } from "@/src/db/client/me";
+import { BlogView } from "../../../components/layout/blog";
+import { SimpleNavbar } from "../../../components/navbar/simple";
 
 export const getServerSideProps = () => ({ props: {} });
 
@@ -44,7 +44,12 @@ interface CommentReport {
     content: string | null;
     author: { displayName: string | null; username: string | null } | null;
   } | null;
-  reporter: { id: number | null; displayName: string | null; username: string | null; avatarUrl: string | null } | null;
+  reporter: {
+    id: number | null;
+    displayName: string | null;
+    username: string | null;
+    avatarUrl: string | null;
+  } | null;
 }
 
 interface ContentReport {
@@ -129,10 +134,7 @@ export default function ModerationPage() {
     }
   };
 
-  const handleResolveContent = async (
-    reportId: number,
-    status: "reviewed" | "dismissed",
-  ) => {
+  const handleResolveContent = async (reportId: number, status: "reviewed" | "dismissed") => {
     try {
       await resolveContentMutation.mutateAsync({ reportId, status });
     } catch (error) {

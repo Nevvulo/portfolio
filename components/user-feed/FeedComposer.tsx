@@ -4,8 +4,8 @@ import { Image, Loader2, Send, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import styled from "styled-components";
 import { LOUNGE_COLORS } from "@/constants/theme";
-import { createFeedPost } from "@/src/db/actions/feed";
 import { validateContent } from "@/lib/safeMd";
+import { createFeedPost } from "@/src/db/actions/feed";
 
 interface MediaAttachment {
   file: File;

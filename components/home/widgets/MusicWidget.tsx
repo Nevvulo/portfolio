@@ -34,7 +34,9 @@ export function MusicWidget() {
       <CustomHeader>
         <Handle>@nevdnb</Handle>
         <TitleGroup>
-          <TitleIcon><Music2 size={16} /></TitleIcon>
+          <TitleIcon>
+            <Music2 size={16} />
+          </TitleIcon>
           <TitleText>Music</TitleText>
         </TitleGroup>
       </CustomHeader>

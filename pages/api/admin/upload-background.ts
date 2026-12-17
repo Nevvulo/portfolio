@@ -1,6 +1,6 @@
+import { getAuth } from "@clerk/nextjs/server";
 import type { NextApiRequest, NextApiResponse } from "next";
 import { uploadFile } from "@/src/lib/storage";
-import { getAuth } from "@clerk/nextjs/server";
 
 export const config = {
   api: {

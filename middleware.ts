@@ -1,9 +1,7 @@
 import { clerkMiddleware, createRouteMatcher } from "@clerk/nextjs/server";
 
 // Routes that require authentication
-const isProtectedRoute = createRouteMatcher([
-  "/account(.*)",
-]);
+const isProtectedRoute = createRouteMatcher(["/account(.*)"]);
 
 // Auth routes should never be protected
 const isAuthRoute = createRouteMatcher(["/sign-in(.*)", "/sign-up(.*)"]);

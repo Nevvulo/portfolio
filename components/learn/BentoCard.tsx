@@ -1,10 +1,10 @@
 import { faClock, faPlay, faTimes } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { BadgeType } from "../../constants/badges";
-import { SupporterBadge } from "../badges/supporter-badge";
 import Link from "next/link";
 import { useState } from "react";
 import styled from "styled-components";
+import { BadgeType } from "../../constants/badges";
+import { SupporterBadge } from "../badges/supporter-badge";
 import { Label } from "../blog/labels";
 import { SkeletonImage } from "../blog/skeleton-image";
 
@@ -172,7 +172,9 @@ export function BentoCard(props: BentoCardProps) {
               <FeaturedTitle>{title}</FeaturedTitle>
               <FeaturedDesc>{description}</FeaturedDesc>
               <CardMeta>
-                {difficulty && <DifficultyBadge $difficulty={difficulty}>{difficulty}</DifficultyBadge>}
+                {difficulty && (
+                  <DifficultyBadge $difficulty={difficulty}>{difficulty}</DifficultyBadge>
+                )}
                 {labels[0] && <Label>{labels[0].replace(/-/g, " ")}</Label>}
                 {readTimeMins && (
                   <ReadTime>
@@ -220,7 +222,9 @@ export function BentoCard(props: BentoCardProps) {
                 <CardTitle>{title}</CardTitle>
                 <CardDesc>{description}</CardDesc>
                 <CardMeta>
-                  {difficulty && <DifficultyBadge $difficulty={difficulty}>{difficulty}</DifficultyBadge>}
+                  {difficulty && (
+                    <DifficultyBadge $difficulty={difficulty}>{difficulty}</DifficultyBadge>
+                  )}
                   {labels[0] && <Label>{labels[0].replace(/-/g, " ")}</Label>}
                   {readTimeMins && (
                     <ReadTime>
@@ -269,7 +273,9 @@ export function BentoCard(props: BentoCardProps) {
                 <CardTitle>{title}</CardTitle>
                 <CardDesc>{description}</CardDesc>
                 <CardMeta>
-                  {difficulty && <DifficultyBadge $difficulty={difficulty}>{difficulty}</DifficultyBadge>}
+                  {difficulty && (
+                    <DifficultyBadge $difficulty={difficulty}>{difficulty}</DifficultyBadge>
+                  )}
                   {labels[0] && <Label>{labels[0].replace(/-/g, " ")}</Label>}
                   {readTimeMins && (
                     <ReadTime>
@@ -317,7 +323,11 @@ export function BentoCard(props: BentoCardProps) {
               <SmallOverlay>
                 <SmallOverlayContent>
                   <SmallMeta>
-                    {difficulty && <SmallDifficultyBadge $difficulty={difficulty}>{difficulty}</SmallDifficultyBadge>}
+                    {difficulty && (
+                      <SmallDifficultyBadge $difficulty={difficulty}>
+                        {difficulty}
+                      </SmallDifficultyBadge>
+                    )}
                     {labels[0] && <SmallLabel>{labels[0].replace(/-/g, " ")}</SmallLabel>}
                   </SmallMeta>
                   <SmallTitle>{title}</SmallTitle>
@@ -361,10 +371,14 @@ export function BentoCard(props: BentoCardProps) {
             </MediumImage>
             <MediumContent>
               <CardTitle $small>{title}</CardTitle>
-              <CardDesc $clamp={2} $small>{description}</CardDesc>
+              <CardDesc $clamp={2} $small>
+                {description}
+              </CardDesc>
               <MediumMeta>
                 <MediumMetaRow>
-                  {difficulty && <DifficultyBadge $difficulty={difficulty}>{difficulty}</DifficultyBadge>}
+                  {difficulty && (
+                    <DifficultyBadge $difficulty={difficulty}>{difficulty}</DifficultyBadge>
+                  )}
                   {labels[0] && <Label>{labels[0].replace(/-/g, " ")}</Label>}
                 </MediumMetaRow>
                 {readTimeMins && (
@@ -924,7 +938,11 @@ const PlayButton = styled.div<{ $large?: boolean; $small?: boolean }>`
 // ========== DIFFICULTY BADGE ==========
 const DIFFICULTY_STYLES: Record<string, { bg: string; border: string; color: string }> = {
   beginner: { bg: "rgba(34, 197, 94, 0.12)", border: "rgba(34, 197, 94, 0.3)", color: "#4ade80" },
-  intermediate: { bg: "rgba(251, 191, 36, 0.12)", border: "rgba(251, 191, 36, 0.3)", color: "#fbbf24" },
+  intermediate: {
+    bg: "rgba(251, 191, 36, 0.12)",
+    border: "rgba(251, 191, 36, 0.3)",
+    color: "#fbbf24",
+  },
   advanced: { bg: "rgba(239, 68, 68, 0.12)", border: "rgba(239, 68, 68, 0.3)", color: "#f87171" },
 };
 
@@ -1069,9 +1087,7 @@ const OpinionCardTitle = styled.h3<{ $size: BentoSize }>`
   line-height: 1.2;
   letter-spacing: -0.3px;
   font-size: ${(p) =>
-    p.$size === "large" || p.$size === "banner" || p.$size === "featured"
-      ? "22px"
-      : "18px"};
+    p.$size === "large" || p.$size === "banner" || p.$size === "featured" ? "22px" : "18px"};
 
   @media (max-width: 600px) {
     font-size: 17px;

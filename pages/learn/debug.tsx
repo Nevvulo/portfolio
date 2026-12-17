@@ -3,10 +3,13 @@ import { useQuery as useRQ } from "@tanstack/react-query";
 import Head from "next/head";
 import { useEffect, useState } from "react";
 import styled from "styled-components";
+import {
+  getPostsForBento as getPostsForBentoAction,
+  getWatchHistory as getWatchHistoryAction,
+} from "@/src/db/client/queries";
+import type { getPostsForBento } from "@/src/db/queries/blog";
 import { BlogView } from "../../components/layout/blog";
 import { SimpleNavbar } from "../../components/navbar/simple";
-import { getPostsForBento as getPostsForBentoAction, getWatchHistory as getWatchHistoryAction } from "@/src/db/client/queries";
-import type { getPostsForBento } from "@/src/db/queries/blog";
 
 // Shape returned by /api/queries getPostsForBento (JSON-serialized, so dates are strings)
 type BentoPost = Omit<Awaited<ReturnType<typeof getPostsForBento>>[number], "publishedAt"> & {
@@ -118,7 +121,8 @@ export default function LearnDebug() {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             excludeNews: true,
-            recommendationScores: recScores.length > 0 && !simulateNoHistory ? recScores : undefined,
+            recommendationScores:
+              recScores.length > 0 && !simulateNoHistory ? recScores : undefined,
           }),
         });
         if (response.ok) {

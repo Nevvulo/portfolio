@@ -7,7 +7,9 @@ const redisToken = process.env.UPSTASH_REDIS_REST_TOKEN;
 const isRedisConfigured = !!(redisUrl && redisToken);
 
 if (!isRedisConfigured) {
-  console.warn("[redis] Missing UPSTASH_REDIS_REST_URL or UPSTASH_REDIS_REST_TOKEN - Redis disabled");
+  console.warn(
+    "[redis] Missing UPSTASH_REDIS_REST_URL or UPSTASH_REDIS_REST_TOKEN - Redis disabled",
+  );
 }
 
 // Only create Redis client if configured, otherwise use a dummy that returns null

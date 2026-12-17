@@ -1,8 +1,4 @@
-import {
-  useQuery as useRQ,
-  useMutation,
-  useQueryClient,
-} from "@tanstack/react-query";
+import { useMutation, useQueryClient, useQuery as useRQ } from "@tanstack/react-query";
 import {
   AlertCircle,
   Check,
@@ -21,15 +17,15 @@ import {
 import Head from "next/head";
 import { useCallback, useEffect, useRef, useState } from "react";
 import styled from "styled-components";
+import {
+  createSoftware,
+  listAllSoftware,
+  removeSoftware,
+  updateSoftware,
+} from "@/src/db/client/admin-software";
+import { getMe } from "@/src/db/client/me";
 import { BlogView } from "../../../components/layout/blog";
 import { SimpleNavbar } from "../../../components/navbar/simple";
-import { getMe } from "@/src/db/client/me";
-import {
-  listAllSoftware,
-  createSoftware,
-  updateSoftware,
-  removeSoftware,
-} from "@/src/db/client/admin-software";
 
 const SOFTWARE_TYPES = ["app", "tool", "library", "game", "website", "bot"] as const;
 const SOFTWARE_CATEGORIES = ["open-source", "commercial", "personal", "game"] as const;
@@ -653,7 +649,8 @@ function EditSoftwareModal({ item, onClose, onSave }: EditSoftwareModalProps) {
                   Open externally (link to website/roblox instead of /software page)
                 </CheckboxLabel>
                 <HintText>
-                  When enabled, clicking this software will open the website or Roblox link directly instead of the detail page.
+                  When enabled, clicking this software will open the website or Roblox link directly
+                  instead of the detail page.
                 </HintText>
               </FormGroup>
               <FormGroup>
@@ -759,7 +756,10 @@ function EditSoftwareModal({ item, onClose, onSave }: EditSoftwareModalProps) {
           <ActionButton $secondary onClick={onClose}>
             Cancel
           </ActionButton>
-          <ActionButton onClick={handleSave} disabled={saving || !slug || !name || !shortDescription}>
+          <ActionButton
+            onClick={handleSave}
+            disabled={saving || !slug || !name || !shortDescription}
+          >
             {saving ? "Saving..." : isCreate ? "Create" : "Save Changes"}
           </ActionButton>
         </ModalFooter>

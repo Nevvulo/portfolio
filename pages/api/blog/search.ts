@@ -1,7 +1,5 @@
 import type { NextApiRequest, NextApiResponse } from "next";
-import {
-  blogIndex,
-} from "../../../lib/upstash-search";
+import { blogIndex } from "../../../lib/upstash-search";
 
 interface SearchResult {
   slug: string;

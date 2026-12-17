@@ -1,5 +1,5 @@
-import { type NodeViewProps, NodeViewWrapper } from "@tiptap/react";
 import { useQuery as useRQ } from "@tanstack/react-query";
+import { type NodeViewProps, NodeViewWrapper } from "@tiptap/react";
 import { getPostBySlug as getPostBySlugAction } from "@/src/db/client/queries";
 import { BlogPostPreviewWrapper, ComponentWrapper } from "../styles";
 

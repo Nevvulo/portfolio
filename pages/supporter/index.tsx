@@ -407,7 +407,10 @@ export default function SupporterBenefits() {
         <meta property="og:image:height" content="630" />
         <meta name="twitter:card" content="summary_large_image" />
         <meta name="twitter:title" content="nevulo - Supporter" />
-        <meta name="twitter:description" content="Discover all the benefits of being a Super Legend supporter." />
+        <meta
+          name="twitter:description"
+          content="Discover all the benefits of being a Super Legend supporter."
+        />
         <meta
           name="twitter:image"
           content="https://nev.so/api/og?title=Supporter%20Benefits&subtitle=Exclusive%20content%2C%20VIP%20access%2C%20badges%2C%20and%20more"

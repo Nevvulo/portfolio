@@ -7,7 +7,7 @@
  * Outputs JSON files to ./exports/ directory.
  */
 
-import { writeFileSync, mkdirSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 
 // The `convex` package and ./convex/ were removed after the Postgres migration. Load them via
 // non-literal specifiers so this one-off script still type-checks without them; reinstall
@@ -16,7 +16,10 @@ type ConvexClient = {
   setAuth(token: string): void;
   query(fn: unknown, args?: Record<string, unknown>): Promise<unknown>;
 };
-type ConvexApi = Record<"admin" | "users" | "blogPosts" | "projects" | "software", Record<string, unknown>>;
+type ConvexApi = Record<
+  "admin" | "users" | "blogPosts" | "projects" | "software",
+  Record<string, unknown>
+>;
 const convexBrowserModule = "convex/browser";
 const convexApiModule = "../convex/_generated/api";
 const { ConvexHttpClient } = (await import(convexBrowserModule)) as {

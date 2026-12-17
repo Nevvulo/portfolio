@@ -2,11 +2,12 @@
  * Pages Router API route for general admin actions.
  * Covers: staff management, settings (YouTube, Discord, stream), moderation.
  */
-import type { NextApiRequest, NextApiResponse } from "next";
+
 import { and, desc, eq, ilike, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
-import { requireCreatorApi, requireStaffApi } from "@/src/db/api-auth";
+import type { NextApiRequest, NextApiResponse } from "next";
 import { db } from "@/src/db";
+import { requireCreatorApi, requireStaffApi } from "@/src/db/api-auth";
 import {
   adminSettings,
   blogCommentReports,
@@ -40,8 +41,13 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         const staff = await db.query.users.findMany({
           where: or(eq(users.isCreator, true), sql`${users.role} >= 1`),
           columns: {
-            id: true, clerkId: true, displayName: true, username: true,
-            avatarUrl: true, role: true, isCreator: true,
+            id: true,
+            clerkId: true,
+            displayName: true,
+            username: true,
+            avatarUrl: true,
+            role: true,
+            isCreator: true,
           },
           orderBy: [desc(users.isCreator), desc(users.role)],
         });
@@ -53,13 +59,15 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         const query = params.query as string;
         if (!query || query.length < 2) return res.json([]);
         const results = await db.query.users.findMany({
-          where: or(
-            ilike(users.displayName, `%${query}%`),
-            ilike(users.username, `%${query}%`),
-          ),
+          where: or(ilike(users.displayName, `%${query}%`), ilike(users.username, `%${query}%`)),
           columns: {
-            id: true, clerkId: true, displayName: true, username: true,
-            avatarUrl: true, role: true, isCreator: true,
+            id: true,
+            clerkId: true,
+            displayName: true,
+            username: true,
+            avatarUrl: true,
+            role: true,
+            isCreator: true,
           },
           limit: 20,
         });
@@ -180,18 +188,16 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
           .leftJoin(users, eq(blogCommentReports.reporterId, users.id))
           .orderBy(desc(blogCommentReports.createdAt));
         return res.json(
-          reports.map(
-            ({ commentAuthorDisplayName, commentAuthorUsername, ...report }) => ({
-              ...report,
-              comment: report.comment && {
-                ...report.comment,
-                author: {
-                  displayName: commentAuthorDisplayName,
-                  username: commentAuthorUsername,
-                },
+          reports.map(({ commentAuthorDisplayName, commentAuthorUsername, ...report }) => ({
+            ...report,
+            comment: report.comment && {
+              ...report.comment,
+              author: {
+                displayName: commentAuthorDisplayName,
+                username: commentAuthorUsername,
               },
-            }),
-          ),
+            },
+          })),
         );
       }
 

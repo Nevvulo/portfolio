@@ -1,6 +1,6 @@
 import { eq, inArray } from "drizzle-orm";
 import { db } from "../index";
-import { projects, technologies, roles } from "../schema";
+import { projects, roles, technologies } from "../schema";
 
 /** All active projects sorted by display order. */
 export async function getActiveProjects() {

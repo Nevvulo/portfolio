@@ -132,10 +132,7 @@ export async function getComments(postId: number, limit = 20, offset = 0) {
   const replies =
     commentIds.length > 0
       ? await db.query.blogComments.findMany({
-          where: and(
-            inArray(blogComments.parentId, commentIds),
-            eq(blogComments.isDeleted, false),
-          ),
+          where: and(inArray(blogComments.parentId, commentIds), eq(blogComments.isDeleted, false)),
           orderBy: [blogComments.createdAt],
           with: {
             author: {

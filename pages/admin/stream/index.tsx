@@ -1,16 +1,12 @@
-import { useQuery as useRQ, useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery as useRQ } from "@tanstack/react-query";
 import { Calendar, Radio, RefreshCw, Zap } from "lucide-react";
 import Head from "next/head";
 import { useEffect, useState } from "react";
 import styled from "styled-components";
+import { getStreamSettings, getUpcomingEvents, updateStreamChance } from "@/src/db/client/admin";
+import { getMe } from "@/src/db/client/me";
 import { BlogView } from "../../../components/layout/blog";
 import { SimpleNavbar } from "../../../components/navbar/simple";
-import { getMe } from "@/src/db/client/me";
-import {
-  getStreamSettings,
-  updateStreamChance,
-  getUpcomingEvents,
-} from "@/src/db/client/admin";
 
 export const getServerSideProps = () => ({ props: {} });
 

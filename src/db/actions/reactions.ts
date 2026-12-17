@@ -1,9 +1,9 @@
 "use server";
 
-import { and, count, eq, } from "drizzle-orm";
+import { and, count, eq } from "drizzle-orm";
+import { getCurrentUser, requireUser } from "../auth";
 import { db } from "../index";
 import { blogReactions, contentHighlights } from "../schema";
-import { getCurrentUser, requireUser } from "../auth";
 
 type ReactionType = "like" | "helpful" | "insightful";
 
@@ -79,11 +79,7 @@ export async function getAnonymousReactionBudget(postId: number, ip: string) {
 }
 
 /** Add a single reaction. Returns status with remaining budget. */
-export async function addReaction(
-  postId: number,
-  type: ReactionType,
-  ip?: string,
-) {
+export async function addReaction(postId: number, type: ReactionType, ip?: string) {
   const user = await getCurrentUser();
   const isAuth = !!user;
   const maxPerPost = isAuth ? MAX_REACTIONS_PER_POST_AUTH : MAX_REACTIONS_PER_POST_ANON;
@@ -93,10 +89,7 @@ export async function addReaction(
     ? and(eq(blogReactions.postId, postId), eq(blogReactions.userId, user!.id))
     : and(eq(blogReactions.postId, postId), eq(blogReactions.ip, ip!));
 
-  const [postCount] = await db
-    .select({ count: count() })
-    .from(blogReactions)
-    .where(whereClause);
+  const [postCount] = await db.select({ count: count() }).from(blogReactions).where(whereClause);
 
   const currentCount = postCount?.count ?? 0;
   if (currentCount >= maxPerPost) {
@@ -138,10 +131,7 @@ export async function addReactionBatch(
     ? and(eq(blogReactions.postId, postId), eq(blogReactions.userId, user!.id))
     : and(eq(blogReactions.postId, postId), eq(blogReactions.ip, ip!));
 
-  const [postCount] = await db
-    .select({ count: count() })
-    .from(blogReactions)
-    .where(whereClause);
+  const [postCount] = await db.select({ count: count() }).from(blogReactions).where(whereClause);
 
   const currentCount = postCount?.count ?? 0;
   const totalRequested = reactions.reduce((sum, r) => sum + r.count, 0);

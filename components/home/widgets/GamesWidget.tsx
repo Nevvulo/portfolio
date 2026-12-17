@@ -1,9 +1,13 @@
 import { useQuery as useRQ } from "@tanstack/react-query";
-import { Code2, Gamepad2, Users, Eye, Package } from "lucide-react";
+import { Code2, Eye, Gamepad2, Package, Users } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useState, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import styled from "styled-components";
-import { getFeaturedGamesAction, getFeaturedSoftwareAction, getLiveStatAction } from "@/src/db/actions/queries";
+import {
+  getFeaturedGamesAction,
+  getFeaturedSoftwareAction,
+  getLiveStatAction,
+} from "@/src/db/actions/queries";
 import { WidgetContainer } from "./WidgetContainer";
 
 // ============================================
@@ -53,59 +57,73 @@ export function SoftwareWidget({ software: externalSoftware }: SoftwareWidgetPro
     .slice(0, maxRegularCards);
 
   return (
-    <WidgetContainer title="Software" icon={<Code2 size={16} />} headerAction={<Link href="/software">View all</Link>}>
+    <WidgetContainer
+      title="Software"
+      icon={<Code2 size={16} />}
+      headerAction={<Link href="/software">View all</Link>}
+    >
       <SoftwareWidgetContent>
         {/* Hero card - full width */}
-        {heroCard && (() => {
-          const href = getHref(heroCard);
-          const isExternal = href.startsWith("http");
-          const accent = heroCard.accentColor ?? "#6366f1";
-          const isComingSoon = heroCard.status === "coming-soon";
-          const statusMap: Record<string, "active" | "beta" | "soon"> = {
-            "active": "active",
-            "beta": "beta",
-            "coming-soon": "soon",
-          };
-          const statusLabel: Record<string, string> = {
-            "active": "Active",
-            "beta": "WIP",
-            "coming-soon": "Idea",
-          };
+        {heroCard &&
+          (() => {
+            const href = getHref(heroCard);
+            const isExternal = href.startsWith("http");
+            const accent = heroCard.accentColor ?? "#6366f1";
+            const isComingSoon = heroCard.status === "coming-soon";
+            const statusMap: Record<string, "active" | "beta" | "soon"> = {
+              active: "active",
+              beta: "beta",
+              "coming-soon": "soon",
+            };
+            const statusLabel: Record<string, string> = {
+              active: "Active",
+              beta: "WIP",
+              "coming-soon": "Idea",
+            };
 
-          return (
-            <SoftwareHeroCard
-              key={heroCard.id}
-              href={isComingSoon ? undefined : href}
-              target={isExternal ? "_blank" : undefined}
-              rel={isExternal ? "noopener noreferrer" : undefined}
-              $accent={accent}
-              $comingSoon={isComingSoon}
-              $heroBanner={heroCard.bannerUrl}
-            >
-              <SoftwareCardGlow $color={accent} />
-              <SoftwareHeroContent>
-                <SoftwareBadgeRow>
-                  <SoftwareBadge $color={accent}>{heroCard.type.toUpperCase()}</SoftwareBadge>
-                  {heroCard.status !== "archived" && (
-                    <SoftwareStatusBadge $status={statusMap[heroCard.status] ?? "active"}>
-                      {statusLabel[heroCard.status] ?? heroCard.status}
-                    </SoftwareStatusBadge>
-                  )}
-                </SoftwareBadgeRow>
-                <SoftwareHeroTitleRow>
-                  {heroCard.logoUrl && (
-                    <SoftwareHeroIcon>
-                      <img src={heroCard.logoUrl} alt={heroCard.name} style={{ width: "100%", height: "100%", objectFit: "cover", borderRadius: 8 }} />
-                    </SoftwareHeroIcon>
-                  )}
-                  <SoftwareHeroTitle>{heroCard.name}</SoftwareHeroTitle>
-                </SoftwareHeroTitleRow>
-                <SoftwareHeroDesc>{heroCard.shortDescription}</SoftwareHeroDesc>
-              </SoftwareHeroContent>
-              <SoftwareCardScanlines />
-            </SoftwareHeroCard>
-          );
-        })()}
+            return (
+              <SoftwareHeroCard
+                key={heroCard.id}
+                href={isComingSoon ? undefined : href}
+                target={isExternal ? "_blank" : undefined}
+                rel={isExternal ? "noopener noreferrer" : undefined}
+                $accent={accent}
+                $comingSoon={isComingSoon}
+                $heroBanner={heroCard.bannerUrl}
+              >
+                <SoftwareCardGlow $color={accent} />
+                <SoftwareHeroContent>
+                  <SoftwareBadgeRow>
+                    <SoftwareBadge $color={accent}>{heroCard.type.toUpperCase()}</SoftwareBadge>
+                    {heroCard.status !== "archived" && (
+                      <SoftwareStatusBadge $status={statusMap[heroCard.status] ?? "active"}>
+                        {statusLabel[heroCard.status] ?? heroCard.status}
+                      </SoftwareStatusBadge>
+                    )}
+                  </SoftwareBadgeRow>
+                  <SoftwareHeroTitleRow>
+                    {heroCard.logoUrl && (
+                      <SoftwareHeroIcon>
+                        <img
+                          src={heroCard.logoUrl}
+                          alt={heroCard.name}
+                          style={{
+                            width: "100%",
+                            height: "100%",
+                            objectFit: "cover",
+                            borderRadius: 8,
+                          }}
+                        />
+                      </SoftwareHeroIcon>
+                    )}
+                    <SoftwareHeroTitle>{heroCard.name}</SoftwareHeroTitle>
+                  </SoftwareHeroTitleRow>
+                  <SoftwareHeroDesc>{heroCard.shortDescription}</SoftwareHeroDesc>
+                </SoftwareHeroContent>
+                <SoftwareCardScanlines />
+              </SoftwareHeroCard>
+            );
+          })()}
 
         {/* Regular cards in a 2-column grid */}
         <SoftwareGrid>
@@ -132,7 +150,16 @@ export function SoftwareWidget({ software: externalSoftware }: SoftwareWidgetPro
                   {!hasBanner && (
                     <SoftwareSmallIcon $color={accent} $hasLogo={!!software.logoUrl}>
                       {software.logoUrl ? (
-                        <img src={software.logoUrl} alt={software.name} style={{ width: "100%", height: "100%", objectFit: "cover", borderRadius: 8 }} />
+                        <img
+                          src={software.logoUrl}
+                          alt={software.name}
+                          style={{
+                            width: "100%",
+                            height: "100%",
+                            objectFit: "cover",
+                            borderRadius: 8,
+                          }}
+                        />
                       ) : (
                         <Package size={20} />
                       )}
@@ -269,7 +296,12 @@ export function GamesWidget({ games: externalGames }: GamesWidgetProps = {}) {
               target={isExternal ? "_blank" : undefined}
               rel={isExternal ? "noopener noreferrer" : undefined}
             >
-              <GameImageContainer $gradient={game.background || "linear-gradient(135deg, rgba(16,185,129,0.2), rgba(59,130,246,0.15))"}>
+              <GameImageContainer
+                $gradient={
+                  game.background ||
+                  "linear-gradient(135deg, rgba(16,185,129,0.2), rgba(59,130,246,0.15))"
+                }
+              >
                 {game.bannerUrl ? (
                   <GameBannerImage src={game.bannerUrl} alt={game.name} />
                 ) : (
@@ -391,7 +423,9 @@ const SoftwareHeroCard = styled.a<{ $accent: string; $comingSoon?: boolean; $her
   transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   cursor: ${(props) => (props.$comingSoon ? "default" : "pointer")};
 
-  ${(props) => props.$heroBanner && `
+  ${(props) =>
+    props.$heroBanner &&
+    `
     &::after {
       content: '';
       position: absolute;
@@ -404,7 +438,9 @@ const SoftwareHeroCard = styled.a<{ $accent: string; $comingSoon?: boolean; $her
     }
   `}
 
-  ${(props) => props.$comingSoon && `
+  ${(props) =>
+    props.$comingSoon &&
+    `
     opacity: 0.7;
     border-style: dashed;
   `}
@@ -527,7 +563,9 @@ const SoftwareStatusBadge = styled.span<{ $status: "active" | "soon" | "beta" }>
     height: 4px;
     border-radius: 50%;
     background: currentColor;
-    ${(props) => props.$status === "active" && `
+    ${(props) =>
+      props.$status === "active" &&
+      `
       animation: statusPulse 2s ease-in-out infinite;
     `}
   }
@@ -538,11 +576,15 @@ const SoftwareStatusBadge = styled.span<{ $status: "active" | "soon" | "beta" }>
   }
 `;
 
-const SoftwareSmallCard = styled.a<{ $accent: string; $comingSoon?: boolean; $hasBanner?: boolean }>`
+const SoftwareSmallCard = styled.a<{
+  $accent: string;
+  $comingSoon?: boolean;
+  $hasBanner?: boolean;
+}>`
   position: relative;
   display: flex;
   flex-direction: column;
-  min-height: ${(props) => props.$hasBanner ? "auto" : "100px"};
+  min-height: ${(props) => (props.$hasBanner ? "auto" : "100px")};
   border-radius: 10px;
   background: linear-gradient(135deg, rgba(20, 15, 35, 0.9) 0%, rgba(30, 25, 50, 0.8) 100%);
   backdrop-filter: blur(12px);
@@ -553,7 +595,9 @@ const SoftwareSmallCard = styled.a<{ $accent: string; $comingSoon?: boolean; $ha
   transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
   cursor: ${(props) => (props.$comingSoon ? "default" : "pointer")};
 
-  ${(props) => props.$comingSoon && `
+  ${(props) =>
+    props.$comingSoon &&
+    `
     opacity: 0.65;
     border-style: dashed;
   `}
@@ -561,7 +605,7 @@ const SoftwareSmallCard = styled.a<{ $accent: string; $comingSoon?: boolean; $ha
   &:hover {
     transform: ${(props) => (props.$comingSoon ? "none" : "translateY(-2px)")};
     border-color: ${(props) => props.$accent}50;
-    box-shadow: ${(props) => props.$comingSoon ? "none" : `0 6px 16px rgba(0, 0, 0, 0.2)`};
+    box-shadow: ${(props) => (props.$comingSoon ? "none" : `0 6px 16px rgba(0, 0, 0, 0.2)`)};
   }
 
   &::before {
@@ -598,7 +642,7 @@ const SoftwareSmallContent = styled.div<{ $hasBanner?: boolean }>`
   z-index: 1;
   display: flex;
   flex-direction: column;
-  padding: ${(props) => props.$hasBanner ? "0.6rem 0.8rem 0.8rem" : "0.8rem"};
+  padding: ${(props) => (props.$hasBanner ? "0.6rem 0.8rem 0.8rem" : "0.8rem")};
   ${(props) => props.$hasBanner && "margin-top: -1rem;"}
   flex: 1;
 `;
@@ -609,8 +653,8 @@ const SoftwareSmallIcon = styled.div<{ $color: string; $hasLogo?: boolean }>`
   justify-content: center;
   width: 32px;
   height: 32px;
-  background: ${(props) => props.$hasLogo ? "transparent" : `${props.$color}15`};
-  border: ${(props) => props.$hasLogo ? "none" : `1px solid ${props.$color}30`};
+  background: ${(props) => (props.$hasLogo ? "transparent" : `${props.$color}15`)};
+  border: ${(props) => (props.$hasLogo ? "none" : `1px solid ${props.$color}30`)};
   border-radius: 8px;
   color: ${(props) => props.$color};
   margin-bottom: 0.5rem;

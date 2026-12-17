@@ -5,19 +5,21 @@ import { discordEvents, liveStats } from "../schema";
 /** Get stream settings (singleton). */
 export async function getStreamSettings() {
   const settings = await db.query.adminSettings.findFirst();
-  return (settings?.stream as
-    | {
-        streamChance: number;
-        streamChanceMessage?: string;
-        lastUpdated: number;
-        schedule?: Array<{
-          day: string;
-          startTime?: string;
-          endTime?: string;
-          likelihood: string;
-        }>;
-      }
-    | undefined) ?? null;
+  return (
+    (settings?.stream as
+      | {
+          streamChance: number;
+          streamChanceMessage?: string;
+          lastUpdated: number;
+          schedule?: Array<{
+            day: string;
+            startTime?: string;
+            endTime?: string;
+            likelihood: string;
+          }>;
+        }
+      | undefined) ?? null
+  );
 }
 
 /** Get admin settings (full singleton). */

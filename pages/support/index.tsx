@@ -1,15 +1,16 @@
-import dynamic from "next/dynamic";
 import { SignedIn, SignedOut } from "@clerk/nextjs";
+import { EmbeddedCheckout, EmbeddedCheckoutProvider } from "@stripe/react-stripe-js";
 import { loadStripe } from "@stripe/stripe-js";
-import { EmbeddedCheckoutProvider, EmbeddedCheckout } from "@stripe/react-stripe-js";
+import dynamic from "next/dynamic";
 
 const stripePromise = loadStripe(process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY!);
+
 import { faCheck, faChevronRight, faCrown, faTrophy } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { CornerDownRight } from "lucide-react";
 import Head from "next/head";
 import Image from "next/image";
 import Link from "next/link";
-import { CornerDownRight } from "lucide-react";
 import { useState } from "react";
 import styled, { css, keyframes } from "styled-components";
 import useSWR from "swr";
@@ -168,9 +169,11 @@ function PlanCard({
   const hasAnnualOption = annualMonthlyPrice !== null && annualMonthlyPrice > 0;
   const lifetimePrice = planSlug === PLANS.SUPER_LEGEND_2 ? 275 : 149.99;
   const displayPrice =
-    billingPeriod === "lifetime" ? lifetimePrice
-    : billingPeriod === "annual" && hasAnnualOption ? annualMonthlyPrice
-    : monthlyPrice;
+    billingPeriod === "lifetime"
+      ? lifetimePrice
+      : billingPeriod === "annual" && hasAnnualOption
+        ? annualMonthlyPrice
+        : monthlyPrice;
 
   // Determine if this exact plan+period combo is active
   const isExactPlanActive =
@@ -201,13 +204,22 @@ function PlanCard({
       </PriceRow>
 
       <BillingToggleGroup>
-        <BillingOption $active={billingPeriod === "month"} onClick={() => setBillingPeriod("month")}>
+        <BillingOption
+          $active={billingPeriod === "month"}
+          onClick={() => setBillingPeriod("month")}
+        >
           Monthly
         </BillingOption>
-        <BillingOption $active={billingPeriod === "annual"} onClick={() => setBillingPeriod("annual")}>
+        <BillingOption
+          $active={billingPeriod === "annual"}
+          onClick={() => setBillingPeriod("annual")}
+        >
           Yearly
         </BillingOption>
-        <BillingOption $active={billingPeriod === "lifetime"} onClick={() => setBillingPeriod("lifetime")}>
+        <BillingOption
+          $active={billingPeriod === "lifetime"}
+          onClick={() => setBillingPeriod("lifetime")}
+        >
           Lifetime
         </BillingOption>
       </BillingToggleGroup>
@@ -255,7 +267,13 @@ function PlanCard({
               onClick={() => onCheckout?.(billingPeriod)}
               disabled={isCheckoutLoading}
             >
-              {isCheckoutLoading ? "Redirecting..." : billingPeriod === "lifetime" ? "Buy lifetime" : isOtherPlanActive || isSwitchingPeriod ? "Switch to this plan" : "Subscribe"}
+              {isCheckoutLoading
+                ? "Redirecting..."
+                : billingPeriod === "lifetime"
+                  ? "Buy lifetime"
+                  : isOtherPlanActive || isSwitchingPeriod
+                    ? "Switch to this plan"
+                    : "Subscribe"}
             </SubscribeBtn>
           )}
         </SignedIn>
@@ -326,7 +344,10 @@ function CustomPricingTable() {
         <BackToPlansButton onClick={() => setCheckoutClientSecret(null)}>
           ← Back to plans
         </BackToPlansButton>
-        <EmbeddedCheckoutProvider stripe={stripePromise} options={{ clientSecret: checkoutClientSecret }}>
+        <EmbeddedCheckoutProvider
+          stripe={stripePromise}
+          options={{ clientSecret: checkoutClientSecret }}
+        >
           <EmbeddedCheckout />
         </EmbeddedCheckoutProvider>
       </CheckoutContainer>
@@ -340,7 +361,7 @@ function CustomPricingTable() {
         isActive={false}
         isOtherPlanActive={false}
         monthlyPrice={4.99}
-        annualMonthlyPrice={4.20}
+        annualMonthlyPrice={4.2}
         activePlanPeriod={null}
         onCheckout={(period) => handleCheckout(PLANS.SUPER_LEGEND, period)}
         onManageSubscription={handleManageSubscription}
@@ -366,7 +387,8 @@ function SubscriberBenefits() {
 
   // Show benefits if user has supporter status
   // NOTE: SupporterStatus has no isSupporter field, so this always hides the section
-  if (isLoading || !(status as (typeof status & { isSupporter?: boolean }) | null)?.isSupporter) return null;
+  if (isLoading || !(status as (typeof status & { isSupporter?: boolean }) | null)?.isSupporter)
+    return null;
 
   const isFounder = status?.founderNumber !== undefined && status?.founderNumber !== null;
 
@@ -455,9 +477,7 @@ export default function Support() {
           <CustomPricingTable />
         </PricingContainer>
 
-        <LifetimeNote>
-          All plans include full access to Nevi Pro bot features.
-        </LifetimeNote>
+        <LifetimeNote>All plans include full access to Nevi Pro bot features.</LifetimeNote>
 
         <SignedIn>
           <SubscriberBenefits />
@@ -908,12 +928,11 @@ const BillingOption = styled.button<{ $active: boolean }>`
   transition: all 0.15s ease;
   background: ${(p) =>
     p.$active
-      ? p.theme.isDark ? "rgba(79, 77, 193, 0.3)" : "rgba(79, 77, 193, 0.1)"
+      ? p.theme.isDark
+        ? "rgba(79, 77, 193, 0.3)"
+        : "rgba(79, 77, 193, 0.1)"
       : "transparent"};
-  color: ${(p) =>
-    p.$active
-      ? p.theme.isDark ? "#a5a3f0" : "#4f4dc1"
-      : p.theme.textColor};
+  color: ${(p) => (p.$active ? (p.theme.isDark ? "#a5a3f0" : "#4f4dc1") : p.theme.textColor)};
   opacity: ${(p) => (p.$active ? 1 : 0.6)};
 
   &:hover {
@@ -923,7 +942,7 @@ const BillingOption = styled.button<{ $active: boolean }>`
 
 const Divider = styled.div`
   height: 1px;
-  background: ${(props) => props.theme.isDark ? "rgba(255, 255, 255, 0.1)" : "rgba(0, 0, 0, 0.1)"};
+  background: ${(props) => (props.theme.isDark ? "rgba(255, 255, 255, 0.1)" : "rgba(0, 0, 0, 0.1)")};
   margin: 1rem 0;
 `;
 
@@ -1057,11 +1076,11 @@ const ManageButton = styled.button`
   ${buttonStyles}
   background: transparent;
   color: ${(props) => props.theme.textColor};
-  border: 1px solid ${(props) => props.theme.isDark ? "rgba(255, 255, 255, 0.2)" : "rgba(0, 0, 0, 0.15)"};
+  border: 1px solid ${(props) => (props.theme.isDark ? "rgba(255, 255, 255, 0.2)" : "rgba(0, 0, 0, 0.15)")};
 
   &:hover {
-    background: ${(props) => props.theme.isDark ? "rgba(255, 255, 255, 0.05)" : "rgba(0, 0, 0, 0.05)"};
-    border-color: ${(props) => props.theme.isDark ? "rgba(255, 255, 255, 0.3)" : "rgba(0, 0, 0, 0.25)"};
+    background: ${(props) => (props.theme.isDark ? "rgba(255, 255, 255, 0.05)" : "rgba(0, 0, 0, 0.05)")};
+    border-color: ${(props) => (props.theme.isDark ? "rgba(255, 255, 255, 0.3)" : "rgba(0, 0, 0, 0.25)")};
   }
 `;
 

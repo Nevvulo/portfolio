@@ -30,7 +30,9 @@ export function FeaturedCarousel({ items: externalItems }: FeaturedCarouselProps
     intervalRef.current = setInterval(() => {
       setCurrentIndex((prev) => (prev + 1) % slideCount);
     }, 6000);
-    return () => { if (intervalRef.current) clearInterval(intervalRef.current); };
+    return () => {
+      if (intervalRef.current) clearInterval(intervalRef.current);
+    };
   }, [slideCount, isPaused]);
 
   const goTo = useCallback((index: number) => {
@@ -52,11 +54,14 @@ export function FeaturedCarousel({ items: externalItems }: FeaturedCarouselProps
   const isExternal = current.linkUrl.startsWith("http");
 
   return (
-    <Container
-      onMouseEnter={() => setIsPaused(true)}
-      onMouseLeave={() => setIsPaused(false)}
-    >
-      <Slide style={{ background: current.background || "linear-gradient(135deg, rgba(144,116,242,0.2), rgba(144,116,242,0.05))" }}>
+    <Container onMouseEnter={() => setIsPaused(true)} onMouseLeave={() => setIsPaused(false)}>
+      <Slide
+        style={{
+          background:
+            current.background ||
+            "linear-gradient(135deg, rgba(144,116,242,0.2), rgba(144,116,242,0.05))",
+        }}
+      >
         {current.imageUrl && <SlideImg src={current.imageUrl} alt={current.title} />}
         <SlideOverlay />
         <SlideContent>
@@ -68,15 +73,25 @@ export function FeaturedCarousel({ items: externalItems }: FeaturedCarouselProps
             target={isExternal ? "_blank" : undefined}
             rel={isExternal ? "noopener noreferrer" : undefined}
           >
-            {isExternal ? (<>Learn more <ExternalLink size={14} /></>) : "Check it out"}
+            {isExternal ? (
+              <>
+                Learn more <ExternalLink size={14} />
+              </>
+            ) : (
+              "Check it out"
+            )}
           </SlideCTA>
         </SlideContent>
       </Slide>
 
       {slideCount > 1 && (
         <>
-          <NavBtn $side="left" onClick={goPrev}><ChevronLeft size={20} /></NavBtn>
-          <NavBtn $side="right" onClick={goNext}><ChevronRight size={20} /></NavBtn>
+          <NavBtn $side="left" onClick={goPrev}>
+            <ChevronLeft size={20} />
+          </NavBtn>
+          <NavBtn $side="right" onClick={goNext}>
+            <ChevronRight size={20} />
+          </NavBtn>
           <Dots>
             {items.map((item, i) => (
               <Dot key={item.id ?? i} $active={i === currentIndex} onClick={() => goTo(i)} />

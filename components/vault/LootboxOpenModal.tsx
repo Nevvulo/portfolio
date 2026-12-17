@@ -80,9 +80,7 @@ export function LootboxOpenModal({ lootbox, onClose, onOpened }: LootboxOpenModa
             </>
           )}
 
-          {phase === "shaking" && (
-            <ShakingBox>{BOX_EMOJIS[lootbox.boxStyle] || "🎁"}</ShakingBox>
-          )}
+          {phase === "shaking" && <ShakingBox>{BOX_EMOJIS[lootbox.boxStyle] || "🎁"}</ShakingBox>}
 
           {phase === "opening" && (
             <OpeningBox>
@@ -94,12 +92,8 @@ export function LootboxOpenModal({ lootbox, onClose, onOpened }: LootboxOpenModa
           {(phase === "revealing" || phase === "done") && (
             <>
               <RevealTitle>You received!</RevealTitle>
-              <RevealNote>
-                Check your inventory for the items you received.
-              </RevealNote>
-              {phase === "done" && (
-                <DoneButton onClick={onClose}>Continue</DoneButton>
-              )}
+              <RevealNote>Check your inventory for the items you received.</RevealNote>
+              {phase === "done" && <DoneButton onClick={onClose}>Continue</DoneButton>}
             </>
           )}
         </Content>

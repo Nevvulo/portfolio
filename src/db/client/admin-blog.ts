@@ -49,10 +49,7 @@ export function createBlogPost(data: {
   return rpc("createPost", { data });
 }
 
-export function updateBlogPost(
-  id: number,
-  data: Record<string, any>,
-) {
+export function updateBlogPost(id: number, data: Record<string, any>) {
   return rpc("updatePost", { id, data });
 }
 

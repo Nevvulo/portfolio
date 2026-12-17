@@ -2,11 +2,12 @@
  * Pages Router API route for query operations.
  * Replaces "use server" action imports that don't work in Pages Router.
  */
+
+import { desc, eq } from "drizzle-orm";
 import type { NextApiRequest, NextApiResponse } from "next";
-import { desc, eq, } from "drizzle-orm";
-import { getPostsForBento, getPostBySlug } from "@/src/db/queries/blog";
-import { getCurrentUserApi } from "@/src/db/api-auth";
 import { db } from "@/src/db";
+import { getCurrentUserApi } from "@/src/db/api-auth";
+import { getPostBySlug, getPostsForBento } from "@/src/db/queries/blog";
 import { articleWatchTime, blogPosts } from "@/src/db/schema";
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {

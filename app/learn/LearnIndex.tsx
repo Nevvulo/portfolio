@@ -1,7 +1,7 @@
 "use client";
 
+import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useSearchParams, useRouter } from "next/navigation";
 import styled from "styled-components";
 import { Skeleton } from "@/components/generics/skeleton";
 import { BlogView } from "@/components/layout/blog";
@@ -16,8 +16,8 @@ import {
   useTimeTracking,
 } from "@/components/learn";
 import { SimpleNavbar } from "@/components/navbar/simple";
-import { useDebounce } from "@/hooks/useDebounce";
 import type { SearchResult } from "@/hooks/useBlogSearch";
+import { useDebounce } from "@/hooks/useDebounce";
 import type { getPostsForBento } from "@/src/db/queries/blog";
 
 // ---------------------------------------------------------------------------
@@ -160,51 +160,48 @@ export default function LearnIndex({ posts }: LearnIndexProps) {
   }, [selectedLabels]);
 
   // Perform search via /api/blog/search
-  const performSearch = useCallback(
-    async (searchQuery: string, labels: string[]) => {
-      if (!searchQuery.trim() && labels.length === 0) {
-        setResults(null);
-        setSearchError(null);
-        return;
-      }
-
-      setIsSearching(true);
+  const performSearch = useCallback(async (searchQuery: string, labels: string[]) => {
+    if (!searchQuery.trim() && labels.length === 0) {
+      setResults(null);
       setSearchError(null);
+      return;
+    }
 
-      try {
-        const params = new URLSearchParams();
-        if (searchQuery.trim()) {
-          params.set("q", searchQuery.trim());
-        }
-        if (labels.length > 0) {
-          params.set("labels", labels.join(","));
-        }
-        params.set("limit", "20");
+    setIsSearching(true);
+    setSearchError(null);
 
-        const response = await fetch(`/api/blog/search?${params.toString()}`);
-
-        const contentType = response.headers.get("content-type");
-        if (!contentType?.includes("application/json")) {
-          throw new Error("Search service unavailable");
-        }
-
-        const data = await response.json();
-
-        if (!response.ok) {
-          throw new Error(data.error || "Search failed");
-        }
-
-        setResults(data.results);
-      } catch (err) {
-        console.error("[LearnIndex search] Error:", err);
-        setSearchError(err instanceof Error ? err.message : "Search failed");
-        setResults([]);
-      } finally {
-        setIsSearching(false);
+    try {
+      const params = new URLSearchParams();
+      if (searchQuery.trim()) {
+        params.set("q", searchQuery.trim());
       }
-    },
-    [],
-  );
+      if (labels.length > 0) {
+        params.set("labels", labels.join(","));
+      }
+      params.set("limit", "20");
+
+      const response = await fetch(`/api/blog/search?${params.toString()}`);
+
+      const contentType = response.headers.get("content-type");
+      if (!contentType?.includes("application/json")) {
+        throw new Error("Search service unavailable");
+      }
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error || "Search failed");
+      }
+
+      setResults(data.results);
+    } catch (err) {
+      console.error("[LearnIndex search] Error:", err);
+      setSearchError(err instanceof Error ? err.message : "Search failed");
+      setResults([]);
+    } finally {
+      setIsSearching(false);
+    }
+  }, []);
 
   useEffect(() => {
     performSearch(debouncedQuery, selectedLabels);

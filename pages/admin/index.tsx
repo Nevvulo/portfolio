@@ -1,8 +1,4 @@
-import {
-  useQuery as useRQ,
-  useMutation,
-  useQueryClient,
-} from "@tanstack/react-query";
+import { useMutation, useQueryClient, useQuery as useRQ } from "@tanstack/react-query";
 import {
   Check,
   ChevronRight,
@@ -18,15 +14,10 @@ import Head from "next/head";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import styled from "styled-components";
+import { addStaff, getStaffMembers, removeStaff, searchUsers } from "@/src/db/client/admin";
+import { getMe } from "@/src/db/client/me";
 import { BlogView } from "../../components/layout/blog";
 import { SimpleNavbar } from "../../components/navbar/simple";
-import {
-  getStaffMembers,
-  searchUsers,
-  addStaff,
-  removeStaff,
-} from "@/src/db/client/admin";
-import { getMe } from "@/src/db/client/me";
 
 export const getServerSideProps = () => ({ props: {} });
 
@@ -177,8 +168,7 @@ function StaffManagement() {
   });
 
   const addStaffMutation = useMutation({
-    mutationFn: ({ userId, role }: { userId: number; role: number }) =>
-      addStaff(userId, role),
+    mutationFn: ({ userId, role }: { userId: number; role: number }) => addStaff(userId, role),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["staffMembers"] });
     },

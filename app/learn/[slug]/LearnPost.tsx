@@ -27,20 +27,16 @@ import { TableOfContents, type TOCItem } from "@/components/learn/TableOfContent
 import { FloatingToolbar, MobileToolbarContent, ReportModal } from "@/components/learn/toolbar";
 import { useArticleWatchTime } from "@/components/learn/useArticleWatchTime";
 import { useTimeTracking } from "@/components/learn/useTimeTracking";
-import {
-  UserPopout,
-  UserPopoutProvider,
-  UserPopoutTrigger,
-} from "@/components/shared/UserPopout";
 import { SimpleNavbar } from "@/components/navbar/simple";
+import { UserPopout, UserPopoutProvider, UserPopoutTrigger } from "@/components/shared/UserPopout";
 import {
+  getHighlightCommentCountsForPost,
+  getHighlightCountsForPost,
+  getHighlightReactionsForPost,
+  getHighlightsForPostAction,
+  getHighlightsWithDetailsForPost,
   getMe,
   getPostsBySlugs,
-  getHighlightsForPostAction,
-  getHighlightCountsForPost,
-  getHighlightsWithDetailsForPost,
-  getHighlightReactionsForPost,
-  getHighlightCommentCountsForPost,
   recordView,
 } from "@/src/db/actions/blog";
 import { grantPostViewXp } from "@/src/db/actions/experience";
@@ -632,7 +628,10 @@ function PostBody({
               </HeroActionsRow>
 
               <IconContainer direction="row">
-                <HeroActionButton onClick={() => setShareModalOpen(true)} title="Share this article">
+                <HeroActionButton
+                  onClick={() => setShareModalOpen(true)}
+                  title="Share this article"
+                >
                   <Share2 />
                 </HeroActionButton>
                 <HeroActionButton onClick={() => setCreditsModalOpen(true)} title="View credits">

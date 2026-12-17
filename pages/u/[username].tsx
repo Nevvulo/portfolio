@@ -7,12 +7,12 @@ import { useRouter } from "next/router";
 import { useRef, useState } from "react";
 import styled from "styled-components";
 import { SimpleNavbar } from "@/components/navbar/simple";
+import { getMeForProfile, getUserByUsername, getUserContributions } from "@/src/db/client/profile";
 import { SupporterBadges } from "../../components/badges/supporter-badges";
 import { ContributionsModal } from "../../components/profile/ContributionsModal";
 import { ProfileLinkButton } from "../../components/profile/ProfileLinkButton";
 import { ProfileLinkEditor } from "../../components/profile/ProfileLinkEditor";
 import { LOUNGE_COLORS, TIER_INFO } from "../../constants/theme";
-import { getUserByUsername, getMeForProfile, getUserContributions } from "@/src/db/client/profile";
 import type { Tier } from "../../types/tiers";
 
 export const getServerSideProps = () => ({ props: {} });
@@ -155,7 +155,13 @@ export default function ProfilePage() {
               disabled={bannerUploading}
               title="Change banner"
             >
-              {bannerUploading ? "..." : user.bannerUrl ? <Camera size={16} /> : <ImagePlus size={16} />}
+              {bannerUploading ? (
+                "..."
+              ) : user.bannerUrl ? (
+                <Camera size={16} />
+              ) : (
+                <ImagePlus size={16} />
+              )}
             </BannerEditButton>
           )}
           <input

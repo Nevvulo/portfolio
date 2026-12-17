@@ -2,7 +2,7 @@ import { m } from "framer-motion";
 import { ExternalLink, Github, X } from "lucide-react";
 import Image from "next/image";
 import styled from "styled-components";
-import type { Project, Technology, Role } from "@/src/db/types";
+import type { Project, Role, Technology } from "@/src/db/types";
 import { useTheme } from "../../hooks/useTheme";
 
 interface ProjectExpandedProps {
@@ -29,7 +29,9 @@ export function ProjectExpanded({ project, onClose, technologies, roles }: Proje
   }>;
 
   // Resolve tech and role badges from the maps
-  const resolvedTechnologies = techKeys.map((key) => technologies.get(key)).filter(Boolean) as Technology[];
+  const resolvedTechnologies = techKeys
+    .map((key) => technologies.get(key))
+    .filter(Boolean) as Technology[];
   const resolvedRoles = roleKeys.map((key) => roles.get(key)).filter(Boolean) as Role[];
 
   const logoUrl = theme === "light" && project.logoDarkUrl ? project.logoDarkUrl : project.logoUrl;

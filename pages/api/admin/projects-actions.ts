@@ -1,10 +1,11 @@
 /**
  * Pages Router API route for admin project management.
  */
-import type { NextApiRequest, NextApiResponse } from "next";
+
 import { eq } from "drizzle-orm";
-import { requireCreatorApi } from "@/src/db/api-auth";
+import type { NextApiRequest, NextApiResponse } from "next";
 import { db } from "@/src/db";
+import { requireCreatorApi } from "@/src/db/api-auth";
 import { projects, roles, technologies } from "@/src/db/schema";
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
@@ -46,7 +47,10 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         const project = await db.query.projects.findFirst({ where: eq(projects.id, params.id) });
         if (!project) return res.status(404).json({ error: "Project not found" });
         const newStatus = project.status === "active" ? "inactive" : "active";
-        await db.update(projects).set({ status: newStatus, updatedAt: new Date() }).where(eq(projects.id, params.id));
+        await db
+          .update(projects)
+          .set({ status: newStatus, updatedAt: new Date() })
+          .where(eq(projects.id, params.id));
         return res.json({ ok: true });
       }
 
@@ -56,7 +60,10 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
           await db
             .insert(technologies)
             .values(item)
-            .onConflictDoUpdate({ target: technologies.key, set: { label: item.label, color: item.color } });
+            .onConflictDoUpdate({
+              target: technologies.key,
+              set: { label: item.label, color: item.color },
+            });
         }
         return res.json({ ok: true });
       }
@@ -81,7 +88,10 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
           await db
             .insert(projects)
             .values(item as any)
-            .onConflictDoUpdate({ target: projects.slug, set: { ...item, updatedAt: new Date() } as any });
+            .onConflictDoUpdate({
+              target: projects.slug,
+              set: { ...item, updatedAt: new Date() } as any,
+            });
         }
         return res.json({ ok: true });
       }

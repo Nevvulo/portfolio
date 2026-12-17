@@ -39,10 +39,7 @@ export async function searchUsers(query: string) {
   await requireCreator();
   if (!query || query.length < 2) return [];
   return db.query.users.findMany({
-    where: or(
-      ilike(users.displayName, `%${query}%`),
-      ilike(users.username, `%${query}%`),
-    ),
+    where: or(ilike(users.displayName, `%${query}%`), ilike(users.username, `%${query}%`)),
     columns: {
       id: true,
       clerkId: true,
@@ -180,18 +177,16 @@ export async function getCommentReports() {
     .leftJoin(commentAuthors, eq(blogComments.authorId, commentAuthors.id))
     .leftJoin(users, eq(blogCommentReports.reporterId, users.id))
     .orderBy(desc(blogCommentReports.createdAt));
-  return reports.map(
-    ({ commentAuthorDisplayName, commentAuthorUsername, ...report }) => ({
-      ...report,
-      comment: report.comment && {
-        ...report.comment,
-        author: {
-          displayName: commentAuthorDisplayName,
-          username: commentAuthorUsername,
-        },
+  return reports.map(({ commentAuthorDisplayName, commentAuthorUsername, ...report }) => ({
+    ...report,
+    comment: report.comment && {
+      ...report.comment,
+      author: {
+        displayName: commentAuthorDisplayName,
+        username: commentAuthorUsername,
       },
-    }),
-  );
+    },
+  }));
 }
 
 export async function resolveCommentReport(

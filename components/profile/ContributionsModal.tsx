@@ -6,8 +6,8 @@ import { useCallback, useEffect } from "react";
 import { createPortal } from "react-dom";
 import styled from "styled-components";
 import { LOUNGE_COLORS } from "@/constants/theme";
-import { getUserContributions } from "@/src/db/client/profile";
 import type { getUserContributions as getUserContributionsAction } from "@/src/db/actions/profile";
+import { getUserContributions } from "@/src/db/client/profile";
 
 type Contribution = Awaited<ReturnType<typeof getUserContributionsAction>>[number];
 

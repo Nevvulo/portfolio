@@ -1,14 +1,9 @@
 "use server";
 
-import { and, eq, desc } from "drizzle-orm";
-import { db } from "../index";
-import {
-  tierClaimRecords,
-  tierClaimables,
-  userInventory,
-  userLootboxes,
-} from "../schema";
+import { and, desc, eq } from "drizzle-orm";
 import { getCurrentUser, requireUser } from "../auth";
+import { db } from "../index";
+import { tierClaimables, tierClaimRecords, userInventory, userLootboxes } from "../schema";
 
 /** Get the current user's inventory (items joined with item details). */
 export async function getMyInventory() {
@@ -30,10 +25,7 @@ export async function getMyLootboxes(opened: boolean) {
   if (!user) return null;
 
   return db.query.userLootboxes.findMany({
-    where: and(
-      eq(userLootboxes.userId, user.id),
-      eq(userLootboxes.isOpened, opened),
-    ),
+    where: and(eq(userLootboxes.userId, user.id), eq(userLootboxes.isOpened, opened)),
     orderBy: [desc(userLootboxes.deliveredAt)],
   });
 }
@@ -126,10 +118,7 @@ export async function useConsumableItem(inventoryEntryId: number) {
   const user = await requireUser();
 
   const entry = await db.query.userInventory.findFirst({
-    where: and(
-      eq(userInventory.id, inventoryEntryId),
-      eq(userInventory.userId, user.id),
-    ),
+    where: and(eq(userInventory.id, inventoryEntryId), eq(userInventory.userId, user.id)),
     with: { item: true },
   });
 
@@ -150,10 +139,7 @@ export async function openLootbox(lootboxId: number) {
   const user = await requireUser();
 
   const lootbox = await db.query.userLootboxes.findFirst({
-    where: and(
-      eq(userLootboxes.id, lootboxId),
-      eq(userLootboxes.userId, user.id),
-    ),
+    where: and(eq(userLootboxes.id, lootboxId), eq(userLootboxes.userId, user.id)),
     with: { template: true },
   });
 

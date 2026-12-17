@@ -101,9 +101,7 @@ export async function seedRoles(
   }
 }
 
-export async function seedProjects(
-  items: Array<Record<string, any>>,
-) {
+export async function seedProjects(items: Array<Record<string, any>>) {
   await requireCreator();
   for (const item of items) {
     await db

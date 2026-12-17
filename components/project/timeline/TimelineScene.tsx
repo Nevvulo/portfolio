@@ -5,7 +5,12 @@ import styled from "styled-components";
 import * as THREE from "three";
 import type { Project } from "@/src/db/types";
 
-type ProjectTimeline = { startYear: number; endYear?: number; startMonth?: number; endMonth?: number };
+type ProjectTimeline = {
+  startYear: number;
+  endYear?: number;
+  startMonth?: number;
+  endMonth?: number;
+};
 
 interface TimelineSceneProps {
   projects: Project[];

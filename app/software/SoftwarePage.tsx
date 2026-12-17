@@ -1,20 +1,12 @@
 "use client";
 
-import {
-  ArrowUpRight,
-  Boxes,
-  Code2,
-  Gamepad2,
-  Globe,
-  Layers,
-  Wrench,
-} from "lucide-react";
+import { ArrowUpRight, Boxes, Code2, Gamepad2, Globe, Layers, Wrench } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import styled from "styled-components";
-import { LOUNGE_COLORS } from "../../constants/theme";
-import { SimpleNavbar } from "../../components/navbar/simple";
 import type { Software } from "@/src/db/types";
+import { SimpleNavbar } from "../../components/navbar/simple";
+import { LOUNGE_COLORS } from "../../constants/theme";
 
 type TypeFilter = "all" | "app" | "tool" | "library" | "game" | "website" | "bot";
 
@@ -43,9 +35,7 @@ interface SoftwarePageProps {
 export default function SoftwarePage({ software }: SoftwarePageProps) {
   const [filter, setFilter] = useState<TypeFilter>("all");
 
-  const filtered = software.filter(
-    (s) => filter === "all" || s.type === filter
-  );
+  const filtered = software.filter((s) => filter === "all" || s.type === filter);
 
   return (
     <>
@@ -61,11 +51,7 @@ export default function SoftwarePage({ software }: SoftwarePageProps) {
 
         <FilterRow>
           {TYPE_FILTERS.map((f) => (
-            <FilterChip
-              key={f.key}
-              $active={filter === f.key}
-              onClick={() => setFilter(f.key)}
-            >
+            <FilterChip key={f.key} $active={filter === f.key} onClick={() => setFilter(f.key)}>
               {f.icon}
               {f.label}
             </FilterChip>
@@ -77,7 +63,11 @@ export default function SoftwarePage({ software }: SoftwarePageProps) {
             const status = STATUS_LABELS[item.status] ?? ACTIVE_STATUS;
             const isGame = item.type === "game";
             const links = item.links as Record<string, string> | null;
-            const stats = item.stats as { players?: number; downloads?: number; stars?: number } | null;
+            const stats = item.stats as {
+              players?: number;
+              downloads?: number;
+              stars?: number;
+            } | null;
             const techs = (item.technologies ?? []) as string[];
             const plats = (item.platforms ?? []) as string[];
 
@@ -89,7 +79,8 @@ export default function SoftwarePage({ software }: SoftwarePageProps) {
             };
 
             const externalUrl = getExternalUrl();
-            const href = item.openExternally && externalUrl ? externalUrl : `/software/${item.slug}`;
+            const href =
+              item.openExternally && externalUrl ? externalUrl : `/software/${item.slug}`;
             const isExternal = href.startsWith("http");
 
             return (
@@ -104,7 +95,13 @@ export default function SoftwarePage({ software }: SoftwarePageProps) {
                   {item.bannerUrl ? (
                     <CardBanner style={{ backgroundImage: `url(${item.bannerUrl})` }} />
                   ) : (
-                    <CardBanner style={{ background: item.background || "linear-gradient(135deg, rgba(144,116,242,0.2), rgba(59,130,246,0.15))" }} />
+                    <CardBanner
+                      style={{
+                        background:
+                          item.background ||
+                          "linear-gradient(135deg, rgba(144,116,242,0.2), rgba(59,130,246,0.15))",
+                      }}
+                    />
                   )}
                   <CardBannerOverlay />
                   {isExternal && (
@@ -160,7 +157,9 @@ export default function SoftwarePage({ software }: SoftwarePageProps) {
 
         {filtered.length === 0 && (
           <EmptyState>
-            <EmptyIcon><Boxes size={32} /></EmptyIcon>
+            <EmptyIcon>
+              <Boxes size={32} />
+            </EmptyIcon>
             <EmptyText>No projects in this category yet.</EmptyText>
           </EmptyState>
         )}
@@ -236,14 +235,14 @@ const ProjectCard = styled(Link)<{ $accent?: string | null }>`
   border-radius: 16px;
   overflow: hidden;
   background: linear-gradient(135deg, rgba(20, 15, 35, 0.9) 0%, rgba(30, 25, 50, 0.8) 100%);
-  border: 1px solid ${(p) => p.$accent ? `${p.$accent}30` : "rgba(255, 255, 255, 0.08)"};
+  border: 1px solid ${(p) => (p.$accent ? `${p.$accent}30` : "rgba(255, 255, 255, 0.08)")};
   text-decoration: none;
   transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
 
   &:hover {
     transform: translateY(-4px);
-    border-color: ${(p) => p.$accent ? `${p.$accent}50` : "rgba(255, 255, 255, 0.2)"};
-    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.3), ${(p) => p.$accent ? `0 0 40px ${p.$accent}15` : "none"};
+    border-color: ${(p) => (p.$accent ? `${p.$accent}50` : "rgba(255, 255, 255, 0.2)")};
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.3), ${(p) => (p.$accent ? `0 0 40px ${p.$accent}15` : "none")};
   }
 
   &::before {

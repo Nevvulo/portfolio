@@ -126,9 +126,7 @@ interface AnnouncementBannerProps {
   discordWidget: DiscordWidget | null;
 }
 
-export const AnnouncementBanner: React.FC<AnnouncementBannerProps> = ({
-  discordWidget,
-}) => {
+export const AnnouncementBanner: React.FC<AnnouncementBannerProps> = ({ discordWidget }) => {
   const [isHovered, setIsHovered] = useState(false);
 
   const onlineCount = discordWidget?.presence_count || 0;

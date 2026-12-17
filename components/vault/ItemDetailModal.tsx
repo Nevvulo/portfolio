@@ -2,8 +2,8 @@ import { useMutation } from "@tanstack/react-query";
 import { Download, Key, Sparkles, X } from "lucide-react";
 import { useState } from "react";
 import styled from "styled-components";
-import { RARITY_COLORS, type Rarity } from "../../constants/rarity";
 import { useConsumableItem } from "@/src/db/client/inventory";
+import { RARITY_COLORS, type Rarity } from "../../constants/rarity";
 
 interface ItemDetailModalProps {
   entry: {
@@ -77,9 +77,7 @@ export function ItemDetailModal({ entry, onClose }: ItemDetailModalProps) {
             <MetaItem>Type: {item.type}</MetaItem>
             {item.category && <MetaItem>Category: {item.category}</MetaItem>}
             {entry.quantity > 1 && <MetaItem>Quantity: {entry.quantity}</MetaItem>}
-            <MetaItem>
-              Acquired: {new Date(entry.acquiredAt).toLocaleDateString()}
-            </MetaItem>
+            <MetaItem>Acquired: {new Date(entry.acquiredAt).toLocaleDateString()}</MetaItem>
           </MetaRow>
 
           {entry.isUsed && <UsedBanner>This item has been used</UsedBanner>}

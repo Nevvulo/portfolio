@@ -16,15 +16,21 @@ async function rpc<T = any>(action: string, params?: Record<string, any>): Promi
   return res.json();
 }
 
-export function getQuickStats() { return rpc("getQuickStats"); }
+export function getQuickStats() {
+  return rpc("getQuickStats");
+}
 export function listSuperLegends(tierFilter?: string) {
   return rpc("listSuperLegends", { tierFilter });
 }
 export function getSubscriberVerification(userId: number) {
   return rpc("getSubscriberVerification", { userId });
 }
-export function getContentDeliveryStats() { return rpc("getContentDeliveryStats"); }
-export function listNotifications() { return rpc("listNotifications"); }
+export function getContentDeliveryStats() {
+  return rpc("getContentDeliveryStats");
+}
+export function listNotifications() {
+  return rpc("listNotifications");
+}
 export function sendNotification(data: { title: string; message: string; targetTier: string }) {
   return rpc("sendNotification", data);
 }

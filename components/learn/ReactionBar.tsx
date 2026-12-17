@@ -1,22 +1,22 @@
 import { useUser } from "@clerk/nextjs";
 import { faHeart, faLightbulb, faThumbsUp } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { useQuery as useRQ, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient, useQuery as useRQ } from "@tanstack/react-query";
 import { AnimatePresence, m } from "framer-motion";
 import { Eraser, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import styled, { css, keyframes } from "styled-components";
+import { grantReactionXp } from "@/src/db/actions/experience";
 import {
-  getReactionCounts,
-  getMyReactions,
-  getMyReactionBudget,
-  getAnonymousReactionBudget,
   addReaction,
   addReactionBatch,
-  removeAllReactionsFromPost,
+  getAnonymousReactionBudget,
+  getMyReactionBudget,
+  getMyReactions,
+  getReactionCounts,
   removeAllHighlightsFromPost,
+  removeAllReactionsFromPost,
 } from "@/src/db/actions/reactions";
-import { grantReactionXp } from "@/src/db/actions/experience";
 import { ReactionToast } from "./ReactionToast";
 
 interface ReactionBarProps {
@@ -391,14 +391,7 @@ export function ReactionBar({ postId, variant = "hero" }: ReactionBarProps) {
       // Refresh server data
       invalidateReactions();
     }
-  }, [
-    isSignedIn,
-    clientIp,
-    postId,
-    triggerShakeAndGlow,
-    showLimitToast,
-    invalidateReactions,
-  ]);
+  }, [isSignedIn, clientIp, postId, triggerShakeAndGlow, showLimitToast, invalidateReactions]);
 
   // Add a pending reaction optimistically
   const addPendingReaction = useCallback(

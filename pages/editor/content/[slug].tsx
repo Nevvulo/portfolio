@@ -5,9 +5,9 @@ import Head from "next/head";
 import { useRouter } from "next/router";
 import { useEffect, useState } from "react";
 import styled from "styled-components";
+import { getPostBySlugForEdit as getPostBySlugForEditAction } from "@/src/db/client/queries";
 import { BlogView } from "../../../components/layout/blog";
 import { SimpleNavbar } from "../../../components/navbar/simple";
-import { getPostBySlugForEdit as getPostBySlugForEditAction } from "@/src/db/client/queries";
 
 // Dynamically import PostEditor to avoid SSR issues
 const PostEditor = dynamic(() => import("../../admin/blog/index").then((mod) => mod.PostEditor), {

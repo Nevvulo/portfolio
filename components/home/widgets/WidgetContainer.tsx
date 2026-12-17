@@ -58,7 +58,9 @@ const Container = styled.div<{ $variant: string; $fullWidth?: boolean }>`
   display: flex;
   flex-direction: column;
 
-  ${(props) => props.$fullWidth && css`
+  ${(props) =>
+    props.$fullWidth &&
+    css`
     grid-column: 1 / -1;
   `}
 

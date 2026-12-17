@@ -5,8 +5,8 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import styled from "styled-components";
 import NevuloLogo from "../../assets/svg/nevulo-huge-bold-svg.svg";
-import { SupporterBadges } from "../badges/supporter-badges";
 import { ROUTES } from "../../constants/routes";
+import { SupporterBadges } from "../badges/supporter-badges";
 
 interface AuthenticatedNavbarProps {
   hideBadges?: boolean;
@@ -196,7 +196,6 @@ const LogoText = styled.span`
   color: ${(props) => props.theme.contrast};
   letter-spacing: -0.5px;
 `;
-
 
 const RightSection = styled.div`
   display: flex;

@@ -1,8 +1,4 @@
-import {
-  useQuery as useRQ,
-  useMutation,
-  useQueryClient,
-} from "@tanstack/react-query";
+import { useMutation, useQueryClient, useQuery as useRQ } from "@tanstack/react-query";
 import {
   AlertCircle,
   Check,
@@ -20,21 +16,21 @@ import {
 import Head from "next/head";
 import { useEffect, useState } from "react";
 import styled from "styled-components";
-import { BlogView } from "../../../components/layout/blog";
-import { SimpleNavbar } from "../../../components/navbar/simple";
-import { getMe } from "@/src/db/client/me";
+import type { listProjects as listProjectsAction } from "@/src/db/actions/admin-projects";
 import {
-  listTechnologies,
-  listRoles,
-  listProjects,
-  seedTechnologies,
-  seedRoles,
-  seedProjects,
-  toggleProjectStatus,
   deleteProject,
+  listProjects,
+  listRoles,
+  listTechnologies,
+  seedProjects,
+  seedRoles,
+  seedTechnologies,
+  toggleProjectStatus,
   updateProject,
 } from "@/src/db/client/admin-projects";
-import type { listProjects as listProjectsAction } from "@/src/db/actions/admin-projects";
+import { getMe } from "@/src/db/client/me";
+import { BlogView } from "../../../components/layout/blog";
+import { SimpleNavbar } from "../../../components/navbar/simple";
 
 // Migration data for seeding
 const TECHNOLOGIES_SEED = [
@@ -743,14 +739,10 @@ function EditProjectModal({
   const [selectedTechs, setSelectedTechs] = useState<string[]>(
     (project.technologies as string[]) ?? [],
   );
-  const [selectedRoles, setSelectedRoles] = useState<string[]>(
-    (project.roles as string[]) ?? [],
-  );
+  const [selectedRoles, setSelectedRoles] = useState<string[]>((project.roles as string[]) ?? []);
 
   // Content sections
-  const [contentSections, setContentSections] = useState(
-    (project.contentSections as any[]) ?? [],
-  );
+  const [contentSections, setContentSections] = useState((project.contentSections as any[]) ?? []);
 
   const handleSave = async () => {
     setSaving(true);

@@ -3,10 +3,10 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import Link from "next/link";
 import styled from "styled-components";
 import { BadgeType } from "../../constants/badges";
-import type { BentoCardProps } from "../learn/BentoCard";
 import { SupporterBadge } from "../badges/supporter-badge";
-import { SkeletonImage } from "../blog/skeleton-image";
 import { Label } from "../blog/labels";
+import { SkeletonImage } from "../blog/skeleton-image";
+import type { BentoCardProps } from "../learn/BentoCard";
 
 interface HomeFeedProps {
   posts: BentoCardProps[];
@@ -32,11 +32,20 @@ export function HomeFeed({ posts }: HomeFeedProps) {
 }
 
 function HomeFeedCard({ post }: { post: BentoCardProps }) {
-  const { slug, title, description, coverImage, contentType, youtubeId, labels, readTimeMins, visibility } = post;
+  const {
+    slug,
+    title,
+    description,
+    coverImage,
+    contentType,
+    youtubeId,
+    labels,
+    readTimeMins,
+    visibility,
+  } = post;
   const isVideo = contentType === "video";
-  const thumbnail = isVideo && youtubeId
-    ? `https://img.youtube.com/vi/${youtubeId}/maxresdefault.jpg`
-    : coverImage;
+  const thumbnail =
+    isVideo && youtubeId ? `https://img.youtube.com/vi/${youtubeId}/maxresdefault.jpg` : coverImage;
   const isTierLocked = visibility === "tier1" || visibility === "tier2";
 
   return (
@@ -53,12 +62,7 @@ function HomeFeedCard({ post }: { post: BentoCardProps }) {
         )}
         <ImageContainer>
           {thumbnail && (
-            <SkeletonImage
-              alt={title}
-              fill
-              style={{ objectFit: "cover" }}
-              src={thumbnail}
-            />
+            <SkeletonImage alt={title} fill style={{ objectFit: "cover" }} src={thumbnail} />
           )}
           {isVideo && (
             <PlayButton>
@@ -83,7 +87,6 @@ function HomeFeedCard({ post }: { post: BentoCardProps }) {
     </CardLink>
   );
 }
-
 
 const FeedGrid = styled.div`
   display: grid;

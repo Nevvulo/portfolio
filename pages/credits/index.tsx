@@ -3,9 +3,9 @@ import Head from "next/head";
 import Image from "next/image";
 import Link from "next/link";
 import styled, { keyframes } from "styled-components";
+import { getCreditsPage } from "@/src/db/client/queries";
 import { BackButton } from "../../components/generics";
 import { AnimatedMinimalView } from "../../components/layout/minimal";
-import { getCreditsPage } from "@/src/db/client/queries";
 
 type CreditUser = {
   id: number;

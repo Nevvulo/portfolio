@@ -1,4 +1,4 @@
-import type { ReactNode, MouseEvent } from "react";
+import type { MouseEvent, ReactNode } from "react";
 import { useCallback } from "react";
 import { useWidgetTracker } from "../../../hooks/useWidgetTracker";
 
@@ -23,7 +23,7 @@ export function WidgetTracker({ widgetId, children }: WidgetTrackerProps) {
         trackInteraction();
       }
     },
-    [trackInteraction]
+    [trackInteraction],
   );
 
   return (

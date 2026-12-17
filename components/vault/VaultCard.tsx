@@ -1,8 +1,8 @@
 import { Download, Eye, File, FileText, Film, Image, Lock, Package, Play } from "lucide-react";
 import Link from "next/link";
 import styled from "styled-components";
-import { SupporterBadge } from "../badges/supporter-badge";
 import { BadgeType } from "../../constants/badges";
+import { SupporterBadge } from "../badges/supporter-badge";
 
 type FileType = "pdf" | "video" | "document" | "image" | "archive";
 type ContentType = "file" | "article" | "video";

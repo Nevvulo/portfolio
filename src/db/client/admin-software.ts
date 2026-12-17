@@ -16,11 +16,15 @@ async function rpc<T = any>(action: string, params?: Record<string, any>): Promi
   return res.json();
 }
 
-export function listAllSoftware() { return rpc("listAllSoftware"); }
+export function listAllSoftware() {
+  return rpc("listAllSoftware");
+}
 export function createSoftware(data: Record<string, any>) {
   return rpc("createSoftware", { data });
 }
 export function updateSoftware(id: number, data: Record<string, any>) {
   return rpc("updateSoftware", { id, data });
 }
-export function removeSoftware(id: number) { return rpc("removeSoftware", { id }); }
+export function removeSoftware(id: number) {
+  return rpc("removeSoftware", { id });
+}

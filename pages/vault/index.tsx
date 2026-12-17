@@ -3,11 +3,11 @@ import { Gift, Package, Sparkles } from "lucide-react";
 import Head from "next/head";
 import { useCallback, useEffect, useRef, useState } from "react";
 import styled from "styled-components";
+import { claimTierItem, getAvailableClaimables, getVaultContent } from "@/src/db/client/inventory";
 import { BlogView } from "../../components/layout/blog";
 import { SimpleNavbar } from "../../components/navbar/simple";
 import { PreviewModal, VaultCard, VaultGrid, type VaultItem } from "../../components/vault";
 import { RARITY_COLORS, type Rarity } from "../../constants/rarity";
-import { getVaultContent, getAvailableClaimables, claimTierItem } from "@/src/db/client/inventory";
 
 const ITEMS_PER_PAGE = 12;
 
@@ -188,19 +188,34 @@ export default function VaultPage() {
           href="https://fonts.googleapis.com/css2?family=Protest+Revolution&display=swap"
           rel="stylesheet"
         />
-        <meta name="description" content="Access exclusive downloads, resources, and tier-restricted content in the vault." />
+        <meta
+          name="description"
+          content="Access exclusive downloads, resources, and tier-restricted content in the vault."
+        />
         <meta property="og:title" content="nevulo - Vault" />
-        <meta property="og:description" content="Access exclusive downloads, resources, and tier-restricted content." />
+        <meta
+          property="og:description"
+          content="Access exclusive downloads, resources, and tier-restricted content."
+        />
         <meta property="og:url" content="https://nev.so/vault" />
-        <meta property="og:image" content="https://nev.so/api/og?title=Vault&subtitle=Exclusive%20Content" />
+        <meta
+          property="og:image"
+          content="https://nev.so/api/og?title=Vault&subtitle=Exclusive%20Content"
+        />
         <meta property="og:image:width" content="1200" />
         <meta property="og:image:height" content="630" />
         <meta property="og:site_name" content="nevulo" />
         <meta property="og:type" content="website" />
         <meta name="twitter:card" content="summary_large_image" />
         <meta name="twitter:title" content="nevulo - Vault" />
-        <meta name="twitter:description" content="Access exclusive downloads, resources, and tier-restricted content." />
-        <meta name="twitter:image" content="https://nev.so/api/og?title=Vault&subtitle=Exclusive%20Content" />
+        <meta
+          name="twitter:description"
+          content="Access exclusive downloads, resources, and tier-restricted content."
+        />
+        <meta
+          name="twitter:image"
+          content="https://nev.so/api/og?title=Vault&subtitle=Exclusive%20Content"
+        />
         <link rel="canonical" href="https://nev.so/vault" />
       </Head>
     </BlogView>

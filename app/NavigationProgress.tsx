@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useRef } from "react";
-import NProgress from "nprogress";
 import { usePathname, useSearchParams } from "next/navigation";
+import NProgress from "nprogress";
+import { useEffect, useRef } from "react";
 
 NProgress.configure({ showSpinner: false });
 

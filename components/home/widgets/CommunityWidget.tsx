@@ -3,9 +3,9 @@ import { Pencil, Plus, Users } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import styled from "styled-components";
+import { getMe } from "@/src/db/client/me";
 import loungeIcon from "../../../assets/img/lounge.png";
 import personalAtIcon from "../../../assets/img/personal-at.png";
-import { getMe } from "@/src/db/client/me";
 import { LOUNGE_COLORS } from "../../../constants/theme";
 import type { DiscordWidget } from "../../../types/discord";
 import { WidgetContainer } from "./WidgetContainer";
@@ -60,7 +60,12 @@ export function CommunityWidget({ discordWidget }: CommunityWidgetProps) {
           </CardContent>
         </CommunityCard>
 
-        <CommunityCard href="https://lounge.nev.so" target="_blank" rel="noopener noreferrer" $color={LOUNGE_COLORS.tier1}>
+        <CommunityCard
+          href="https://lounge.nev.so"
+          target="_blank"
+          rel="noopener noreferrer"
+          $color={LOUNGE_COLORS.tier1}
+        >
           <CardIcon $color={LOUNGE_COLORS.tier1}>
             <Image src={loungeIcon} alt="Lounge" width={18} height={18} />
           </CardIcon>
@@ -73,10 +78,7 @@ export function CommunityWidget({ discordWidget }: CommunityWidgetProps) {
         </CommunityCard>
       </TopRow>
 
-      <CommunityCard
-        href={username ? `/u/${username}` : "/account"}
-        $color="#22c55e"
-      >
+      <CommunityCard href={username ? `/u/${username}` : "/account"} $color="#22c55e">
         <CardIcon $color="#22c55e">
           <Image src={personalAtIcon} alt="Personal page" width={18} height={18} />
         </CardIcon>
@@ -104,11 +106,7 @@ export function CommunityWidget({ discordWidget }: CommunityWidgetProps) {
           </OnlineHeader>
           <AvatarStack>
             {discordWidget.members.slice(0, 8).map((member) => (
-              <AvatarItem
-                key={member.id}
-                $url={member.avatar_url}
-                title={member.username}
-              />
+              <AvatarItem key={member.id} $url={member.avatar_url} title={member.username} />
             ))}
             {discordWidget.members.length > 8 && (
               <MoreBadge>+{discordWidget.members.length - 8}</MoreBadge>

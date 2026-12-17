@@ -4,7 +4,7 @@ import { experienceEvents, users } from "../schema";
 
 /** XP formula: XP required to reach next level from current level. */
 export function xpRequiredForLevel(level: number): number {
-  return Math.floor(10 * Math.pow(level, 1.5));
+  return Math.floor(10 * level ** 1.5);
 }
 
 /** Total XP needed to reach a given level from scratch. */

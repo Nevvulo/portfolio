@@ -1,8 +1,4 @@
-import {
-  useMutation,
-  useQuery as useRQ,
-  useQueryClient,
-} from "@tanstack/react-query";
+import { useMutation, useQueryClient, useQuery as useRQ } from "@tanstack/react-query";
 import {
   Archive,
   Download,
@@ -22,9 +18,6 @@ import {
 import Head from "next/head";
 import { useCallback, useRef, useState } from "react";
 import styled from "styled-components";
-import { BlogView } from "../../../components/layout/blog";
-import { SimpleNavbar } from "../../../components/navbar/simple";
-import { getMe } from "@/src/db/client/me";
 import {
   archiveVaultFile,
   createVaultFile,
@@ -34,7 +27,10 @@ import {
   unarchiveVaultFile,
   updateVaultFile,
 } from "@/src/db/client/admin-vault";
+import { getMe } from "@/src/db/client/me";
 import type { vaultFiles } from "@/src/db/schema";
+import { BlogView } from "../../../components/layout/blog";
+import { SimpleNavbar } from "../../../components/navbar/simple";
 
 export const getServerSideProps = () => ({ props: {} });
 
@@ -261,8 +257,7 @@ function EditModal({ fileId, onClose }: EditModalProps) {
     enabled: !!fileId,
   });
   const updateMut = useMutation({
-    mutationFn: (data: Parameters<typeof updateVaultFile>[1]) =>
-      updateVaultFile(fileId, data),
+    mutationFn: (data: Parameters<typeof updateVaultFile>[1]) => updateVaultFile(fileId, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["admin", "vaultFiles"] });
       queryClient.invalidateQueries({ queryKey: ["admin", "vaultFile", fileId] });
