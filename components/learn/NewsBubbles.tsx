@@ -5,6 +5,7 @@ import { FadeUp, FadeUpGroup } from "@/components/motion/FadeUp";
 import { STAGGER } from "@/constants/motion";
 import { BRAND_AVATAR } from "@/lib/brand";
 import type { BentoCardProps } from "./BentoCard";
+import { usePostIntentPrefetch } from "./usePostIntentPrefetch";
 
 interface NewsBubblesProps {
   posts: BentoCardProps[];
@@ -17,6 +18,7 @@ interface NewsBubblesProps {
 }
 
 export function NewsBubbles({ posts, revealDelay }: NewsBubblesProps) {
+  const prefetchOnIntent = usePostIntentPrefetch();
   if (posts.length === 0) return null;
 
   const baseDelay = revealDelay ?? 0;
@@ -31,7 +33,12 @@ export function NewsBubbles({ posts, revealDelay }: NewsBubblesProps) {
           const newsDate = post.publishedAt ? new Date(post.publishedAt) : null;
 
           return (
-            <BubbleLink key={post.id} href={`/learn/${post.slug}`} prefetch={false}>
+            <BubbleLink
+              key={post.id}
+              href={`/learn/${post.slug}`}
+              prefetch={false}
+              {...prefetchOnIntent(`/learn/${post.slug}`)}
+            >
               <MessageBubble $isFirst={isFirst} $isLast={isLast} $isOnly={posts.length === 1}>
                 <BubbleTitle>{post.title}</BubbleTitle>
                 <BubbleDescription>{post.description}</BubbleDescription>

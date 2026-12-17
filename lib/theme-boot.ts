@@ -65,6 +65,13 @@ export const GOOGLE_FONTS_URL =
   "https://fonts.googleapis.com/css2?family=Figtree:ital,wght@0,300..900;1,300..900&family=Fira+Code:wght@400..600&family=Fraunces:ital,opsz,wght,SOFT,WONK@0,9..144,100..900,0..100,0..1;1,9..144,100..900,0..100,0..1&family=Shantell+Sans:wght,BNCE,INFM@400..600,-40..40,0..100&family=Sixtyfour:BLED,SCAN@0..100,0..100&display=swap";
 
 /**
+ * Playfair Display (opinion titles, drop cap) and Stack Sans Text (article
+ * body), loaded only on /learn/[slug] and preloaded when a post link is hovered.
+ */
+export const ARTICLE_FONTS_URL =
+  "https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;800;900&family=Stack+Sans+Text:wght@200..700&display=swap";
+
+/**
  * Rendered inside <noscript> in both documents: if JS never runs, every
  * reveal / ripple target is forced to its final state.
  */

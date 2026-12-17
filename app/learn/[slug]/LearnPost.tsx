@@ -35,6 +35,7 @@ import { UserPopout, UserPopoutProvider, UserPopoutTrigger } from "@/components/
 import { Button } from "@/components/ui/Button";
 import { TextLink } from "@/components/ui/TextLink";
 import { avatarFor } from "@/lib/brand";
+import { ARTICLE_FONTS_URL } from "@/lib/theme-boot";
 import { useVeil } from "@/lib/veil-store";
 import { getPostsBySlugs, recordView } from "@/src/db/actions/blog";
 import { grantPostViewXp } from "@/src/db/actions/experience";
@@ -77,13 +78,6 @@ interface PostData {
   hasAccess?: boolean;
   requiredTier?: string;
 }
-
-/**
- * Article-only faces (spec §3.1): Playfair Display (opinion titles, drop cap)
- * and Stack Sans Text (article body). React hoists the link into <head>.
- */
-const ARTICLE_FONTS_URL =
-  "https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;800;900&family=Stack+Sans+Text:wght@200..700&display=swap";
 
 /**
  * The reading face: set as `--font-sans` on the reading surface only (the

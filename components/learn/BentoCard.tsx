@@ -9,6 +9,7 @@ import { BadgeType } from "../../constants/badges";
 import { SupporterBadge } from "../badges/supporter-badge";
 import { SkeletonImage } from "../blog/skeleton-image";
 import { PlayDisc, ReadTime, VideoDuration, VideoThumb } from "./card-media";
+import { usePostIntentPrefetch } from "./usePostIntentPrefetch";
 
 // Types
 type BentoSize = "small" | "medium" | "large" | "banner" | "featured";
@@ -61,6 +62,7 @@ export function BentoCard(props: BentoCardProps) {
     visibility,
   } = props;
   const [isPlaying, setIsPlaying] = useState(false);
+  const prefetchOnIntent = usePostIntentPrefetch()(`/learn/${slug}`);
   const isTierLocked = visibility === "tier1" || visibility === "tier2";
 
   const isVideo = contentType === "video";
@@ -126,7 +128,7 @@ export function BentoCard(props: BentoCardProps) {
     const newsDate = publishedAt ? new Date(publishedAt) : null;
     const isFeatured = bentoSize === "featured";
     return (
-      <NewsWrapper href={`/learn/${slug}`} prefetch={false} $size={bentoSize}>
+      <NewsWrapper href={`/learn/${slug}`} prefetch={false} {...prefetchOnIntent} $size={bentoSize}>
         <NewsCard $featured={isFeatured}>
           {isTierLocked && <TierBadge tier={visibility as "tier1" | "tier2"} small />}
           {thumbnail && (
@@ -156,7 +158,12 @@ export function BentoCard(props: BentoCardProps) {
   if (contentType === "opinion") {
     const opinionDate = publishedAt ? new Date(publishedAt) : null;
     return (
-      <OpinionWrapper href={`/learn/${slug}`} prefetch={false} $size={bentoSize}>
+      <OpinionWrapper
+        href={`/learn/${slug}`}
+        prefetch={false}
+        {...prefetchOnIntent}
+        $size={bentoSize}
+      >
         <OpinionCard>
           {isTierLocked && <TierBadge tier={visibility as "tier1" | "tier2"} small />}
           <OpinionBadge>opinion</OpinionBadge>
@@ -179,7 +186,12 @@ export function BentoCard(props: BentoCardProps) {
   // Render based on size
   if (bentoSize === "featured") {
     return (
-      <FeaturedWrapper href={`/learn/${slug}`} prefetch={false} onClick={handleVideoClick}>
+      <FeaturedWrapper
+        href={`/learn/${slug}`}
+        prefetch={false}
+        {...prefetchOnIntent}
+        onClick={handleVideoClick}
+      >
         <FeaturedCard>
           {isTierLocked && <TierBadge tier={visibility as "tier1" | "tier2"} />}
           <FeaturedImage data-card-media="">
@@ -218,7 +230,12 @@ export function BentoCard(props: BentoCardProps) {
 
   if (bentoSize === "large") {
     return (
-      <LargeWrapper href={`/learn/${slug}`} prefetch={false} onClick={handleVideoClick}>
+      <LargeWrapper
+        href={`/learn/${slug}`}
+        prefetch={false}
+        {...prefetchOnIntent}
+        onClick={handleVideoClick}
+      >
         <LargeCard>
           {isTierLocked && <TierBadge tier={visibility as "tier1" | "tier2"} />}
           {isPlaying && youtubeId ? (
@@ -253,7 +270,12 @@ export function BentoCard(props: BentoCardProps) {
 
   if (bentoSize === "banner") {
     return (
-      <BannerWrapper href={`/learn/${slug}`} prefetch={false} onClick={handleVideoClick}>
+      <BannerWrapper
+        href={`/learn/${slug}`}
+        prefetch={false}
+        {...prefetchOnIntent}
+        onClick={handleVideoClick}
+      >
         <BannerCard>
           {isTierLocked && <TierBadge tier={visibility as "tier1" | "tier2"} />}
           {isPlaying && youtubeId ? (
@@ -288,7 +310,12 @@ export function BentoCard(props: BentoCardProps) {
 
   if (bentoSize === "small") {
     return (
-      <SmallWrapper href={`/learn/${slug}`} prefetch={false} onClick={handleVideoClick}>
+      <SmallWrapper
+        href={`/learn/${slug}`}
+        prefetch={false}
+        {...prefetchOnIntent}
+        onClick={handleVideoClick}
+      >
         <SmallCard $isPlaying={isPlaying}>
           {isTierLocked && <TierBadge tier={visibility as "tier1" | "tier2"} small />}
           {isPlaying && youtubeId ? (
@@ -321,7 +348,12 @@ export function BentoCard(props: BentoCardProps) {
 
   // Default: Medium card
   return (
-    <MediumWrapper href={`/learn/${slug}`} prefetch={false} onClick={handleVideoClick}>
+    <MediumWrapper
+      href={`/learn/${slug}`}
+      prefetch={false}
+      {...prefetchOnIntent}
+      onClick={handleVideoClick}
+    >
       <MediumCard>
         {isTierLocked && <TierBadge tier={visibility as "tier1" | "tier2"} />}
         {isPlaying && youtubeId ? (
