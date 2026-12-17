@@ -33,7 +33,7 @@ async function getDiscordUserId(clerkUserId: string): Promise<string | null> {
   if (!discordAccount) return null;
 
   // Clerk stores Discord user ID in externalId, not providerUserId
-  const externalId = (discordAccount as any).externalId;
+  const externalId = discordAccount.externalId;
   return externalId ?? null;
 }
 

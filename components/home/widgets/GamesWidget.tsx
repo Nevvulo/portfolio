@@ -14,8 +14,22 @@ import { WidgetContainer } from "./WidgetContainer";
 // Software Widget (non-games)
 // ============================================
 
+type SoftwareRow = Awaited<ReturnType<typeof getFeaturedSoftwareAction>>[number];
+
+interface SoftwareLinks {
+  website?: string;
+  github?: string;
+  roblox?: string;
+}
+
+/** Software row as read by these widgets (`links` is untyped jsonb; `order` is a legacy field). */
+type WidgetSoftware = Omit<SoftwareRow, "links"> & {
+  links?: SoftwareLinks | null;
+  order?: number;
+};
+
 interface SoftwareWidgetProps {
-  software?: any[];
+  software?: SoftwareRow[];
 }
 
 export function SoftwareWidget({ software: externalSoftware }: SoftwareWidgetProps = {}) {
@@ -25,7 +39,7 @@ export function SoftwareWidget({ software: externalSoftware }: SoftwareWidgetPro
     enabled: !externalSoftware,
     staleTime: 60_000,
   });
-  const featured = externalSoftware ?? fetchedSoftware;
+  const featured = (externalSoftware ?? fetchedSoftware) as WidgetSoftware[] | undefined;
 
   // Sort by order (hero first), then by name
   const sortedSoftware = useMemo(() => {
@@ -189,7 +203,7 @@ interface RobloxStats {
 }
 
 interface GamesWidgetProps {
-  games?: any[];
+  games?: Awaited<ReturnType<typeof getFeaturedGamesAction>>;
 }
 
 export function GamesWidget({ games: externalGames }: GamesWidgetProps = {}) {
@@ -199,7 +213,7 @@ export function GamesWidget({ games: externalGames }: GamesWidgetProps = {}) {
     enabled: !externalGames,
     staleTime: 60_000,
   });
-  const featured = externalGames ?? fetchedGames;
+  const featured = (externalGames ?? fetchedGames) as WidgetSoftware[] | undefined;
   const { data: playerCountStat } = useRQ({
     queryKey: ["liveStat", "golfquest_players"],
     queryFn: () => getLiveStatAction("golfquest_players"),
@@ -247,7 +261,7 @@ export function GamesWidget({ games: externalGames }: GamesWidgetProps = {}) {
           if (data.event_type === "PLAYER_COUNT_UPDATE" && data.source === "golfquest") {
             // Update is handled by Convex subscription, but we could also handle it here
           }
-        } catch (e) {
+        } catch {
           // Ignore parse errors
         }
       };
@@ -409,7 +423,11 @@ const SoftwareCardGlow = styled.div<{ $color: string }>`
   z-index: 1;
 `;
 
-const SoftwareHeroCard = styled.a<{ $accent: string; $comingSoon?: boolean; $heroBanner?: string }>`
+const SoftwareHeroCard = styled.a<{
+  $accent: string;
+  $comingSoon?: boolean;
+  $heroBanner?: string | null;
+}>`
   position: relative;
   display: flex;
   flex-direction: column;

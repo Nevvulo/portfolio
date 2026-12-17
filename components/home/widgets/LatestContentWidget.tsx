@@ -16,6 +16,8 @@ const FILTERS: { key: ContentFilter; label: string; icon: React.ReactNode }[] = 
   { key: "news", label: "News", icon: <Newspaper size={12} /> },
 ];
 
+const SKELETON_KEYS = Array.from({ length: 6 }, (_, i) => `skeleton-${i}`);
+
 function getThumbnail(post: {
   coverImage?: string | null;
   youtubeId?: string | null;
@@ -74,8 +76,8 @@ export function LatestContentWidget({ compact, posts: externalPosts }: LatestCon
 
       <ContentList>
         {!posts &&
-          Array.from({ length: 6 }).map((_, i) => (
-            <SkeletonItem key={i}>
+          SKELETON_KEYS.map((key) => (
+            <SkeletonItem key={key}>
               <SkeletonBadge />
               <SkeletonTitle />
               <SkeletonDesc />

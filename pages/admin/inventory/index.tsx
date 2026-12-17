@@ -286,7 +286,7 @@ function CreateItemModal({
     slug: "",
     name: "",
     description: "",
-    rarity: "common" as const,
+    rarity: "common" as Rarity,
     type: "cosmetic" as string,
     services: [] as string[],
     allServices: true,
@@ -416,7 +416,7 @@ function CreateItemModal({
             <Label>Rarity</Label>
             <Select
               value={form.rarity}
-              onChange={(e) => setForm({ ...form, rarity: e.target.value as any })}
+              onChange={(e) => setForm({ ...form, rarity: e.target.value as Rarity })}
             >
               <option value="common">Common</option>
               <option value="uncommon">Uncommon</option>
@@ -427,10 +427,7 @@ function CreateItemModal({
           </FormGroup>
           <FormGroup>
             <Label>Type</Label>
-            <Select
-              value={form.type}
-              onChange={(e) => setForm({ ...form, type: e.target.value as any })}
-            >
+            <Select value={form.type} onChange={(e) => setForm({ ...form, type: e.target.value })}>
               <option value="cosmetic">Cosmetic</option>
               <option value="wallpaper">Wallpaper</option>
               <option value="consumable">Consumable</option>
@@ -492,7 +489,9 @@ function CreateItemModal({
             <FormGroup>
               <Select
                 value={form.backgroundType}
-                onChange={(e) => setForm({ ...form, backgroundType: e.target.value as any })}
+                onChange={(e) =>
+                  setForm({ ...form, backgroundType: e.target.value as typeof form.backgroundType })
+                }
               >
                 <option value="solid">Solid Color</option>
                 <option value="gradient">Gradient</option>
@@ -678,7 +677,14 @@ function EditItemModal({
 
   // Initialize form when item loads
   if (item && form.name === "" && item.name !== "") {
-    const meta = (item as any).metadata as Record<string, any> | undefined;
+    const meta = item.metadata as {
+      backgroundType?: "solid" | "gradient" | "image";
+      color?: string;
+      gradientFrom?: string;
+      gradientTo?: string;
+      gradientDirection?: string;
+      imageUrl?: string;
+    } | null;
     const services = item.services as string[] | null;
     setForm({
       name: item.name,
@@ -855,7 +861,9 @@ function EditItemModal({
             <FormGroup>
               <Select
                 value={form.backgroundType}
-                onChange={(e) => setForm({ ...form, backgroundType: e.target.value as any })}
+                onChange={(e) =>
+                  setForm({ ...form, backgroundType: e.target.value as typeof form.backgroundType })
+                }
               >
                 <option value="solid">Solid Color</option>
                 <option value="gradient">Gradient</option>
@@ -1016,7 +1024,7 @@ function LootboxTemplatesTab() {
                 <div>
                   <TemplateName>{template.name}</TemplateName>
                   <TemplateMeta>
-                    {(template.items as any[]).length} items &middot; Super Legends
+                    {(template.items as unknown[]).length} items &middot; Super Legends
                   </TemplateMeta>
                 </div>
               </TemplateCardHeader>
@@ -1294,7 +1302,10 @@ function ShipAndSendTab() {
         </FormGroup>
         <FormGroup>
           <Label>Recipients</Label>
-          <Select value={shipTarget} onChange={(e) => setShipTarget(e.target.value as any)}>
+          <Select
+            value={shipTarget}
+            onChange={(e) => setShipTarget(e.target.value as typeof shipTarget)}
+          >
             <option value="all">All Subscribers</option>
             <option value="tier1">Tier 1+</option>
             <option value="tier2">Tier 2 Only</option>
@@ -1335,7 +1346,10 @@ function ShipAndSendTab() {
         </FormGroup>
         <FormGroup>
           <Label>Recipients</Label>
-          <Select value={sendTarget} onChange={(e) => setSendTarget(e.target.value as any)}>
+          <Select
+            value={sendTarget}
+            onChange={(e) => setSendTarget(e.target.value as typeof sendTarget)}
+          >
             <option value="all">All Subscribers</option>
             <option value="tier1">Tier 1+</option>
             <option value="tier2">Tier 2 Only</option>
@@ -1535,7 +1549,10 @@ function TierClaimablesTab() {
             </FormGroup>
             <FormGroup>
               <Label>Required Tier</Label>
-              <Select value={newTier} onChange={(e) => setNewTier(e.target.value as any)}>
+              <Select
+                value={newTier}
+                onChange={(e) => setNewTier(e.target.value as typeof newTier)}
+              >
                 <option value="tier1">Super Legend (Tier 1+)</option>
                 <option value="tier2">Super Legend II (Tier 2)</option>
               </Select>

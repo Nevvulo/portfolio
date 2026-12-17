@@ -38,7 +38,8 @@ export default function EditContentPage() {
     setMounted(true);
   }, []);
 
-  if (!mounted || postLoading) {
+  // No slug yet means the router isn't ready, so keep showing the loader
+  if (!mounted || postLoading || !slug) {
     return (
       <BlogView>
         <SimpleNavbar title="Edit Content" />
@@ -52,7 +53,7 @@ export default function EditContentPage() {
     );
   }
 
-  if (post === null) {
+  if (!post) {
     return (
       <>
         <Head>

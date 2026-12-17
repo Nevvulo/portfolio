@@ -312,8 +312,8 @@ export function FeedPost({
 
         {post.media && post.media.length > 0 && (
           <MediaGrid $count={post.media.length}>
-            {post.media.map((media, index) => (
-              <MediaItem key={index}>
+            {post.media.map((media) => (
+              <MediaItem key={media.url}>
                 {media.type === "image" ? (
                   <MediaImage src={media.url} alt={media.filename} />
                 ) : (
@@ -360,8 +360,8 @@ export function FeedPost({
             />
             {post.repostedFeedPost.media && post.repostedFeedPost.media.length > 0 && (
               <MediaGrid $count={post.repostedFeedPost.media.length}>
-                {post.repostedFeedPost.media.map((media, index) => (
-                  <MediaItem key={index}>
+                {post.repostedFeedPost.media.map((media) => (
+                  <MediaItem key={media.url}>
                     {media.type === "image" ? (
                       <MediaImage src={media.url} alt={media.filename} />
                     ) : (

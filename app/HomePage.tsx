@@ -21,16 +21,38 @@ import { type BentoCardProps, BentoGrid } from "@/components/learn";
 import { FeaturedProjectCard } from "@/components/project/featured-project";
 import { BadgeType } from "@/constants/badges";
 import { ROUTES } from "@/constants/routes";
+import type { getPostsForBento } from "@/src/db/queries/blog";
+import type { getActiveProjects } from "@/src/db/queries/projects";
+import type { getFeaturedGames, getFeaturedSoftware } from "@/src/db/queries/software";
+import type { featuredContent } from "@/src/db/schema";
 import type { DiscordWidget } from "@/types/discord";
+
+/** `labels` is a jsonb column that always holds an array of strings. */
+type StaticLearnPost = Omit<Awaited<ReturnType<typeof getPostsForBento>>[number], "labels"> & {
+  labels: string[];
+};
+
+/** Featured software row with its jsonb columns narrowed to the shapes stored in them. */
+type StaticSoftware = Omit<
+  Awaited<ReturnType<typeof getFeaturedSoftware>>[number],
+  "links" | "platforms" | "stats" | "displaySize"
+> & {
+  /** Legacy (Convex) field; not present on database rows. */
+  order?: number;
+  displaySize: "featured" | "medium" | "small" | null;
+  links: { github?: string; website?: string; roblox?: string } | null;
+  platforms: string[];
+  stats: { players?: number; downloads?: number; stars?: number } | null;
+};
 
 interface HomeProps {
   discordWidget: DiscordWidget | null;
   // Static data for unauthenticated homepage (fetched at build/ISR time)
-  staticLearnPosts: any[] | null;
-  staticProjects: any[] | null;
-  staticFeaturedSoftware: any[] | null;
-  staticFeaturedGames: any[] | null;
-  staticFeaturedContent: any[] | null;
+  staticLearnPosts: Awaited<ReturnType<typeof getPostsForBento>> | null;
+  staticProjects: Awaited<ReturnType<typeof getActiveProjects>> | null;
+  staticFeaturedSoftware: Awaited<ReturnType<typeof getFeaturedSoftware>> | null;
+  staticFeaturedGames: Awaited<ReturnType<typeof getFeaturedGames>> | null;
+  staticFeaturedContent: (typeof featuredContent.$inferSelect)[] | null;
 }
 
 export default function Home({
@@ -84,8 +106,8 @@ export default function Home({
   }, []);
 
   // Use static data from ISR (no Convex subscription for anonymous visitors)
-  const allLearnPosts = staticLearnPosts;
-  const learnPosts = allLearnPosts?.filter((p: any) => p.contentType !== "news");
+  const allLearnPosts = staticLearnPosts as StaticLearnPost[] | null;
+  const learnPosts = allLearnPosts?.filter((p) => p.contentType !== "news");
 
   const handleIntroComplete = () => {
     setShowCanvasIntro(false);
@@ -99,11 +121,9 @@ export default function Home({
   // Use static data from ISR
   const projects = staticProjects;
   const featuredProjects =
-    projects?.filter(
-      (p: any) => p.slug === "unloan" || p.slug === "flux" || p.slug === "compass",
-    ) ?? [];
+    projects?.filter((p) => p.slug === "unloan" || p.slug === "flux" || p.slug === "compass") ?? [];
 
-  const featuredSoftware = staticFeaturedSoftware;
+  const featuredSoftware = staticFeaturedSoftware as StaticSoftware[] | null;
 
   return (
     <>
@@ -394,7 +414,7 @@ export default function Home({
                           $comingSoon={isComingSoon}
                           $hasBanner={hasBanner}
                           $isHero={isHero}
-                          $heroBanner={isHero ? sw.bannerUrl : undefined}
+                          $heroBanner={isHero ? (sw.bannerUrl ?? undefined) : undefined}
                           href={isComingSoon ? undefined : href}
                           target={isExternal ? "_blank" : undefined}
                         >
@@ -465,19 +485,19 @@ export default function Home({
                                   {sw.stats.players != null && (
                                     <SoftwareStat>
                                       <span>{sw.stats.players.toLocaleString()}</span>
-                                      <label>Players</label>
+                                      <small>Players</small>
                                     </SoftwareStat>
                                   )}
                                   {sw.stats.downloads != null && (
                                     <SoftwareStat>
                                       <span>{sw.stats.downloads.toLocaleString()}</span>
-                                      <label>Downloads</label>
+                                      <small>Downloads</small>
                                     </SoftwareStat>
                                   )}
                                   {sw.stats.stars != null && (
                                     <SoftwareStat>
                                       <span>{sw.stats.stars.toLocaleString()}</span>
-                                      <label>Stars</label>
+                                      <small>Stars</small>
                                     </SoftwareStat>
                                   )}
                                 </SoftwareStats>
@@ -606,6 +626,7 @@ export default function Home({
 // Simple account icon for UserButton menu
 const AccountIcon = () => (
   <svg
+    aria-hidden="true"
     width="14"
     height="14"
     viewBox="0 0 24 24"
@@ -1552,7 +1573,7 @@ const SoftwareStat = styled.div`
     color: ${(props) => props.theme.contrast};
   }
 
-  label {
+  small {
     font-family: var(--font-mono);
     font-size: 0.625rem;
     text-transform: uppercase;

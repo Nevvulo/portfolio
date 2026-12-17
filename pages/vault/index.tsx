@@ -66,8 +66,9 @@ export default function VaultPage() {
   const hasItems = accumulatedItems.length > 0;
 
   useEffect(() => {
+    // The sentinel only renders once there are items; re-run when that changes so it gets observed.
     const element = loadMoreRef.current;
-    if (!element) return;
+    if (!hasItems || !element) return;
     const observer = new IntersectionObserver(
       (entries) => {
         if (entries[0]?.isIntersecting) handleLoadMore();
@@ -112,7 +113,7 @@ export default function VaultPage() {
               <Gift size={18} /> Unclaimed Items
             </SectionLabel>
             <ClaimableScroll>
-              {claimables!.map((claimable: any) => {
+              {claimables!.map((claimable) => {
                 const item = claimable.item;
                 if (!item) return null;
                 const rarity = item.rarity as Rarity;
@@ -222,11 +223,13 @@ export default function VaultPage() {
   );
 }
 
+const SKELETON_KEYS = Array.from({ length: 6 }, (_, i) => `skeleton-${i}`);
+
 function LoadingSkeleton() {
   return (
     <SkeletonGrid>
-      {Array.from({ length: 6 }).map((_, i) => (
-        <SkeletonCard key={i}>
+      {SKELETON_KEYS.map((key) => (
+        <SkeletonCard key={key}>
           <SkeletonThumbnail />
           <SkeletonContent>
             <SkeletonTitle />

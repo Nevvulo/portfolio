@@ -107,7 +107,7 @@ export function PerksWidget() {
           setLinkingStates((prev) => ({ ...prev, [service.slug]: "idle" }));
         }, 3000);
       }
-    } catch (error) {
+    } catch {
       setLinkingStates((prev) => ({ ...prev, [service.slug]: "error" }));
       setLinkingErrors((prev) => ({
         ...prev,

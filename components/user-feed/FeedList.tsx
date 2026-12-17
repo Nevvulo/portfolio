@@ -29,7 +29,7 @@ export function FeedList({
   requiresApproval = false,
 }: FeedListProps) {
   const [cursor, setCursor] = useState<number | undefined>(undefined);
-  const [allPosts, setAllPosts] = useState<any[]>([]);
+  const [allPosts, setAllPosts] = useState<FeedPostData[]>([]);
   const [replyingTo, setReplyingTo] = useState<number | null>(null);
   const loadMoreRef = useRef<HTMLDivElement>(null);
 
@@ -49,12 +49,12 @@ export function FeedList({
         // Append to existing posts
         setAllPosts((prev) => {
           const existingIds = new Set(prev.map((p) => p.id));
-          const newPosts = feedData.posts.filter((p: any) => !existingIds.has(p.id));
+          const newPosts = (feedData.posts as FeedPostData[]).filter((p) => !existingIds.has(p.id));
           return [...prev, ...newPosts];
         });
       } else {
         // Replace posts (initial load or refresh)
-        setAllPosts(feedData.posts);
+        setAllPosts(feedData.posts as FeedPostData[]);
       }
     }
   }, [feedData?.posts, cursor]);
@@ -139,7 +139,7 @@ export function FeedList({
             )}
             <Breadcrumb>
               {fullBreadcrumb.slice(-3).map((name, i) => (
-                <span key={i}>
+                <span key={`${i}-${name}`}>
                   {i > 0 && " › "}
                   {name}
                 </span>

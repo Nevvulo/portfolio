@@ -10,6 +10,7 @@
 
 import { existsSync, readFileSync } from "node:fs";
 import { eq } from "drizzle-orm";
+import type { PgTable } from "drizzle-orm/pg-core";
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 import * as schema from "../src/db/schema";
@@ -40,6 +41,23 @@ const idMap = {
   tierClaimables: new Map<string, number>(),
 };
 
+/**
+ * A Convex export document for a table: the same fields as the Postgres insert, except
+ * timestamps are epoch milliseconds and foreign keys are Convex document ids (strings).
+ * `Extra` adds/overrides fields that only exist in the Convex shape.
+ */
+type ConvexValue<K, V> = [NonNullable<V>] extends [Date]
+  ? number | Extract<V, null | undefined>
+  : K extends `${string}Id` | "sentBy"
+    ? number extends NonNullable<V>
+      ? string | Extract<V, null | undefined>
+      : V
+    : V;
+type ConvexDoc<T extends PgTable, Extra = object> = Omit<
+  { [K in keyof T["$inferInsert"]]: ConvexValue<K, T["$inferInsert"][K]> },
+  keyof Extra
+> & { _id: string } & Extra;
+
 function loadExport(tableName: string): unknown[] {
   const path = `${EXPORT_DIR}/${tableName}.json`;
   if (!existsSync(path)) {
@@ -49,13 +67,16 @@ function loadExport(tableName: string): unknown[] {
   return JSON.parse(readFileSync(path, "utf-8"));
 }
 
-function convexTimestamp(ts: number | undefined): Date | undefined {
+function convexTimestamp(ts: number | null | undefined): Date | undefined {
   if (ts == null) return undefined;
   return new Date(ts);
 }
 
 async function importUsers() {
-  const data = loadExport("users") as any[];
+  const data = loadExport("users") as ConvexDoc<
+    typeof schema.users,
+    { notificationPreferences?: { emailDigest?: string; inAppNotifications?: boolean } }
+  >[];
   console.log(`Importing ${data.length} users...`);
 
   for (const doc of data) {
@@ -113,7 +134,12 @@ async function importUsers() {
   }
 
   // Overlay userStats XP values (they're the authoritative source)
-  const statsData = loadExport("userStats") as any[];
+  const statsData = loadExport("userStats") as {
+    userId: string;
+    totalExperience: number;
+    level: number;
+    experience: number;
+  }[];
   for (const stat of statsData) {
     const pgUserId = idMap.users.get(stat.userId);
     if (pgUserId) {
@@ -130,8 +156,11 @@ async function importUsers() {
 }
 
 async function importBlogPosts() {
-  const posts = loadExport("blogPosts") as any[];
-  const contentDocs = loadExport("blogPostContent") as any[];
+  const posts = loadExport("blogPosts") as ConvexDoc<
+    typeof schema.blogPosts,
+    { content?: string; collaborators?: string[] }
+  >[];
+  const contentDocs = loadExport("blogPostContent") as { postId: string; content: string }[];
   console.log(`Importing ${posts.length} blog posts...`);
 
   // Build content map
@@ -197,7 +226,7 @@ async function importBlogPosts() {
 }
 
 async function importProjects() {
-  const data = loadExport("projects") as any[];
+  const data = loadExport("projects") as ConvexDoc<typeof schema.projects, { order?: number }>[];
   console.log(`Importing ${data.length} projects...`);
 
   for (const doc of data) {
@@ -233,7 +262,7 @@ async function importProjects() {
 }
 
 async function importSoftware() {
-  const data = loadExport("software") as any[];
+  const data = loadExport("software") as ConvexDoc<typeof schema.software, { order?: number }>[];
   console.log(`Importing ${data.length} software entries...`);
 
   for (const doc of data) {
@@ -272,7 +301,7 @@ async function importSoftware() {
 }
 
 async function importBlogComments() {
-  const data = loadExport("blogComments") as any[];
+  const data = loadExport("blogComments") as ConvexDoc<typeof schema.blogComments>[];
   console.log(`Importing ${data.length} blog comments...`);
 
   // First pass: insert all comments without parentId
@@ -318,7 +347,7 @@ async function importBlogComments() {
 }
 
 async function importExperienceEvents() {
-  const data = loadExport("experienceEvents") as any[];
+  const data = loadExport("experienceEvents") as ConvexDoc<typeof schema.experienceEvents>[];
   console.log(`Importing ${data.length} experience events...`);
 
   for (const doc of data) {
@@ -337,7 +366,7 @@ async function importExperienceEvents() {
 }
 
 async function importBlogReactions() {
-  const data = loadExport("blogReactions") as any[];
+  const data = loadExport("blogReactions") as ConvexDoc<typeof schema.blogReactions>[];
   console.log(`Importing ${data.length} blog reactions...`);
 
   for (const doc of data) {
@@ -360,7 +389,10 @@ async function importBlogReactions() {
 // ============================================
 
 async function importBlogViews() {
-  const data = loadExport("blogViews") as any[];
+  const data = loadExport("blogViews") as ConvexDoc<
+    typeof schema.blogViews,
+    { createdAt?: number }
+  >[];
   console.log(`Importing ${data.length} blog views...`);
   let skipped = 0;
   for (const doc of data) {
@@ -383,7 +415,7 @@ async function importBlogViews() {
 }
 
 async function importArticleWatchTime() {
-  const data = loadExport("articleWatchTime") as any[];
+  const data = loadExport("articleWatchTime") as ConvexDoc<typeof schema.articleWatchTime>[];
   console.log(`Importing ${data.length} article watch time records...`);
   let skipped = 0;
   for (const doc of data) {
@@ -407,7 +439,9 @@ async function importArticleWatchTime() {
 }
 
 async function importBlogCommentReactions() {
-  const data = loadExport("blogCommentReactions") as any[];
+  const data = loadExport("blogCommentReactions") as ConvexDoc<
+    typeof schema.blogCommentReactions
+  >[];
   console.log(`Importing ${data.length} blog comment reactions...`);
   let skipped = 0;
   for (const doc of data) {
@@ -430,7 +464,7 @@ async function importBlogCommentReactions() {
 }
 
 async function importBlogInteractions() {
-  const data = loadExport("blogInteractions") as any[];
+  const data = loadExport("blogInteractions") as ConvexDoc<typeof schema.blogInteractions>[];
   console.log(`Importing ${data.length} blog interactions...`);
   let skipped = 0;
   for (const doc of data) {
@@ -451,7 +485,7 @@ async function importBlogInteractions() {
 }
 
 async function importNotifications() {
-  const data = loadExport("notifications") as any[];
+  const data = loadExport("notifications") as ConvexDoc<typeof schema.notifications>[];
   console.log(`Importing ${data.length} notifications...`);
   let skipped = 0;
   for (const doc of data) {
@@ -476,7 +510,9 @@ async function importNotifications() {
 }
 
 async function importTimeTrackingSessions() {
-  const data = loadExport("timeTrackingSessions") as any[];
+  const data = loadExport("timeTrackingSessions") as ConvexDoc<
+    typeof schema.timeTrackingSessions
+  >[];
   console.log(`Importing ${data.length} time tracking sessions...`);
   let skipped = 0;
   for (const doc of data) {
@@ -498,7 +534,7 @@ async function importTimeTrackingSessions() {
 }
 
 async function importContentHighlights() {
-  const data = loadExport("contentHighlights") as any[];
+  const data = loadExport("contentHighlights") as ConvexDoc<typeof schema.contentHighlights>[];
   console.log(`Importing ${data.length} content highlights...`);
   let skipped = 0;
   for (const doc of data) {
@@ -526,7 +562,7 @@ async function importContentHighlights() {
 }
 
 async function importContentComments() {
-  const data = loadExport("contentComments") as any[];
+  const data = loadExport("contentComments") as ConvexDoc<typeof schema.contentComments>[];
   console.log(`Importing ${data.length} content comments...`);
   let skipped = 0;
   for (const doc of data) {
@@ -553,7 +589,7 @@ async function importContentComments() {
 }
 
 async function importContentReactions() {
-  const data = loadExport("contentReactions") as any[];
+  const data = loadExport("contentReactions") as ConvexDoc<typeof schema.contentReactions>[];
   console.log(`Importing ${data.length} content reactions...`);
   let skipped = 0;
   for (const doc of data) {
@@ -576,7 +612,7 @@ async function importContentReactions() {
 }
 
 async function importTechnologies() {
-  const data = loadExport("technologies") as any[];
+  const data = loadExport("technologies") as ConvexDoc<typeof schema.technologies>[];
   console.log(`Importing ${data.length} technologies...`);
   for (const doc of data) {
     await db
@@ -591,7 +627,7 @@ async function importTechnologies() {
 }
 
 async function importRoles() {
-  const data = loadExport("roles") as any[];
+  const data = loadExport("roles") as ConvexDoc<typeof schema.roles>[];
   console.log(`Importing ${data.length} roles...`);
   for (const doc of data) {
     await db
@@ -607,7 +643,7 @@ async function importRoles() {
 }
 
 async function importFeaturedContent() {
-  const data = loadExport("featuredContent") as any[];
+  const data = loadExport("featuredContent") as ConvexDoc<typeof schema.featuredContent>[];
   console.log(`Importing ${data.length} featured content entries...`);
   for (const doc of data) {
     await db.insert(schema.featuredContent).values({
@@ -630,7 +666,7 @@ async function importFeaturedContent() {
 }
 
 async function importAdminSettings() {
-  const data = loadExport("adminSettings") as any[];
+  const data = loadExport("adminSettings") as ConvexDoc<typeof schema.adminSettings>[];
   console.log(`Importing ${data.length} admin settings...`);
   for (const doc of data) {
     await db.insert(schema.adminSettings).values({
@@ -643,7 +679,7 @@ async function importAdminSettings() {
 }
 
 async function importDiscordEvents() {
-  const data = loadExport("discordEvents") as any[];
+  const data = loadExport("discordEvents") as ConvexDoc<typeof schema.discordEvents>[];
   console.log(`Importing ${data.length} discord events...`);
   for (const doc of data) {
     await db
@@ -667,7 +703,7 @@ async function importDiscordEvents() {
 }
 
 async function importNewsItems() {
-  const data = loadExport("newsItems") as any[];
+  const data = loadExport("newsItems") as ConvexDoc<typeof schema.newsItems>[];
   console.log(`Importing ${data.length} news items...`);
   let skipped = 0;
   for (const doc of data) {
@@ -690,7 +726,7 @@ async function importNewsItems() {
 }
 
 async function importBlogCommentReports() {
-  const data = loadExport("blogCommentReports") as any[];
+  const data = loadExport("blogCommentReports") as ConvexDoc<typeof schema.blogCommentReports>[];
   console.log(`Importing ${data.length} comment reports...`);
   let skipped = 0;
   for (const doc of data) {
@@ -713,7 +749,7 @@ async function importBlogCommentReports() {
 }
 
 async function importContentReports() {
-  const data = loadExport("contentReports") as any[];
+  const data = loadExport("contentReports") as ConvexDoc<typeof schema.contentReports>[];
   console.log(`Importing ${data.length} content reports...`);
   let skipped = 0;
   for (const doc of data) {
@@ -737,7 +773,7 @@ async function importContentReports() {
 }
 
 async function importUserFeedPosts() {
-  const data = loadExport("userFeedPosts") as any[];
+  const data = loadExport("userFeedPosts") as ConvexDoc<typeof schema.userFeedPosts>[];
   console.log(`Importing ${data.length} user feed posts...`);
   let skipped = 0;
   for (const doc of data) {
@@ -791,7 +827,7 @@ async function importUserFeedPosts() {
 }
 
 async function importPendingFeedPosts() {
-  const data = loadExport("pendingFeedPosts") as any[];
+  const data = loadExport("pendingFeedPosts") as ConvexDoc<typeof schema.pendingFeedPosts>[];
   console.log(`Importing ${data.length} pending feed posts...`);
   let skipped = 0;
   for (const doc of data) {
@@ -817,7 +853,7 @@ async function importPendingFeedPosts() {
 }
 
 async function importUserFeedReactions() {
-  const data = loadExport("userFeedReactions") as any[];
+  const data = loadExport("userFeedReactions") as ConvexDoc<typeof schema.userFeedReactions>[];
   console.log(`Importing ${data.length} user feed reactions...`);
   let skipped = 0;
   for (const doc of data) {
@@ -841,7 +877,7 @@ async function importUserFeedReactions() {
 }
 
 async function importVaultFiles() {
-  const data = loadExport("vaultFiles") as any[];
+  const data = loadExport("vaultFiles") as ConvexDoc<typeof schema.vaultFiles>[];
   console.log(`Importing ${data.length} vault files...`);
   let skipped = 0;
   for (const doc of data) {
@@ -878,7 +914,7 @@ async function importVaultFiles() {
 }
 
 async function importVaultDownloadLogs() {
-  const data = loadExport("vaultDownloadLogs") as any[];
+  const data = loadExport("vaultDownloadLogs") as ConvexDoc<typeof schema.vaultDownloadLogs>[];
   console.log(`Importing ${data.length} vault download logs...`);
   let skipped = 0;
   for (const doc of data) {
@@ -899,7 +935,9 @@ async function importVaultDownloadLogs() {
 }
 
 async function importSupporterNotifications() {
-  const data = loadExport("supporterNotifications") as any[];
+  const data = loadExport("supporterNotifications") as ConvexDoc<
+    typeof schema.supporterNotifications
+  >[];
   console.log(`Importing ${data.length} supporter notifications...`);
   let skipped = 0;
   for (const doc of data) {
@@ -922,7 +960,7 @@ async function importSupporterNotifications() {
 }
 
 async function importLiveStats() {
-  const data = loadExport("liveStats") as any[];
+  const data = loadExport("liveStats") as ConvexDoc<typeof schema.liveStats>[];
   console.log(`Importing ${data.length} live stats...`);
   for (const doc of data) {
     await db
@@ -938,7 +976,7 @@ async function importLiveStats() {
 }
 
 async function importNetvuloEvents() {
-  const data = loadExport("netvuloEvents") as any[];
+  const data = loadExport("netvuloEvents") as ConvexDoc<typeof schema.netvuloEvents>[];
   console.log(`Importing ${data.length} netvulo events...`);
   for (const doc of data) {
     await db.insert(schema.netvuloEvents).values({
@@ -952,7 +990,7 @@ async function importNetvuloEvents() {
 }
 
 async function importWidgetInteractions() {
-  const data = loadExport("widgetInteractions") as any[];
+  const data = loadExport("widgetInteractions") as ConvexDoc<typeof schema.widgetInteractions>[];
   console.log(`Importing ${data.length} widget interactions...`);
   let skipped = 0;
   for (const doc of data) {
@@ -975,7 +1013,7 @@ async function importWidgetInteractions() {
 }
 
 async function importRobloxVerifications() {
-  const data = loadExport("robloxVerifications") as any[];
+  const data = loadExport("robloxVerifications") as ConvexDoc<typeof schema.robloxVerifications>[];
   console.log(`Importing ${data.length} roblox verifications...`);
   for (const doc of data) {
     await db.insert(schema.robloxVerifications).values({
@@ -992,7 +1030,7 @@ async function importRobloxVerifications() {
 }
 
 async function importInventoryItems() {
-  const data = loadExport("inventoryItems") as any[];
+  const data = loadExport("inventoryItems") as ConvexDoc<typeof schema.inventoryItems>[];
   console.log(`Importing ${data.length} inventory items...`);
   for (const doc of data) {
     const [row] = await db
@@ -1023,7 +1061,7 @@ async function importInventoryItems() {
 }
 
 async function importUserInventory() {
-  const data = loadExport("userInventory") as any[];
+  const data = loadExport("userInventory") as ConvexDoc<typeof schema.userInventory>[];
   console.log(`Importing ${data.length} user inventory entries...`);
   let skipped = 0;
   for (const doc of data) {
@@ -1050,7 +1088,7 @@ async function importUserInventory() {
 }
 
 async function importLootboxTemplates() {
-  const data = loadExport("lootboxTemplates") as any[];
+  const data = loadExport("lootboxTemplates") as ConvexDoc<typeof schema.lootboxTemplates>[];
   console.log(`Importing ${data.length} lootbox templates...`);
   for (const doc of data) {
     const [row] = await db
@@ -1073,7 +1111,7 @@ async function importLootboxTemplates() {
 }
 
 async function importUserLootboxes() {
-  const data = loadExport("userLootboxes") as any[];
+  const data = loadExport("userLootboxes") as ConvexDoc<typeof schema.userLootboxes>[];
   console.log(`Importing ${data.length} user lootboxes...`);
   let skipped = 0;
   for (const doc of data) {
@@ -1101,7 +1139,7 @@ async function importUserLootboxes() {
 }
 
 async function importTierClaimables() {
-  const data = loadExport("tierClaimables") as any[];
+  const data = loadExport("tierClaimables") as ConvexDoc<typeof schema.tierClaimables>[];
   console.log(`Importing ${data.length} tier claimables...`);
   let skipped = 0;
   for (const doc of data) {
@@ -1129,7 +1167,7 @@ async function importTierClaimables() {
 }
 
 async function importTierClaimRecords() {
-  const data = loadExport("tierClaimRecords") as any[];
+  const data = loadExport("tierClaimRecords") as ConvexDoc<typeof schema.tierClaimRecords>[];
   console.log(`Importing ${data.length} tier claim records...`);
   let skipped = 0;
   for (const doc of data) {

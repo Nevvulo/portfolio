@@ -1,11 +1,12 @@
 import { useMutation, useQueryClient, useQuery as useRQ } from "@tanstack/react-query";
 import dynamic from "next/dynamic";
 import Head from "next/head";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import styled from "styled-components";
 import {
   archiveBlogPost,
   createBlogPost,
+  type DetailedAnalytics,
   deleteBlogPost,
   getAllPostsAnalytics,
   getBlogPostContent,
@@ -17,6 +18,7 @@ import {
   getUsersByIds,
   getViewsOverTime,
   listBlogPosts,
+  type PostAnalytics,
   publishBlogPost,
   searchUsers,
   unpublishBlogPost,
@@ -180,6 +182,14 @@ const CHART_COLORS = {
 };
 
 type TimePeriod = 7 | 30 | 90 | 180 | 365;
+// Daily series from the analytics RPCs; the alternate count keys are tolerated as fallbacks.
+type TimeSeriesPoint = {
+  date: string;
+  count?: number;
+  views?: number;
+  total?: number;
+  comments?: number;
+};
 type AnalyticsSubTab = "overview" | "views" | "reactions" | "comments" | "posts";
 
 function AnalyticsTab() {
@@ -275,10 +285,10 @@ function OverviewTab({
   commentsData,
   days,
 }: {
-  analytics: any;
-  viewsData: any;
-  reactionsData: any;
-  commentsData: any;
+  analytics: DetailedAnalytics;
+  viewsData: TimeSeriesPoint[] | undefined;
+  reactionsData: TimeSeriesPoint[] | undefined;
+  commentsData: TimeSeriesPoint[] | undefined;
   days: number;
 }) {
   return (
@@ -346,10 +356,14 @@ function CombinedChart({
   reactionsData,
   commentsData,
 }: {
-  viewsData: any[];
-  reactionsData: any[];
-  commentsData: any[];
+  viewsData: TimeSeriesPoint[];
+  reactionsData: TimeSeriesPoint[] | undefined;
+  commentsData: TimeSeriesPoint[] | undefined;
 }) {
+  const gradientIdPrefix = useId();
+  const viewsGradientId = `${gradientIdPrefix}-colorViews`;
+  const reactionsGradientId = `${gradientIdPrefix}-colorReactions`;
+  const commentsGradientId = `${gradientIdPrefix}-colorComments`;
   const data = useMemo(
     () =>
       viewsData.map((d, i) => ({
@@ -365,15 +379,15 @@ function CombinedChart({
     <ResponsiveContainer width="100%" height="100%">
       <AreaChart data={data} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
         <defs>
-          <linearGradient id="colorViews" x1="0" y1="0" x2="0" y2="1">
+          <linearGradient id={viewsGradientId} x1="0" y1="0" x2="0" y2="1">
             <stop offset="5%" stopColor={CHART_COLORS.views} stopOpacity={0.3} />
             <stop offset="95%" stopColor={CHART_COLORS.views} stopOpacity={0} />
           </linearGradient>
-          <linearGradient id="colorReactions" x1="0" y1="0" x2="0" y2="1">
+          <linearGradient id={reactionsGradientId} x1="0" y1="0" x2="0" y2="1">
             <stop offset="5%" stopColor={CHART_COLORS.like} stopOpacity={0.3} />
             <stop offset="95%" stopColor={CHART_COLORS.like} stopOpacity={0} />
           </linearGradient>
-          <linearGradient id="colorComments" x1="0" y1="0" x2="0" y2="1">
+          <linearGradient id={commentsGradientId} x1="0" y1="0" x2="0" y2="1">
             <stop offset="5%" stopColor={CHART_COLORS.comments} stopOpacity={0.3} />
             <stop offset="95%" stopColor={CHART_COLORS.comments} stopOpacity={0} />
           </linearGradient>
@@ -394,21 +408,21 @@ function CombinedChart({
           type="monotone"
           dataKey="views"
           stroke={CHART_COLORS.views}
-          fill="url(#colorViews)"
+          fill={`url(#${viewsGradientId})`}
           strokeWidth={2}
         />
         <Area
           type="monotone"
           dataKey="reactions"
           stroke={CHART_COLORS.like}
-          fill="url(#colorReactions)"
+          fill={`url(#${reactionsGradientId})`}
           strokeWidth={2}
         />
         <Area
           type="monotone"
           dataKey="comments"
           stroke={CHART_COLORS.comments}
-          fill="url(#colorComments)"
+          fill={`url(#${commentsGradientId})`}
           strokeWidth={2}
         />
       </AreaChart>
@@ -416,19 +430,26 @@ function CombinedChart({
   );
 }
 
-function ViewsTab({ viewsData, days }: { viewsData: any; analytics: any; days: number }) {
+function ViewsTab({
+  viewsData,
+  days,
+}: {
+  viewsData: TimeSeriesPoint[] | undefined;
+  analytics: DetailedAnalytics;
+  days: number;
+}) {
+  const viewsGradientId = useId();
   const chartData = useMemo(() => {
     if (!viewsData) return [];
-    return viewsData.map((d: any) => ({
+    return viewsData.map((d) => ({
       date: new Date(d.date).toLocaleDateString("en-US", { month: "short", day: "numeric" }),
       views: d.count ?? d.views ?? 0,
     }));
   }, [viewsData]);
-  const totalViews =
-    viewsData?.reduce((sum: number, d: any) => sum + (d.count ?? d.views ?? 0), 0) || 0;
+  const totalViews = viewsData?.reduce((sum: number, d) => sum + (d.count ?? d.views ?? 0), 0) || 0;
   const avgViews = viewsData?.length ? Math.round(totalViews / viewsData.length) : 0;
   const maxViews =
-    viewsData?.reduce((max: number, d: any) => Math.max(max, d.count ?? d.views ?? 0), 0) || 0;
+    viewsData?.reduce((max: number, d) => Math.max(max, d.count ?? d.views ?? 0), 0) || 0;
 
   return (
     <>
@@ -467,7 +488,7 @@ function ViewsTab({ viewsData, days }: { viewsData: any; analytics: any; days: n
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={chartData} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
                 <defs>
-                  <linearGradient id="colorViewsLarge" x1="0" y1="0" x2="0" y2="1">
+                  <linearGradient id={viewsGradientId} x1="0" y1="0" x2="0" y2="1">
                     <stop offset="5%" stopColor={CHART_COLORS.views} stopOpacity={0.4} />
                     <stop offset="95%" stopColor={CHART_COLORS.views} stopOpacity={0} />
                   </linearGradient>
@@ -487,7 +508,7 @@ function ViewsTab({ viewsData, days }: { viewsData: any; analytics: any; days: n
                   type="monotone"
                   dataKey="views"
                   stroke={CHART_COLORS.views}
-                  fill="url(#colorViewsLarge)"
+                  fill={`url(#${viewsGradientId})`}
                   strokeWidth={2}
                 />
               </AreaChart>
@@ -506,13 +527,13 @@ function ReactionsTab({
   analytics,
   days,
 }: {
-  reactionsData: any;
-  analytics: any;
+  reactionsData: TimeSeriesPoint[] | undefined;
+  analytics: DetailedAnalytics;
   days: number;
 }) {
   const chartData = useMemo(() => {
     if (!reactionsData) return [];
-    return reactionsData.map((d: any) => ({
+    return reactionsData.map((d) => ({
       date: new Date(d.date).toLocaleDateString("en-US", { month: "short", day: "numeric" }),
       reactions: d.count ?? 0,
     }));
@@ -567,13 +588,13 @@ function CommentsTab({
   commentsData,
   analytics,
 }: {
-  commentsData: any;
-  analytics: any;
+  commentsData: TimeSeriesPoint[] | undefined;
+  analytics: DetailedAnalytics;
   days: number;
 }) {
   const chartData = useMemo(() => {
     if (!commentsData) return [];
-    return commentsData.map((d: any) => ({
+    return commentsData.map((d) => ({
       date: new Date(d.date).toLocaleDateString("en-US", { month: "short", day: "numeric" }),
       comments: d.count ?? d.comments ?? 0,
     }));
@@ -631,7 +652,13 @@ function CommentsTab({
   );
 }
 
-function PostsAnalyticsTab({ postsData, days }: { postsData: any; days: number }) {
+function PostsAnalyticsTab({
+  postsData,
+  days,
+}: {
+  postsData: PostAnalytics[] | undefined;
+  days: number;
+}) {
   const [sortBy, setSortBy] = useState<"views" | "reactions" | "comments">("views");
   const [sortOrder, setSortOrder] = useState<"asc" | "desc">("desc");
   if (!postsData)
@@ -641,7 +668,7 @@ function PostsAnalyticsTab({ postsData, days }: { postsData: any; days: number }
       </LoadingContainer>
     );
 
-  const sortedPosts = [...postsData].sort((a: any, b: any) => {
+  const sortedPosts = [...postsData].sort((a, b) => {
     const aVal =
       sortBy === "views"
         ? (a.recentViews ?? 0)
@@ -693,7 +720,7 @@ function PostsAnalyticsTab({ postsData, days }: { postsData: any; days: number }
           </tr>
         </thead>
         <tbody>
-          {sortedPosts.map((post: any) => (
+          {sortedPosts.map((post) => (
             <TableRow key={post.id}>
               <TableCell>
                 <PostCellContent>
@@ -955,7 +982,13 @@ function PostsTab() {
   );
 }
 
-export function PostEditor({ post, onClose }: { post: BlogPost | null; onClose: () => void }) {
+export function PostEditor({
+  post,
+  onClose,
+}: {
+  post: Omit<BlogPost, "author"> | null;
+  onClose: () => void;
+}) {
   const queryClient = useQueryClient();
   const { data: me } = useRQ({ queryKey: ["me"], queryFn: () => getMe(), staleTime: 30_000 });
   const isCreator = me?.isCreator ?? false;

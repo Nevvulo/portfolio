@@ -387,13 +387,13 @@ function UploadTab({ onSuccess }: UploadTabProps) {
     },
   });
 
-  const handleFileSelect = (selectedFile: File) => {
+  const handleFileSelect = useCallback((selectedFile: File) => {
     setFile(selectedFile);
     // Auto-generate title and slug from filename
     const nameWithoutExt = selectedFile.name.replace(/\.[^/.]+$/, "");
     setTitle(nameWithoutExt.replace(/[-_]/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()));
     setSlug(nameWithoutExt.toLowerCase().replace(/[^a-z0-9]+/g, "-"));
-  };
+  }, []);
 
   const handleThumbnailSelect = (selectedFile: File) => {
     setThumbnail(selectedFile);
@@ -410,15 +410,18 @@ function UploadTab({ onSuccess }: UploadTabProps) {
     }
   };
 
-  const handleDrop = useCallback((e: React.DragEvent) => {
-    e.preventDefault();
-    setDragOver(false);
+  const handleDrop = useCallback(
+    (e: React.DragEvent) => {
+      e.preventDefault();
+      setDragOver(false);
 
-    const droppedFile = e.dataTransfer.files[0];
-    if (droppedFile) {
-      handleFileSelect(droppedFile);
-    }
-  }, []);
+      const droppedFile = e.dataTransfer.files[0];
+      if (droppedFile) {
+        handleFileSelect(droppedFile);
+      }
+    },
+    [handleFileSelect],
+  );
 
   const handleDragOver = useCallback((e: React.DragEvent) => {
     e.preventDefault();

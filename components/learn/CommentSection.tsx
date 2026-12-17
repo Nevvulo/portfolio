@@ -206,8 +206,8 @@ export function CommentSection({ postId }: CommentSectionProps) {
     try {
       await reportComment(commentId, reason || undefined);
       alert("Comment reported. Thank you for helping keep our community safe.");
-    } catch (error: any) {
-      alert(error.message || "Failed to report comment");
+    } catch (error: unknown) {
+      alert((error instanceof Error && error.message) || "Failed to report comment");
     }
   };
 
@@ -301,7 +301,7 @@ interface CommentItemProps {
   isSignedIn: boolean;
   onDelete: (id: number) => void;
   onReport: (id: number) => void;
-  onReply: (id: number) => void;
+  onReply: (id: number | null) => void;
   replyingTo: number | null;
   replyContent: string;
   setReplyContent: (content: string) => void;
@@ -449,7 +449,7 @@ function CommentItem({
             maxLength={2000}
           />
           <ReplyActions>
-            <CancelButton onClick={() => onReply(null as any)}>Cancel</CancelButton>
+            <CancelButton onClick={() => onReply(null)}>Cancel</CancelButton>
             <ReplyButton
               onClick={() => handleReply(comment.id)}
               disabled={!replyContent.trim() || isSubmitting}

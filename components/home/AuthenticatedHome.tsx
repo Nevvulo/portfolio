@@ -4,7 +4,7 @@ import { ChevronRight, Sparkles } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import styled from "styled-components";
 import { getMyWidgetInteractions } from "@/src/db/actions/dashboard";
 import { getMe } from "@/src/db/client/me";
@@ -36,9 +36,12 @@ import {
 
 interface AuthenticatedHomeProps {
   discordWidget?: DiscordWidget | null;
-  allWidgetPosts?: any[];
-  featuredContent?: any[];
-  featuredGames?: any[];
+  allWidgetPosts?: Array<
+    NonNullable<ComponentProps<typeof LatestContentWidget>["posts"]>[number] &
+      NonNullable<NonNullable<ComponentProps<typeof VideosWidget>>["posts"]>[number]
+  >;
+  featuredContent?: ComponentProps<typeof FeaturedCarousel>["items"];
+  featuredGames?: NonNullable<ComponentProps<typeof GamesWidget>>["games"];
 }
 
 function getGreeting(): string {

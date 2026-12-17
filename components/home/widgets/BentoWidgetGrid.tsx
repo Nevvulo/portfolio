@@ -73,6 +73,7 @@ export function BentoWidgetGrid({ children, loading }: BentoWidgetGridProps) {
     setContainerHeight(Math.max(totalHeight, 0));
   }, []);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: re-run when children change so newly rendered cells get observed and laid out
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;

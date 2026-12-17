@@ -167,7 +167,7 @@ export function FloatingToolbar({
     if (navigator.share) {
       try {
         await navigator.share(shareData);
-      } catch (err) {
+      } catch {
         // User cancelled or error
         console.log("Share cancelled");
       }
@@ -382,7 +382,7 @@ export function MobileToolbarContent({
     if (navigator.share) {
       try {
         await navigator.share(shareData);
-      } catch (err) {
+      } catch {
         console.log("Share cancelled");
       }
     } else {

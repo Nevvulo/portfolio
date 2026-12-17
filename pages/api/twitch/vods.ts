@@ -38,9 +38,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       return res.status(200).json({ vods: [] });
     }
 
-    const data = await response.json();
+    const data = (await response.json()) as { data?: TwitchVod[] };
 
-    const vods: TwitchVod[] = (data.data || []).map((v: any) => ({
+    const vods: TwitchVod[] = (data.data || []).map((v) => ({
       id: v.id,
       title: v.title,
       url: v.url,

@@ -33,7 +33,6 @@ export function useRecommendations(options: UseRecommendationsOptions = {}) {
 
   // Recommendation state
   const [recScores, setRecScores] = useState<RecommendationScore[]>([]);
-  const [refreshKey] = useState(() => Date.now());
 
   // Client-side pagination state
   const [visibleCount, setVisibleCount] = useState(postsPerPage);
@@ -100,7 +99,7 @@ export function useRecommendations(options: UseRecommendationsOptions = {}) {
     };
 
     fetchRecs();
-  }, [isSignedIn, clerkUser?.id, basePosts, watchHistory, refreshKey]);
+  }, [isSignedIn, clerkUser?.id, basePosts, watchHistory]);
 
   // Reset visible count when scores change (new personalization applied)
   const prevScoresLen = useRef(0);
@@ -174,9 +173,11 @@ export function useRecommendations(options: UseRecommendationsOptions = {}) {
 
   const hasPosts = posts.length > 0;
 
+  // Re-run when posts first appear so the sentinel (rendered after posts) gets observed.
+  // With no posts there is nothing more to load, so skip observing.
   useEffect(() => {
     const element = loadMoreRef.current;
-    if (!element) return;
+    if (!element || !hasPosts) return;
 
     const observer = new IntersectionObserver(
       (entries) => {

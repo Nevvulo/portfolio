@@ -156,8 +156,8 @@ export default function LearnIndex({ posts }: LearnIndexProps) {
     }
     const qs = params.toString();
     router.replace(`/learn${qs ? `?${qs}` : ""}`, { scroll: false });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedLabels]);
+    // `router` from next/navigation is a stable singleton, so this only re-runs on label changes.
+  }, [selectedLabels, router]);
 
   // Perform search via /api/blog/search
   const performSearch = useCallback(async (searchQuery: string, labels: string[]) => {
@@ -596,8 +596,8 @@ function LoadingSkeleton() {
         {/* Label filter skeleton */}
         <SkeletonFilterContainer>
           <SkeletonLabelsRow>
-            {SKELETON_LABEL_WIDTHS.map((width, i) => (
-              <SkeletonLabelPill key={i} $width={width} />
+            {SKELETON_LABEL_WIDTHS.map((width) => (
+              <SkeletonLabelPill key={width} $width={width} />
             ))}
           </SkeletonLabelsRow>
         </SkeletonFilterContainer>

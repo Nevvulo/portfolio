@@ -227,9 +227,9 @@ function PlanCard({
       <Divider />
 
       <FeatureList>
-        {features.map((feature, index) =>
+        {features.map((feature) =>
           "isSpecial" in feature && feature.isSpecial ? (
-            <IncludesAllFeature key={index}>
+            <IncludesAllFeature key={feature.title}>
               <IncludesAllIcon>
                 <CornerDownRight size={14} />
               </IncludesAllIcon>
@@ -239,7 +239,7 @@ function PlanCard({
               </IncludesAllContent>
             </IncludesAllFeature>
           ) : (
-            <FeatureItem key={index}>
+            <FeatureItem key={feature.title}>
               <FeatureIcon>
                 <FontAwesomeIcon icon={faCheck} />
               </FeatureIcon>

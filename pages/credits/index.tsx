@@ -329,8 +329,8 @@ function SkeletonSection({ cardCount = 6 }: { cardCount?: number }) {
         <SkeletonCount />
       </SectionHeader>
       <UsersGrid>
-        {Array.from({ length: cardCount }).map((_, i) => (
-          <SkeletonCard key={i}>
+        {Array.from({ length: cardCount }, (_, i) => `skeleton-${i}`).map((key) => (
+          <SkeletonCard key={key}>
             <SkeletonAvatar />
             <SkeletonInfo>
               <SkeletonName />

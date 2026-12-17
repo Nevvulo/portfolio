@@ -5,8 +5,8 @@ import { getStreamSettingsAction, getUpcomingEventsAction } from "@/src/db/actio
 import { WidgetContainer } from "./WidgetContainer";
 
 interface StreamOMeterWidgetProps {
-  streamSettings?: any;
-  upcomingEvents?: any[];
+  streamSettings?: Awaited<ReturnType<typeof getStreamSettingsAction>>;
+  upcomingEvents?: Awaited<ReturnType<typeof getUpcomingEventsAction>>;
 }
 
 export function StreamOMeterWidget({

@@ -213,7 +213,10 @@ function SubscribersTab() {
     <Section>
       <SectionHeader>
         <SectionTitle>Subscribers</SectionTitle>
-        <FilterDropdown value={tierFilter} onChange={(e) => setTierFilter(e.target.value as any)}>
+        <FilterDropdown
+          value={tierFilter}
+          onChange={(e) => setTierFilter(e.target.value as typeof tierFilter)}
+        >
           <option value="all">All Tiers</option>
           <option value="tier1">Super Legend I</option>
           <option value="tier2">Super Legend II</option>
@@ -434,7 +437,7 @@ function NotificationsTab() {
             <FormLabel>Target Tier</FormLabel>
             <FilterDropdown
               value={targetTier}
-              onChange={(e) => setTargetTier(e.target.value as any)}
+              onChange={(e) => setTargetTier(e.target.value as typeof targetTier)}
             >
               <option value="all">All Super Legends</option>
               <option value="tier1">Tier I & II</option>

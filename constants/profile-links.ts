@@ -162,7 +162,7 @@ export const PROFILE_SERVICES: ServiceDefinition[] = [
     key: "website",
     label: "Website",
     urlPrefix: "https://",
-    icon: Globe as any,
+    icon: Globe,
     brandColor: "#9CA3AF",
   },
 ];

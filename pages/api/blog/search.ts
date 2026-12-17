@@ -1,5 +1,9 @@
 import type { NextApiRequest, NextApiResponse } from "next";
-import { blogIndex } from "../../../lib/upstash-search";
+import {
+  type BlogPostContent,
+  type BlogPostMetadata,
+  blogIndex,
+} from "../../../lib/upstash-search";
 
 interface SearchResult {
   slug: string;
@@ -13,6 +17,14 @@ interface SearchResult {
   publishedAt: number;
   authorName: string;
   score: number;
+}
+
+/** Raw hit returned by the Upstash index (fields may be missing on older documents). */
+interface SearchHit {
+  id: string;
+  score: number;
+  content?: Partial<BlogPostContent>;
+  metadata?: Partial<BlogPostMetadata>;
 }
 
 interface SearchResponse {
@@ -71,7 +83,7 @@ export default async function handler(
       filter,
     });
 
-    const searchResults: SearchResult[] = results.map((r: any) => ({
+    const searchResults: SearchResult[] = (results as SearchHit[]).map((r) => ({
       slug: r.metadata?.slug || r.id || "",
       title: r.content?.title || "",
       description: r.content?.description || "",

@@ -90,6 +90,7 @@ export function VideosWidget({ posts: externalPosts }: VideosWidgetProps = {}) {
                 {isPreviewing && video.youtubeId ? (
                   <EmbedContainer $isShort={isShort}>
                     <iframe
+                      title={video.title}
                       src={`https://www.youtube.com/embed/${video.youtubeId}?autoplay=1&mute=1`}
                       allow="autoplay; encrypted-media"
                       allowFullScreen

@@ -3,7 +3,8 @@
  * Calls /api/admin/software-actions — safe for Pages Router.
  */
 
-async function rpc<T = any>(action: string, params?: Record<string, any>): Promise<T> {
+// biome-ignore lint/suspicious/noExplicitAny: callers consume these RPC results untyped; typing them via the server action return types needs matching changes in the consuming pages
+async function rpc<T = any>(action: string, params?: Record<string, unknown>): Promise<T> {
   const res = await fetch("/api/admin/software-actions", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -19,10 +20,10 @@ async function rpc<T = any>(action: string, params?: Record<string, any>): Promi
 export function listAllSoftware() {
   return rpc("listAllSoftware");
 }
-export function createSoftware(data: Record<string, any>) {
+export function createSoftware(data: Record<string, unknown>) {
   return rpc("createSoftware", { data });
 }
-export function updateSoftware(id: number, data: Record<string, any>) {
+export function updateSoftware(id: number, data: Record<string, unknown>) {
   return rpc("updateSoftware", { id, data });
 }
 export function removeSoftware(id: number) {

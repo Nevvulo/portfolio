@@ -17,7 +17,7 @@ export function UserPopout() {
 }
 
 // Trigger wraps children in a styled span
-export const UserPopoutTrigger = styled.span<{ userId?: any }>`
+export const UserPopoutTrigger = styled.span<{ userId?: number | string }>`
   cursor: pointer;
   display: inline-flex;
   align-items: center;

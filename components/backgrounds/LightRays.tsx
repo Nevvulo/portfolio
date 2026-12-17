@@ -1,3 +1,4 @@
+import type { Mesh, Renderer } from "ogl";
 import { useEffect, useRef, useState } from "react";
 import styled from "styled-components";
 
@@ -42,6 +43,24 @@ const getAnchorAndDir = (origin: Origin, w: number, h: number) => {
   }
 };
 
+type RayUniforms = {
+  iTime: { value: number };
+  iResolution: { value: number[] };
+  rayPos: { value: number[] };
+  rayDir: { value: number[] };
+  raysColor: { value: [number, number, number] };
+  raysSpeed: { value: number };
+  lightSpread: { value: number };
+  rayLength: { value: number };
+  pulsating: { value: number };
+  fadeDistance: { value: number };
+  saturation: { value: number };
+  mousePos: { value: number[] };
+  mouseInfluence: { value: number };
+  noiseAmount: { value: number };
+  distortion: { value: number };
+};
+
 interface LightRaysProps {
   raysOrigin?: Origin;
   raysColor?: string;
@@ -74,12 +93,12 @@ export function LightRays({
   className = "",
 }: LightRaysProps) {
   const containerRef = useRef<HTMLDivElement>(null);
-  const uniformsRef = useRef<any>(null);
-  const rendererRef = useRef<any>(null);
+  const uniformsRef = useRef<RayUniforms | null>(null);
+  const rendererRef = useRef<Renderer | null>(null);
   const mouseRef = useRef({ x: 0.5, y: 0.5 });
   const smoothMouseRef = useRef({ x: 0.5, y: 0.5 });
   const animationIdRef = useRef<number | null>(null);
-  const meshRef = useRef<any>(null);
+  const meshRef = useRef<Mesh | null>(null);
   const cleanupFunctionRef = useRef<(() => void) | null>(null);
   const [isVisible, setIsVisible] = useState(false);
   const observerRef = useRef<IntersectionObserver | null>(null);
@@ -222,7 +241,7 @@ void main() {
   gl_FragColor = color;
 }`;
 
-      const uniforms: any = {
+      const uniforms: RayUniforms = {
         iTime: { value: 0 },
         iResolution: { value: [1, 1] },
         rayPos: { value: [0, 0] },

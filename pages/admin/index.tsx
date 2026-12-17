@@ -27,7 +27,7 @@ interface StaffMember {
   displayName: string;
   username: string | null;
   avatarUrl: string | null;
-  role: number;
+  role: number | null;
   isCreator: boolean;
 }
 
@@ -37,7 +37,7 @@ interface SearchUser {
   displayName: string;
   username: string | null;
   avatarUrl: string | null;
-  role: number;
+  role: number | null;
   isCreator: boolean;
 }
 
@@ -222,9 +222,9 @@ function StaffManagement() {
       if (!confirm("Are you sure you want to remove this staff member?")) return;
       try {
         await removeStaffMutation.mutateAsync({ userId });
-      } catch (error: any) {
+      } catch (error: unknown) {
         console.error("Failed to remove staff:", error);
-        alert(error.message || "Failed to remove staff member");
+        alert((error instanceof Error && error.message) || "Failed to remove staff member");
       }
     },
     [removeStaffMutation],

@@ -125,19 +125,19 @@ export default function SoftwarePage({ software }: SoftwarePageProps) {
                       {stats.players != null && (
                         <StatItem>
                           <span>{stats.players.toLocaleString()}</span>
-                          <label>Players</label>
+                          <small>Players</small>
                         </StatItem>
                       )}
                       {stats.downloads != null && (
                         <StatItem>
                           <span>{stats.downloads.toLocaleString()}</span>
-                          <label>Downloads</label>
+                          <small>Downloads</small>
                         </StatItem>
                       )}
                       {stats.stars != null && (
                         <StatItem>
                           <span>{stats.stars.toLocaleString()}</span>
-                          <label>Stars</label>
+                          <small>Stars</small>
                         </StatItem>
                       )}
                     </StatsRow>
@@ -399,7 +399,7 @@ const StatItem = styled.div`
     color: ${(props) => props.theme.contrast};
   }
 
-  label {
+  small {
     font-family: var(--font-mono);
     font-size: 0.625rem;
     text-transform: uppercase;

@@ -96,7 +96,7 @@ function YouTubeSection() {
     queryFn: () => getYouTubeSettings(),
   });
   const updateSettingsMutation = useMutation({
-    mutationFn: (data: Record<string, any>) => updateYouTubeSettings(data),
+    mutationFn: (data: Parameters<typeof updateYouTubeSettings>[0]) => updateYouTubeSettings(data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["admin", "youtubeSettings"] });
     },
@@ -319,7 +319,7 @@ function DiscordBlogSection() {
     queryFn: () => getDiscordSettings(),
   });
   const updateSettingsMutation = useMutation({
-    mutationFn: (data: Record<string, any>) => updateDiscordSettings(data),
+    mutationFn: (data: Parameters<typeof updateDiscordSettings>[0]) => updateDiscordSettings(data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["admin", "discordSettings"] });
     },

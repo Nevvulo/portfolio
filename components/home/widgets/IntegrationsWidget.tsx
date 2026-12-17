@@ -10,7 +10,7 @@ import { WidgetContainer } from "./WidgetContainer";
 // Roblox doesn't have a FontAwesome icon — keep inline SVG
 function RobloxIcon({ size = 14 }: { size?: number }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor">
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
       <path d="M5.164 0L0 18.576l13.836 5.424L24 5.424 5.164 0zm7.412 15.54l-4.956-1.932 1.932-4.956 4.956 1.932-1.932 4.956z" />
     </svg>
   );

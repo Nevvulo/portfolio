@@ -54,6 +54,7 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
             We hit an unexpected error. Try refreshing the page.
           </p>
           <button
+            type="button"
             onClick={() => window.location.reload()}
             style={{
               background: "linear-gradient(135deg, #4f4dc1, #6b69d6)",

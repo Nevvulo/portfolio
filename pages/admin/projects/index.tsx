@@ -605,9 +605,9 @@ function ProjectsListSection() {
                   <ProjectMeta>
                     {project.shortDescription}
                     <TimelineBadge>
-                      {(project.timeline as any).startYear}
-                      {(project.timeline as any).endYear
-                        ? ` — ${(project.timeline as any).endYear}`
+                      {(project.timeline as ProjectTimeline).startYear}
+                      {(project.timeline as ProjectTimeline).endYear
+                        ? ` — ${(project.timeline as ProjectTimeline).endYear}`
                         : " — Present"}
                     </TimelineBadge>
                   </ProjectMeta>
@@ -694,6 +694,11 @@ interface EditProjectModalProps {
   }) => Promise<void>;
 }
 
+type ProjectUpdates = Parameters<EditProjectModalProps["onSave"]>[0];
+type ProjectTimeline = NonNullable<ProjectUpdates["timeline"]>;
+type ProjectLinks = NonNullable<ProjectUpdates["links"]>;
+type ProjectContentSection = NonNullable<ProjectUpdates["contentSections"]>[number];
+
 function EditProjectModal({
   project,
   technologies,
@@ -706,8 +711,8 @@ function EditProjectModal({
     "basic",
   );
 
-  const timeline = project.timeline as any;
-  const links = project.links as any;
+  const timeline = project.timeline as ProjectTimeline;
+  const links = project.links as ProjectLinks | null;
 
   // Form state
   const [slug, setSlug] = useState(project.slug);
@@ -742,7 +747,9 @@ function EditProjectModal({
   const [selectedRoles, setSelectedRoles] = useState<string[]>((project.roles as string[]) ?? []);
 
   // Content sections
-  const [contentSections, setContentSections] = useState((project.contentSections as any[]) ?? []);
+  const [contentSections, setContentSections] = useState<ProjectContentSection[]>(
+    (project.contentSections as ProjectContentSection[]) ?? [],
+  );
 
   const handleSave = async () => {
     setSaving(true);
@@ -794,12 +801,12 @@ function EditProjectModal({
     updates: Partial<(typeof contentSections)[number]>,
   ) => {
     const newSections = [...contentSections];
-    newSections[index] = { ...newSections[index], ...updates };
+    newSections[index] = { ...newSections[index], ...updates } as ProjectContentSection;
     setContentSections(newSections);
   };
 
   const removeContentSection = (index: number) => {
-    setContentSections(contentSections.filter((_: any, i: number) => i !== index));
+    setContentSections(contentSections.filter((_, i) => i !== index));
   };
 
   return (
@@ -1081,7 +1088,7 @@ function EditProjectModal({
           {activeTab === "content" && (
             <FormSection>
               <Label>Content Sections</Label>
-              {contentSections.map((section: any, index: number) => (
+              {contentSections.map((section, index) => (
                 <ContentSectionCard key={section.id}>
                   <ContentSectionHeader>
                     <ContentSectionTitle>Section {index + 1}</ContentSectionTitle>

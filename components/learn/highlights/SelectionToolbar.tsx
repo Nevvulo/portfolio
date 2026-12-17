@@ -61,6 +61,7 @@ export function SelectionToolbar({
   }, []);
 
   // Measure actual toolbar width after render
+  // biome-ignore lint/correctness/useExhaustiveDependencies: isSignedIn changes which buttons render (and so the width), so it intentionally triggers a re-measure
   useEffect(() => {
     if (toolbarRef.current && isVisible) {
       const width = toolbarRef.current.offsetWidth;

@@ -27,7 +27,8 @@ export function WidgetTracker({ widgetId, children }: WidgetTrackerProps) {
   );
 
   return (
-    <div onClick={handleClick} style={{ height: "100%" }}>
+    // biome-ignore lint/a11y/noStaticElementInteractions: delegated click tracking only; the actual interactive targets are the child <a>/<button> elements (keyboard activation of those dispatches click and bubbles here)
+    <div role="presentation" onClick={handleClick} style={{ height: "100%" }}>
       {children}
     </div>
   );

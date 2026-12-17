@@ -17,6 +17,7 @@ export function NavigationProgress() {
   const prevPath = useRef(pathname);
 
   // Finish progress bar when navigation completes
+  // biome-ignore lint/correctness/useExhaustiveDependencies: searchParams is an intentional trigger so query-only navigations also finish the bar
   useEffect(() => {
     NProgress.done();
     prevPath.current = pathname;

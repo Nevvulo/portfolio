@@ -2,7 +2,7 @@ import { useMutation } from "@tanstack/react-query";
 import { Download, Key, Sparkles, X } from "lucide-react";
 import { useState } from "react";
 import styled from "styled-components";
-import { useConsumableItem } from "@/src/db/client/inventory";
+import { useConsumableItem as consumeItem } from "@/src/db/client/inventory";
 import { RARITY_COLORS, type Rarity } from "../../constants/rarity";
 
 interface ItemDetailModalProps {
@@ -30,7 +30,7 @@ interface ItemDetailModalProps {
 
 export function ItemDetailModal({ entry, onClose }: ItemDetailModalProps) {
   const useItemMutation = useMutation({
-    mutationFn: (inventoryEntryId: number) => useConsumableItem(inventoryEntryId),
+    mutationFn: (inventoryEntryId: number) => consumeItem(inventoryEntryId),
   });
   const [using, setUsing] = useState(false);
   const [showCode, setShowCode] = useState(false);

@@ -34,6 +34,7 @@ export function AnimatedRoutes({
 
   if (skipAnimation) {
     return (
+      // biome-ignore lint/correctness/useUniqueElementIds: fixed id looked up via getElementById by scroll code across the app
       <div
         id="scroll-container"
         style={scrollStyle}
@@ -46,6 +47,7 @@ export function AnimatedRoutes({
 
   return (
     <AnimatePresence mode="wait" initial={false}>
+      {/* biome-ignore lint/correctness/useUniqueElementIds: fixed id looked up via getElementById by scroll code across the app */}
       <m.div
         key={currentRoute}
         id="scroll-container"

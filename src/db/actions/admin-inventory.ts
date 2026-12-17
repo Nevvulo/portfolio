@@ -40,8 +40,8 @@ export async function createItem(data: {
   maxPerUser?: number;
   assetUrl?: string;
   code?: string;
-  metadata?: Record<string, any>;
-  onClaimEffects?: any[];
+  metadata?: Record<string, unknown>;
+  onClaimEffects?: unknown[];
 }) {
   await requireCreator();
   const [created] = await db.insert(inventoryItems).values(data).returning();
@@ -65,8 +65,8 @@ export async function updateItem(
     maxPerUser: number | null;
     assetUrl: string | null;
     code: string | null;
-    metadata: Record<string, any> | null;
-    onClaimEffects: any[] | null;
+    metadata: Record<string, unknown> | null;
+    onClaimEffects: unknown[] | null;
   }>,
 ) {
   await requireCreator();
@@ -97,7 +97,7 @@ export async function getLootboxTemplates() {
 export async function createLootboxTemplate(data: {
   name: string;
   description?: string;
-  items: any[];
+  items: unknown[];
   iconUrl?: string;
   boxStyle?: string;
   accentColor?: string;
@@ -114,7 +114,7 @@ export async function updateLootboxTemplate(
   data: Partial<{
     name: string;
     description: string | null;
-    items: any[];
+    items: unknown[];
     isActive: boolean;
     iconUrl: string | null;
     boxStyle: string | null;

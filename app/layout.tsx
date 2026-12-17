@@ -54,6 +54,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <Suspense>
               <NavigationProgress />
             </Suspense>
+            {/* biome-ignore lint/correctness/useUniqueElementIds: #scroll-container is a fixed id targeted by styles/globals.css */}
             <div id="scroll-container">{children}</div>
           </Providers>
         </StyledComponentsRegistry>

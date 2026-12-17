@@ -9,6 +9,7 @@ import { FileText, Share2 } from "lucide-react";
 import Link from "next/link";
 import { memo, useEffect, useRef, useState } from "react";
 import styled, { createGlobalStyle } from "styled-components";
+import type { AIDisclosureStatus } from "@/components/badges/ai-disclosure-badge";
 import { CircleIndicator } from "@/components/blog/circle-indicator";
 import { Label, Labels } from "@/components/blog/labels";
 import { PostHeader } from "@/components/blog/post-header";
@@ -105,10 +106,16 @@ export default function LearnPost({
   // Get similar articles via vector search (with session-based exclusion to avoid loops)
   const [similarSlugs, setSimilarSlugs] = useState<string[]>([]);
 
-  const postLabels = (post?.labels ?? []) as string[];
+  const postSlug = post?.slug;
+  const postTitle = post?.title;
+  const postDescription = post?.description;
+  const postContentType = post?.contentType;
+  const rawPostLabels = post?.labels;
 
   useEffect(() => {
-    if (!post || (post.contentType !== "article" && post.contentType !== "opinion")) return;
+    if (postSlug === undefined || (postContentType !== "article" && postContentType !== "opinion"))
+      return;
+    const labels = (rawPostLabels ?? []) as string[];
 
     // Track viewed articles in sessionStorage to break recommendation loops
     let viewed: string[] = [];
@@ -118,24 +125,24 @@ export default function LearnPost({
       viewed = viewedRaw ? JSON.parse(viewedRaw) : [];
 
       // Add current article to viewed list (keep last 20 to avoid unbounded growth)
-      if (!viewed.includes(post.slug)) {
-        viewed.push(post.slug);
+      if (!viewed.includes(postSlug)) {
+        viewed.push(postSlug);
         if (viewed.length > 20) viewed.shift();
         sessionStorage.setItem(VIEWED_KEY, JSON.stringify(viewed));
       }
     } catch {
       // sessionStorage not available (SSR, incognito, etc.)
-      viewed = [post.slug];
+      viewed = [postSlug];
     }
 
     fetch("/api/recommendations/similar", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        title: post.title,
-        description: post.description,
-        labels: postLabels,
-        currentSlug: post.slug,
+        title: postTitle,
+        description: postDescription,
+        labels,
+        currentSlug: postSlug,
         excludeSlugs: viewed, // Exclude previously viewed articles
       }),
     })
@@ -146,7 +153,7 @@ export default function LearnPost({
         }
       })
       .catch(() => {});
-  }, [post?.slug, post?.title, post?.description, post?.labels, post?.contentType]);
+  }, [postSlug, postTitle, postDescription, rawPostLabels, postContentType]);
 
   const { data: similarArticles } = useRQ({
     queryKey: ["similar-articles", similarSlugs],
@@ -839,7 +846,7 @@ function PostBody({
           coverAuthor: post.coverAuthor ?? undefined,
           coverAuthorUrl: post.coverAuthorUrl ?? undefined,
           labels: postLabels,
-          aiDisclosureStatus: post.aiDisclosureStatus as any,
+          aiDisclosureStatus: post.aiDisclosureStatus as AIDisclosureStatus | undefined,
           publishedAt: post.publishedAt ? post.publishedAt.getTime() : undefined,
           createdAt: post.createdAt ? post.createdAt.getTime() : undefined,
         }}

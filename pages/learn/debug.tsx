@@ -85,10 +85,12 @@ export default function LearnDebug() {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             clerkId: user.id,
-            watchHistory: watchHistory.map((w: any) => ({
-              slug: w.slug ?? w.postSlug,
-              totalSeconds: w.totalSeconds,
-            })),
+            watchHistory: watchHistory.map(
+              (w: { slug?: string; postSlug?: string; totalSeconds: number }) => ({
+                slug: w.slug ?? w.postSlug,
+                totalSeconds: w.totalSeconds,
+              }),
+            ),
             posts: basePosts.map((p) => ({
               slug: p.slug,
               publishedAt: p.publishedAt,

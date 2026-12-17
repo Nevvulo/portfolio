@@ -6,8 +6,18 @@ import styled from "styled-components";
 import { getFeaturedContentBySlot } from "@/src/db/actions/dashboard";
 import { LOUNGE_COLORS } from "../../../constants/theme";
 
+export interface FeaturedCarouselItem {
+  id?: number;
+  title: string;
+  subtitle?: string | null;
+  description?: string | null;
+  linkUrl: string;
+  imageUrl?: string | null;
+  background?: string | null;
+}
+
 interface FeaturedCarouselProps {
-  items?: any[];
+  items?: FeaturedCarouselItem[];
 }
 
 /** Hero carousel for admin-configured featured content */
@@ -48,9 +58,8 @@ export function FeaturedCarousel({ items: externalItems }: FeaturedCarouselProps
     setCurrentIndex((prev) => (prev - 1 + slideCount) % slideCount);
   }, [slideCount]);
 
-  if (items.length === 0) return null;
-
   const current = items[currentIndex];
+  if (!current) return null;
   const isExternal = current.linkUrl.startsWith("http");
 
   return (

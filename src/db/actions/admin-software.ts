@@ -25,7 +25,7 @@ export async function createSoftware(data: {
   links?: Record<string, string>;
   technologies?: string[];
   platforms?: string[];
-  stats?: Record<string, any>;
+  stats?: Record<string, unknown>;
   robloxUniverseId?: string;
   displayOrder?: number;
   isFeatured?: boolean;
@@ -55,7 +55,7 @@ export async function updateSoftware(
     links: Record<string, string> | null;
     technologies: string[];
     platforms: string[];
-    stats: Record<string, any> | null;
+    stats: Record<string, unknown> | null;
     robloxUniverseId: string | null;
     displayOrder: number;
     isFeatured: boolean;

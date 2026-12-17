@@ -236,11 +236,13 @@ const EmptyDescription = styled.p`
   color: ${(props) => props.theme.textColor};
 `;
 
+const SKELETON_KEYS = Array.from({ length: 6 }, (_, i) => `skeleton-${i}`);
+
 export function HomeFeedSkeleton() {
   return (
     <FeedGrid>
-      {[...Array(6)].map((_, i) => (
-        <SkeletonCard key={i} />
+      {SKELETON_KEYS.map((key) => (
+        <SkeletonCard key={key} />
       ))}
     </FeedGrid>
   );

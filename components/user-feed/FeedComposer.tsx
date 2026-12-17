@@ -188,12 +188,12 @@ export function FeedComposer({
       });
 
       // Clean up
-      attachments.forEach((att) => URL.revokeObjectURL(att.preview));
+      for (const att of attachments) URL.revokeObjectURL(att.preview);
       setContent("");
       setAttachments([]);
       onSuccess?.();
-    } catch (err: any) {
-      setError(err.message || "Failed to create post");
+    } catch (err: unknown) {
+      setError((err instanceof Error && err.message) || "Failed to create post");
     } finally {
       setIsSubmitting(false);
     }
@@ -227,7 +227,7 @@ export function FeedComposer({
           >
             <AttachmentGrid>
               {attachments.map((att, index) => (
-                <AttachmentItem key={index}>
+                <AttachmentItem key={att.preview}>
                   {att.type === "image" ? (
                     <AttachmentImage src={att.preview} alt="Attachment" />
                   ) : (

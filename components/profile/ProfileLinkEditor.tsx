@@ -122,8 +122,8 @@ export function ProfileLinkEditor({
     try {
       await updateProfileLinksMutation.mutateAsync(links);
       onClose();
-    } catch (e: any) {
-      setError(e.message || "Failed to save links");
+    } catch (e: unknown) {
+      setError((e instanceof Error && e.message) || "Failed to save links");
     } finally {
       setSaving(false);
     }

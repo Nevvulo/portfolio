@@ -80,9 +80,9 @@ export function ShareModal({ isOpen, onClose, postSlug, postTitle }: ShareModalP
         text: `Check out "${postTitle}" on Nevulo`,
         url: postUrl,
       });
-    } catch (err: any) {
+    } catch (err: unknown) {
       // User cancelled or share failed
-      if (err.name !== "AbortError") {
+      if ((err as { name?: string }).name !== "AbortError") {
         console.error("Share failed:", err);
       }
     }

@@ -151,6 +151,7 @@ export default function MyApp({ Component, pageProps }: AppProps) {
                 <LazyMotion key="app" strict features={loadMotionFeatures}>
                   <GlobalStyle />
                   <MainHead />
+                  {/* biome-ignore lint/correctness/useUniqueElementIds: fixed id looked up via getElementById by scroll code across the app */}
                   <div id="scroll-container">
                     <Component {...pageProps} />
                   </div>

@@ -19,8 +19,8 @@ interface TwitchVod {
 
 interface LiveWidgetProps {
   isLive: boolean;
-  streamSettings?: any;
-  upcomingEvents?: any[];
+  streamSettings?: Awaited<ReturnType<typeof getStreamSettingsAction>>;
+  upcomingEvents?: Awaited<ReturnType<typeof getUpcomingEventsAction>>;
 }
 
 export function LiveWidget({

@@ -4,7 +4,7 @@ import { ArrowLeft, Camera, FileText, ImagePlus, Pencil } from "lucide-react";
 import Head from "next/head";
 import Link from "next/link";
 import { useRouter } from "next/router";
-import { useRef, useState } from "react";
+import { type ComponentProps, useRef, useState } from "react";
 import styled from "styled-components";
 import { SimpleNavbar } from "@/components/navbar/simple";
 import { getMeForProfile, getUserByUsername, getUserContributions } from "@/src/db/client/profile";
@@ -13,7 +13,10 @@ import { ContributionsModal } from "../../components/profile/ContributionsModal"
 import { ProfileLinkButton } from "../../components/profile/ProfileLinkButton";
 import { ProfileLinkEditor } from "../../components/profile/ProfileLinkEditor";
 import { LOUNGE_COLORS, TIER_INFO } from "../../constants/theme";
+import type { DiscordRole } from "../../types/supporter";
 import type { Tier } from "../../types/tiers";
+
+type ProfileLink = ComponentProps<typeof ProfileLinkButton>;
 
 export const getServerSideProps = () => ({ props: {} });
 
@@ -120,12 +123,14 @@ export default function ProfilePage() {
   const tierName = TIER_INFO[user.tier as Tier]?.name || "Member";
   const isFreeTier = user.tier === "free";
 
+  // jsonb columns: { id, name, color, position } and Array<{ type, serviceKey?, url, title? }>
+  const discordHighestRole = user.discordHighestRole as DiscordRole | null;
   const nameColor =
-    isFreeTier && user.discordHighestRole?.color
-      ? `#${user.discordHighestRole.color.toString(16).padStart(6, "0")}`
+    isFreeTier && discordHighestRole?.color
+      ? `#${discordHighestRole.color.toString(16).padStart(6, "0")}`
       : tierColor;
 
-  const profileLinks = user.profileLinks ?? [];
+  const profileLinks = (user.profileLinks as ProfileLink[] | null) ?? [];
 
   return (
     <>
@@ -175,7 +180,7 @@ export default function ProfilePage() {
 
         {/* Avatar */}
         <AvatarWrapper>
-          <Avatar src={user.avatarUrl} alt={user.displayName} />
+          <Avatar src={user.avatarUrl ?? undefined} alt={user.displayName} />
         </AvatarWrapper>
 
         {/* Profile Info */}
@@ -195,7 +200,7 @@ export default function ProfilePage() {
             <SupporterBadges
               size="medium"
               supporterData={{
-                discordHighestRole: user.discordHighestRole,
+                discordHighestRole,
                 discordBooster: user.discordBooster,
               }}
             />
@@ -208,7 +213,7 @@ export default function ProfilePage() {
         <LinksSection>
           {profileLinks.length > 0 && (
             <LinksStack>
-              {profileLinks.map((link: any, index: number) => (
+              {profileLinks.map((link, index) => (
                 <ProfileLinkButton
                   key={`${link.type}-${link.serviceKey ?? link.title}-${index}`}
                   type={link.type}
@@ -330,7 +335,7 @@ const BannerWrapper = styled.div`
   position: relative;
 `;
 
-const Banner = styled.div<{ $url?: string; $focalY: number }>`
+const Banner = styled.div<{ $url?: string | null; $focalY: number }>`
   height: 220px;
   background: ${(p) =>
     p.$url ? `url(${p.$url}) center ${p.$focalY}% / cover no-repeat` : "transparent"};

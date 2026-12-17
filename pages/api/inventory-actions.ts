@@ -150,11 +150,11 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         if (lootbox.customItems) {
           itemIds = lootbox.customItems as number[];
         } else if (lootbox.template) {
-          const templateItems = lootbox.template.items as any[];
+          const templateItems = lootbox.template.items as Array<number | { itemId: number }>;
           const rollCount = lootbox.template.rollCount ?? 1;
           for (let i = 0; i < rollCount; i++) {
             const idx = Math.floor(Math.random() * templateItems.length);
-            const item = templateItems[idx];
+            const item = templateItems[idx] as number | { itemId: number };
             itemIds.push(typeof item === "number" ? item : item.itemId);
           }
         }

@@ -281,7 +281,7 @@ function SoftwareListSection() {
 interface EditSoftwareModalProps {
   item: SoftwareItem | null;
   onClose: () => void;
-  onSave: (data: Record<string, any>) => Promise<void>;
+  onSave: (data: Record<string, unknown>) => Promise<void>;
 }
 
 function EditSoftwareModal({ item, onClose, onSave }: EditSoftwareModalProps) {
@@ -377,7 +377,7 @@ function EditSoftwareModal({ item, onClose, onSave }: EditSoftwareModalProps) {
       if (downloads) stats.downloads = downloads;
       if (stars) stats.stars = stars;
 
-      const data: Record<string, any> = {
+      const data: Record<string, unknown> = {
         slug,
         name,
         shortDescription,

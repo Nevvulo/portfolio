@@ -1,5 +1,6 @@
 import { SignInButton, UserButton, useUser } from "@clerk/nextjs";
 import { useQuery as useRQ } from "@tanstack/react-query";
+import { useId } from "react";
 import styled, { keyframes } from "styled-components";
 import { getMyExperience } from "@/src/db/actions/experience";
 
@@ -95,6 +96,7 @@ function CircularProgress({ progress, children }: { progress: number; children: 
   const radius = 20;
   const circumference = 2 * Math.PI * radius;
   const offset = circumference - (progress / 100) * circumference;
+  const gradientId = useId();
 
   return (
     <ProgressContainer>
@@ -114,14 +116,14 @@ function CircularProgress({ progress, children }: { progress: number; children: 
           cy="24"
           r={radius}
           fill="none"
-          stroke="url(#xpGradient)"
+          stroke={`url(#${gradientId})`}
           strokeWidth="3"
           strokeLinecap="round"
           strokeDasharray={circumference}
           strokeDashoffset={offset}
         />
         <defs>
-          <linearGradient id="xpGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+          <linearGradient id={gradientId} x1="0%" y1="0%" x2="100%" y2="100%">
             <stop offset="0%" stopColor="#9074f2" />
             <stop offset="100%" stopColor="#b794f6" />
           </linearGradient>

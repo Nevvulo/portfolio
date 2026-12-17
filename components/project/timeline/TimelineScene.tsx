@@ -1,5 +1,5 @@
 import { Html, PerspectiveCamera, Sparkles, Text } from "@react-three/drei";
-import { Canvas, useFrame } from "@react-three/fiber";
+import { Canvas, type ThreeEvent, useFrame } from "@react-three/fiber";
 import { Suspense, useRef } from "react";
 import styled from "styled-components";
 import * as THREE from "three";
@@ -405,18 +405,18 @@ function YearWheel3D({
     }
   });
 
-  const handlePointerDown = (e: THREE.Event) => {
+  const handlePointerDown = (e: ThreeEvent<PointerEvent>) => {
     if (!onScrollChange) return;
     isDragging.current = true;
-    lastY.current = (e as any).clientY || (e as any).point?.y || 0;
+    lastY.current = e.clientY || e.point?.y || 0;
     velocity.current = 0;
-    (e as any).stopPropagation?.();
+    e.stopPropagation?.();
   };
 
-  const handlePointerMove = (e: THREE.Event) => {
+  const handlePointerMove = (e: ThreeEvent<PointerEvent>) => {
     if (!isDragging.current || !onScrollChange) return;
 
-    const clientY = (e as any).clientY || (e as any).point?.y || 0;
+    const clientY = e.clientY || e.point?.y || 0;
     const deltaY = lastY.current - clientY;
     lastY.current = clientY;
 
