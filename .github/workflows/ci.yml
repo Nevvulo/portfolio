@@ -20,13 +20,13 @@ jobs:
         with:
           bun-version: 1.2.20 # matches the Dockerfile; newer Bun rewrites bun.lock
           
+      # Only Bun's download cache: restoring a stale node_modules hid packages
+      # missing from bun.lock (the key hashed bun.lockb, which doesn't exist)
       - name: Cache dependencies
         uses: actions/cache@v4
         with:
-          path: |
-            ~/.bun/install/cache
-            node_modules
-          key: ${{ runner.os }}-bun-${{ hashFiles('**/bun.lockb') }}
+          path: ~/.bun/install/cache
+          key: ${{ runner.os }}-bun-${{ hashFiles('bun.lock') }}
           restore-keys: |
             ${{ runner.os }}-bun-
             
