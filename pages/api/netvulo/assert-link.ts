@@ -1,5 +1,6 @@
 import { eq } from "drizzle-orm";
 import type { NextApiRequest, NextApiResponse } from "next";
+import { isValidServiceSlug, netvuloApiUrl } from "@/lib/netvulo";
 import { getAuth } from "@/src/lib/auth/server";
 import { db } from "@/src/db";
 import { users } from "@/src/db/schema";
@@ -11,17 +12,14 @@ type AssertLinkResponse = {
   error?: string;
 };
 
-export default async function handler(
-  req: NextApiRequest,
-  res: NextApiResponse
-) {
+export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   if (req.method !== "POST") {
     return res.status(405).json({ error: "Method not allowed" });
   }
 
-  const { slug } = req.body;
-  if (!slug || typeof slug !== "string") {
-    return res.status(400).json({ error: "Missing service slug" });
+  const slug: unknown = req.body?.slug;
+  if (!isValidServiceSlug(slug)) {
+    return res.status(400).json({ error: "Invalid service slug" });
   }
 
   // Get authenticated user
@@ -42,9 +40,10 @@ export default async function handler(
     console.error("[assert-link] Failed to load user:", error);
   }
 
-  // Call Netvulo assert-link endpoint
-  const netvuloUrl = process.env.NETVULO_API_URL || "https://netvulo.nevulo.xyz";
-  const assertLinkUrl = `${netvuloUrl}/api/v1/services/${slug}/assert-link`;
+  const assertLinkUrl = netvuloApiUrl("services", slug, "assert-link");
+  if (!assertLinkUrl) {
+    return res.status(503).json({ linked: false, error: "Netvulo is not configured" });
+  }
 
   try {
     const response = await fetch(assertLinkUrl, {
@@ -52,6 +51,7 @@ export default async function handler(
       headers: {
         "Content-Type": "application/json",
       },
+      signal: AbortSignal.timeout(10_000),
       body: JSON.stringify({
         // Netvulo's field name is historical; the value is now the WorkOS user id.
         clerk_id: userId,
@@ -62,7 +62,7 @@ export default async function handler(
     if (!response.ok) {
       const text = await response.text();
       console.error(`[assert-link] Netvulo returned ${response.status}:`, text);
-      return res.status(response.status).json({
+      return res.status(502).json({
         linked: false,
         error: `Service error: ${response.status}`,
       });
@@ -79,9 +79,23 @@ export default async function handler(
         });
 
         if (user) {
-          const existing = (user.linkedServices as Array<{ slug: string; serviceUserId?: string; serviceUsername?: string; linkedAt: number }> | null) ?? [];
+          const existing =
+            (user.linkedServices as Array<{
+              slug: string;
+              serviceUserId?: string;
+              serviceUsername?: string;
+              linkedAt: number;
+            }> | null) ?? [];
           if (!existing.some((s) => s.slug === slug)) {
-            const updated = [...existing, { slug, serviceUserId: data.service_user_id, serviceUsername: data.service_username, linkedAt: Date.now() }];
+            const updated = [
+              ...existing,
+              {
+                slug,
+                serviceUserId: data.service_user_id,
+                serviceUsername: data.service_username,
+                linkedAt: Date.now(),
+              },
+            ];
             await db.update(users).set({ linkedServices: updated }).where(eq(users.id, user.id));
           }
         }

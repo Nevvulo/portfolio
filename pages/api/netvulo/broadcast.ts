@@ -1,10 +1,12 @@
 import type { NextApiRequest, NextApiResponse } from "next";
+import { NETVULO_API_KEY, netvuloApiUrl } from "@/lib/netvulo";
+import { secretMatches } from "@/lib/secrets";
 
 /**
- * Netvulo Event Broadcasting Endpoint
+ * Netvulo event broadcast relay.
  *
- * Called from Convex scheduled actions to POST events to netvulo
- * for WebSocket broadcasting to connected clients.
+ * Internal callers (authenticated with INVENTORY_API_KEY) POST an event here and
+ * it is forwarded to Netvulo, which fans it out to connected WebSocket clients.
  *
  * Event types:
  * - INVENTORY_ITEM_GRANTED
@@ -14,17 +16,12 @@ import type { NextApiRequest, NextApiResponse } from "next";
  * - ITEM_USED
  */
 
-const NETVULO_BROADCAST_URL =
-  process.env.NETVULO_BROADCAST_URL || "https://net.nev.so/api/v1/events/broadcast";
-
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   if (req.method !== "POST") {
     return res.status(405).json({ error: "Method not allowed" });
   }
 
-  // Internal auth - only called from our own Convex actions
-  const apiKey = req.headers["x-api-key"];
-  if (apiKey !== process.env.INVENTORY_API_KEY) {
+  if (!secretMatches(req.headers["x-api-key"], process.env.INVENTORY_API_KEY)) {
     return res.status(401).json({ error: "Unauthorized" });
   }
 
@@ -34,19 +31,20 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     return res.status(400).json({ error: "Missing eventType or payload" });
   }
 
-  const netvuloApiKey = process.env.NETVULO_API_KEY;
-  if (!netvuloApiKey) {
-    console.warn("[netvulo/broadcast] NETVULO_API_KEY not configured, skipping broadcast");
+  const broadcastUrl = netvuloApiUrl("events", "broadcast");
+  if (!broadcastUrl || !NETVULO_API_KEY) {
+    console.warn("[netvulo/broadcast] NETVULO_URL or NETVULO_API_KEY not configured, skipping");
     return res.status(200).json({ skipped: true, reason: "netvulo not configured" });
   }
 
   try {
-    const response = await fetch(NETVULO_BROADCAST_URL, {
+    const response = await fetch(broadcastUrl, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        "X-Api-Key": netvuloApiKey,
+        "X-Api-Key": NETVULO_API_KEY,
       },
+      signal: AbortSignal.timeout(10_000),
       body: JSON.stringify({
         event_type: eventType,
         data: payload,
