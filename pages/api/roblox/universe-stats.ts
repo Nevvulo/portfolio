@@ -16,7 +16,7 @@ interface RobloxGameData {
 
 export default async function handler(
   req: NextApiRequest,
-  res: NextApiResponse<RobloxUniverseStats | { error: string }>
+  res: NextApiResponse<RobloxUniverseStats | { error: string }>,
 ) {
   if (req.method !== "GET") {
     return res.status(405).json({ error: "Method not allowed" });
@@ -30,9 +30,7 @@ export default async function handler(
 
   try {
     // Fetch universe details from Roblox API
-    const response = await fetch(
-      `https://games.roblox.com/v1/games?universeIds=${universeId}`
-    );
+    const response = await fetch(`https://games.roblox.com/v1/games?universeIds=${universeId}`);
 
     if (!response.ok) {
       console.error(`Roblox API error: ${response.status}`);

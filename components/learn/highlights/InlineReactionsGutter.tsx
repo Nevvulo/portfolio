@@ -22,6 +22,8 @@ interface HighlightPosition {
 }
 
 interface Cluster {
+  /** ID of the first highlight in the cluster (stable React key) */
+  id: string;
   top: number;
   highlights: Array<{
     id: string;
@@ -81,6 +83,7 @@ export function InlineReactionsGutter({
       } else {
         // Start a new cluster
         result.push({
+          id: pos.id,
           top: pos.top,
           highlights: [{ id: pos.id, reactions }],
         });
@@ -118,7 +121,7 @@ export function InlineReactionsGutter({
 
           return (
             <ClusterWrapper
-              key={clusterIndex}
+              key={cluster.id}
               style={{ top: cluster.top }}
               initial={{ opacity: 0, x: 10 }}
               animate={{ opacity: 1, x: 0 }}

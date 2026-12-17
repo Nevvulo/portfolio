@@ -3,7 +3,38 @@
  * Calls /api/admin/inventory-actions — safe for Pages Router.
  */
 
-async function rpc<T = any>(action: string, params?: Record<string, any>): Promise<T> {
+import type {
+  inventoryItems,
+  lootboxTemplates,
+  tierClaimables,
+  userInventory,
+  userLootboxes,
+} from "@/src/db/schema";
+
+/** Shape of a value after a JSON round-trip (Dates arrive as ISO strings). */
+type Jsonified<T> = T extends Date
+  ? string
+  : T extends (infer U)[]
+    ? Jsonified<U>[]
+    : T extends object
+      ? { [K in keyof T]: Jsonified<T[K]> }
+      : T;
+
+type InventoryItem = Jsonified<typeof inventoryItems.$inferSelect>;
+type LootboxTemplate = Jsonified<typeof lootboxTemplates.$inferSelect>;
+type TierClaimable = Jsonified<typeof tierClaimables.$inferSelect>;
+type OkResponse = { ok: true };
+
+export interface InventoryAnalytics {
+  totalItems: number;
+  totalOwned: number;
+  totalLootboxes: number;
+  unopenedLootboxes: number;
+  totalClaims: number;
+  popularItems: Array<{ itemId: number; count: number }>;
+}
+
+async function rpc<T>(action: string, params?: Record<string, unknown>): Promise<T> {
   const res = await fetch("/api/admin/inventory-actions", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -18,52 +49,52 @@ async function rpc<T = any>(action: string, params?: Record<string, any>): Promi
 
 // Item catalog
 export function getItemCatalog(opts: { includeArchived: boolean }) {
-  return rpc("getItemCatalog", opts);
+  return rpc<InventoryItem[]>("getItemCatalog", opts);
 }
-export function createItem(data: Record<string, any>) {
-  return rpc("createItem", { data });
+export function createItem(data: Record<string, unknown>) {
+  return rpc<InventoryItem>("createItem", { data });
 }
-export function updateItem(id: number, data: Record<string, any>) {
-  return rpc("updateItem", { id, data });
+export function updateItem(id: number, data: Record<string, unknown>) {
+  return rpc<OkResponse>("updateItem", { id, data });
 }
 export function archiveItem(id: number) {
-  return rpc("archiveItem", { id });
+  return rpc<OkResponse>("archiveItem", { id });
 }
 export function unarchiveItem(id: number) {
-  return rpc("unarchiveItem", { id });
+  return rpc<OkResponse>("unarchiveItem", { id });
 }
 
 // Lootbox templates
 export function getLootboxTemplates() {
-  return rpc("getLootboxTemplates");
+  return rpc<LootboxTemplate[]>("getLootboxTemplates");
 }
-export function createLootboxTemplate(data: Record<string, any>) {
-  return rpc("createLootboxTemplate", { data });
+export function createLootboxTemplate(data: Record<string, unknown>) {
+  return rpc<LootboxTemplate>("createLootboxTemplate", { data });
 }
-export function updateLootboxTemplate(id: number, data: Record<string, any>) {
-  return rpc("updateLootboxTemplate", { id, data });
+export function updateLootboxTemplate(id: number, data: Record<string, unknown>) {
+  return rpc<OkResponse>("updateLootboxTemplate", { id, data });
 }
 
 // Ship / send
-export function shipLootbox(data: Record<string, any>) {
-  return rpc("shipLootbox", data);
+export function shipLootbox(data: Record<string, unknown>) {
+  return rpc<Jsonified<typeof userLootboxes.$inferSelect>>("shipLootbox", data);
 }
 export function sendDirectItem(data: { userId: number; itemId: number; quantity?: number }) {
-  return rpc("sendDirectItem", data);
+  return rpc<Jsonified<typeof userInventory.$inferSelect>>("sendDirectItem", data);
 }
 
 // Tier claimables
 export function getTierClaimables() {
-  return rpc("getTierClaimables");
+  return rpc<Array<TierClaimable & { item: InventoryItem | null }>>("getTierClaimables");
 }
-export function createTierClaimable(data: Record<string, any>) {
-  return rpc("createTierClaimable", { data });
+export function createTierClaimable(data: Record<string, unknown>) {
+  return rpc<TierClaimable>("createTierClaimable", { data });
 }
 export function deactivateTierClaimable(id: number) {
-  return rpc("deactivateTierClaimable", { id });
+  return rpc<OkResponse>("deactivateTierClaimable", { id });
 }
 
 // Analytics
 export function getInventoryAnalytics() {
-  return rpc("getInventoryAnalytics");
+  return rpc<InventoryAnalytics>("getInventoryAnalytics");
 }

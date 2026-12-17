@@ -23,37 +23,38 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
     return { hasError: true, error };
   }
 
-  componentDidCatch(error: Error, errorInfo: React.ErrorInfo) {
+  override componentDidCatch(error: Error, errorInfo: React.ErrorInfo) {
     console.error("[ErrorBoundary] Caught error:", error, errorInfo);
     this.props.onError?.(error, errorInfo);
   }
 
-  render() {
+  override render() {
     if (this.state.hasError) {
       if (this.props.fallback) {
         return this.props.fallback;
       }
 
       return (
-        <div style={{
-          minHeight: "100vh",
-          display: "flex",
-          flexDirection: "column",
-          alignItems: "center",
-          justifyContent: "center",
-          background: "#0a0a0f",
-          color: "#fff",
-          fontFamily: "system-ui, -apple-system, sans-serif",
-          padding: "2rem",
-          textAlign: "center",
-        }}>
-          <h1 style={{ fontSize: "1.5rem", marginBottom: "1rem" }}>
-            Something went wrong
-          </h1>
+        <div
+          style={{
+            minHeight: "100vh",
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            justifyContent: "center",
+            background: "#0a0a0f",
+            color: "#fff",
+            fontFamily: "system-ui, -apple-system, sans-serif",
+            padding: "2rem",
+            textAlign: "center",
+          }}
+        >
+          <h1 style={{ fontSize: "1.5rem", marginBottom: "1rem" }}>Something went wrong</h1>
           <p style={{ color: "#888", marginBottom: "1.5rem", maxWidth: "400px" }}>
             We hit an unexpected error. Try refreshing the page.
           </p>
           <button
+            type="button"
             onClick={() => window.location.reload()}
             style={{
               background: "linear-gradient(135deg, #4f4dc1, #6b69d6)",
@@ -77,7 +78,7 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
 
 export function withErrorBoundary<P extends object>(
   Component: React.ComponentType<P>,
-  fallback?: React.ReactNode
+  fallback?: React.ReactNode,
 ) {
   return function WrappedComponent(props: P) {
     return (

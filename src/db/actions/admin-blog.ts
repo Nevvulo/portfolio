@@ -3,13 +3,7 @@
 import { and, count, eq, gte, sql } from "drizzle-orm";
 import { requireCreator } from "../auth";
 import { db } from "../index";
-import {
-  blogComments,
-  blogPosts,
-  blogReactions,
-  blogViews,
-  users,
-} from "../schema";
+import { blogComments, blogPosts, blogReactions, blogViews, users } from "../schema";
 
 // ============================================
 // BLOG POST MANAGEMENT
@@ -194,12 +188,7 @@ export async function getDetailedAnalytics(days: number) {
   const [postsResult] = await db
     .select({ count: count() })
     .from(blogPosts)
-    .where(
-      and(
-        eq(blogPosts.status, "published"),
-        gte(blogPosts.publishedAt, since),
-      ),
-    );
+    .where(and(eq(blogPosts.status, "published"), gte(blogPosts.publishedAt, since)));
 
   return {
     totalViews: viewsResult?.count ?? 0,

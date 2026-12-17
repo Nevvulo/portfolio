@@ -19,11 +19,15 @@ interface TwitchVod {
 
 interface LiveWidgetProps {
   isLive: boolean;
-  streamSettings?: any;
-  upcomingEvents?: any[];
+  streamSettings?: Awaited<ReturnType<typeof getStreamSettingsAction>>;
+  upcomingEvents?: Awaited<ReturnType<typeof getUpcomingEventsAction>>;
 }
 
-export function LiveWidget({ isLive, streamSettings: externalSettings, upcomingEvents: externalEvents }: LiveWidgetProps) {
+export function LiveWidget({
+  isLive,
+  streamSettings: externalSettings,
+  upcomingEvents: externalEvents,
+}: LiveWidgetProps) {
   const { data: fetchedSettings } = useRQ({
     queryKey: ["streamSettings"],
     queryFn: () => getStreamSettingsAction(),
@@ -64,7 +68,10 @@ export function LiveWidget({ isLive, streamSettings: externalSettings, upcomingE
   const canNext = vodIndex + 2 < vods.length;
 
   const prevVods = useCallback(() => setVodIndex((i) => Math.max(0, i - 2)), []);
-  const nextVods = useCallback(() => setVodIndex((i) => Math.min(vods.length - 2, i + 2)), [vods.length]);
+  const nextVods = useCallback(
+    () => setVodIndex((i) => Math.min(vods.length - 2, i + 2)),
+    [vods.length],
+  );
 
   const formatDuration = (duration: string) => {
     const match = duration.match(/(\d+)h(\d+)m|(\d+)m(\d+)s|(\d+)h/);
@@ -107,7 +114,16 @@ export function LiveWidget({ isLive, streamSettings: externalSettings, upcomingE
   }
 
   return (
-    <WidgetContainer title="Live" icon={<Radio size={16} />} variant="accent" headerAction={<a href="https://twitch.tv/nevvulo" target="_blank" rel="noopener noreferrer">Watch on Twitch</a>}>
+    <WidgetContainer
+      title="Live"
+      icon={<Radio size={16} />}
+      variant="accent"
+      headerAction={
+        <a href="https://twitch.tv/nevvulo" target="_blank" rel="noopener noreferrer">
+          Watch on Twitch
+        </a>
+      }
+    >
       {/* Status line */}
       <StatusRowTop>
         <OfflineDot />
@@ -157,8 +173,12 @@ export function LiveWidget({ isLive, streamSettings: externalSettings, upcomingE
           <VodsHeader>
             <span>Recent VODs</span>
             <VodNav>
-              <NavButton onClick={prevVods} disabled={!canPrev}><ChevronLeft size={14} /></NavButton>
-              <NavButton onClick={nextVods} disabled={!canNext}><ChevronRight size={14} /></NavButton>
+              <NavButton onClick={prevVods} disabled={!canPrev}>
+                <ChevronLeft size={14} />
+              </NavButton>
+              <NavButton onClick={nextVods} disabled={!canNext}>
+                <ChevronRight size={14} />
+              </NavButton>
             </VodNav>
           </VodsHeader>
           <VodsGrid>
@@ -174,7 +194,6 @@ export function LiveWidget({ isLive, streamSettings: externalSettings, upcomingE
           </VodsGrid>
         </VodsSection>
       )}
-
     </WidgetContainer>
   );
 }
@@ -496,4 +515,3 @@ const VodTitle = styled.span`
   overflow: hidden;
   line-height: 1.3;
 `;
-

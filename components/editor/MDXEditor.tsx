@@ -198,6 +198,7 @@ export function MDXEditor({
 
       {showImageUpload && (
         <div
+          role="none"
           style={{
             position: "fixed",
             inset: 0,
@@ -210,6 +211,7 @@ export function MDXEditor({
           onClick={() => !isUploading && setShowImageUpload(false)}
         >
           <div
+            role="none"
             onClick={(e) => e.stopPropagation()}
             style={{ width: "100%", maxWidth: "400px", margin: "0 16px" }}
           >
@@ -235,6 +237,7 @@ export function MDXEditor({
                 <>
                   <div className="upload-icon">
                     <svg
+                      aria-hidden="true"
                       width="32"
                       height="32"
                       viewBox="0 0 24 24"
@@ -249,7 +252,13 @@ export function MDXEditor({
               ) : (
                 <>
                   <div className="upload-icon">
-                    <svg width="32" height="32" viewBox="0 0 24 24" fill="currentColor">
+                    <svg
+                      aria-hidden="true"
+                      width="32"
+                      height="32"
+                      viewBox="0 0 24 24"
+                      fill="currentColor"
+                    >
                       <path d="M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z" />
                     </svg>
                   </div>

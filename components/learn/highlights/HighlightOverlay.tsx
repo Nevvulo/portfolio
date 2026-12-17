@@ -105,6 +105,7 @@ export function HighlightOverlay({
 
   const reactionsKey = useMemo(() => JSON.stringify(reactionsByHighlight), [reactionsByHighlight]);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the *Key values are intentional content-based triggers; the effect reads the latest props via refs so it only re-runs when the content actually changes
   useEffect(() => {
     const container = containerRef.current;
     const allHighlights = highlightsRef.current;
@@ -143,8 +144,8 @@ export function HighlightOverlay({
       const textNodes: Array<{ node: Text; start: number; end: number }> = [];
       let currentPos = 0;
 
-      let node: Text | null;
-      while ((node = walker.nextNode() as Text | null)) {
+      let node = walker.nextNode() as Text | null;
+      while (node) {
         const length = node.textContent?.length || 0;
         textNodes.push({
           node,
@@ -152,6 +153,7 @@ export function HighlightOverlay({
           end: currentPos + length,
         });
         currentPos += length;
+        node = walker.nextNode() as Text | null;
       }
 
       for (const [highlightId, pos] of allPositions) {

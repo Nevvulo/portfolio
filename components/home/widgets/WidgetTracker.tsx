@@ -1,4 +1,4 @@
-import type { ReactNode, MouseEvent } from "react";
+import type { MouseEvent, ReactNode } from "react";
 import { useCallback } from "react";
 import { useWidgetTracker } from "../../../hooks/useWidgetTracker";
 
@@ -23,11 +23,12 @@ export function WidgetTracker({ widgetId, children }: WidgetTrackerProps) {
         trackInteraction();
       }
     },
-    [trackInteraction]
+    [trackInteraction],
   );
 
   return (
-    <div onClick={handleClick} style={{ height: "100%" }}>
+    // biome-ignore lint/a11y/noStaticElementInteractions: delegated click tracking only; the actual interactive targets are the child <a>/<button> elements (keyboard activation of those dispatches click and bubbles here)
+    <div role="presentation" onClick={handleClick} style={{ height: "100%" }}>
       {children}
     </div>
   );

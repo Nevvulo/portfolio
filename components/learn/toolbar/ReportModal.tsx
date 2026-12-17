@@ -146,22 +146,6 @@ export function ReportModal({ isOpen, onClose, postId }: ReportModalProps) {
     };
   }, [isOpen]);
 
-  const handleCategorySelect = useCallback((option: ReportOption) => {
-    setSelectedCategory(option);
-
-    if (option.redirectTo) {
-      // Don't change screen, just show redirect info
-      return;
-    }
-
-    if (option.requiresText) {
-      setScreen("text-input");
-    } else {
-      // Submit immediately if no text required
-      handleSubmit(option.id, "");
-    }
-  }, []);
-
   const handleSubmit = useCallback(
     async (category?: ReportCategory, submittedReason?: string) => {
       const cat = category || selectedCategory?.id;
@@ -173,8 +157,8 @@ export function ReportModal({ isOpen, onClose, postId }: ReportModalProps) {
       try {
         await submitContentReport(postId, cat, text || undefined);
         setScreen("success");
-      } catch (error: any) {
-        if (error.message?.includes("already reported")) {
+      } catch (error: unknown) {
+        if (error instanceof Error && error.message.includes("already reported")) {
           setScreen("already-reported");
         } else {
           console.error("Failed to submit report:", error);
@@ -185,6 +169,25 @@ export function ReportModal({ isOpen, onClose, postId }: ReportModalProps) {
       }
     },
     [postId, selectedCategory, reason],
+  );
+
+  const handleCategorySelect = useCallback(
+    (option: ReportOption) => {
+      setSelectedCategory(option);
+
+      if (option.redirectTo) {
+        // Don't change screen, just show redirect info
+        return;
+      }
+
+      if (option.requiresText) {
+        setScreen("text-input");
+      } else {
+        // Submit immediately if no text required
+        handleSubmit(option.id, "");
+      }
+    },
+    [handleSubmit],
   );
 
   const handleBack = useCallback(() => {

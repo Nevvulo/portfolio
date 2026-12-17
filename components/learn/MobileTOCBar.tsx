@@ -198,7 +198,13 @@ export function MobileTOCBar({
 }
 
 // Progress ring component
-function ProgressRing({ progress, ringRef }: { progress: number; ringRef?: RefObject<SVGCircleElement> }) {
+function ProgressRing({
+  progress,
+  ringRef,
+}: {
+  progress: number;
+  ringRef?: RefObject<SVGCircleElement>;
+}) {
   const size = 22;
   const strokeWidth = 2.5;
   const radius = (size - strokeWidth) / 2;

@@ -22,6 +22,13 @@ interface GenericTheme {
   difficultyBeginnerBackground: string;
   difficultyIntermediateBackground: string;
   difficultyAdvancedBackground: string;
+  menuBackground: string;
+  menuBorder: string;
+  menuShadow: string;
+  navbarBackground: string;
+  navbarBorder: string;
+  /** Not set by DarkTheme/LightTheme; read in a few places and always falsy. */
+  isDark?: boolean;
 }
 
 // and extend them!

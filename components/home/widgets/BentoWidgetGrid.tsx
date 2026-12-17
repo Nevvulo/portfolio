@@ -1,10 +1,4 @@
-import {
-  type ReactNode,
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-} from "react";
+import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import styled, { keyframes } from "styled-components";
 
 interface BentoWidgetGridProps {
@@ -41,10 +35,7 @@ export function BentoWidgetGrid({ children, loading }: BentoWidgetGridProps) {
     const colHeights = new Array(colCount).fill(0);
 
     for (const cell of cells) {
-      const span = Math.min(
-        parseInt(cell.dataset.cols || "1", 10) || 1,
-        colCount
-      );
+      const span = Math.min(parseInt(cell.dataset.cols || "1", 10) || 1, colCount);
 
       // Find the best starting column: where the tallest spanned column is shortest
       let bestCol = 0;
@@ -82,6 +73,7 @@ export function BentoWidgetGrid({ children, loading }: BentoWidgetGridProps) {
     setContainerHeight(Math.max(totalHeight, 0));
   }, []);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: re-run when children change so newly rendered cells get observed and laid out
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
@@ -190,7 +182,7 @@ const SkeletonCard = styled.div<{ $col: string; $height: string }>`
   animation: ${shimmer} 1.5s infinite linear;
 
   @media (max-width: 1199px) {
-    grid-column: ${(p) => p.$col === "span 3" ? "span 2" : p.$col};
+    grid-column: ${(p) => (p.$col === "span 3" ? "span 2" : p.$col)};
   }
 
   @media (max-width: 768px) {

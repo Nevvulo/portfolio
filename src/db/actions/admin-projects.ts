@@ -37,11 +37,11 @@ export async function updateProject(
     logoIncludesName: boolean;
     status: string;
     maintained: boolean;
-    timeline: Record<string, any>;
+    timeline: Record<string, unknown>;
     links: Record<string, string> | null;
     technologies: string[];
     roles: string[];
-    contentSections: any[];
+    contentSections: unknown[];
     displayOrder: number;
   }>,
 ) {
@@ -101,17 +101,15 @@ export async function seedRoles(
   }
 }
 
-export async function seedProjects(
-  items: Array<Record<string, any>>,
-) {
+export async function seedProjects(items: Array<Record<string, unknown>>) {
   await requireCreator();
   for (const item of items) {
     await db
       .insert(projects)
-      .values(item as any)
+      .values(item as typeof projects.$inferInsert)
       .onConflictDoUpdate({
         target: projects.slug,
-        set: { ...item, updatedAt: new Date() } as any,
+        set: { ...item, updatedAt: new Date() } as Partial<typeof projects.$inferInsert>,
       });
   }
 }

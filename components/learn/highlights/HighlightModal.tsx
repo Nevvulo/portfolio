@@ -235,7 +235,7 @@ export function HighlightModal({
                                         .filter(([, count]) => count > 0)
                                         .sort((a, b) => b[1] - a[1])
                                         .slice(0, 3)
-                                        .map(([type]) => REACTION_EMOJI[type])
+                                        .map(([type]) => ({ type, emoji: REACTION_EMOJI[type] }))
                                     : [];
 
                                   return (
@@ -251,8 +251,8 @@ export function HighlightModal({
                                       <HighlightActions>
                                         {topEmojis.length > 0 && (
                                           <ReactionBadges>
-                                            {topEmojis.map((emoji, i) => (
-                                              <span key={i}>{emoji}</span>
+                                            {topEmojis.map(({ type, emoji }) => (
+                                              <span key={type}>{emoji}</span>
                                             ))}
                                           </ReactionBadges>
                                         )}

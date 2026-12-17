@@ -3,9 +3,18 @@ import { useQuery as useRQ } from "@tanstack/react-query";
 import Head from "next/head";
 import { useEffect, useState } from "react";
 import styled from "styled-components";
+import {
+  getPostsForBento as getPostsForBentoAction,
+  getWatchHistory as getWatchHistoryAction,
+} from "@/src/db/client/queries";
+import type { getPostsForBento } from "@/src/db/queries/blog";
 import { BlogView } from "../../components/layout/blog";
 import { SimpleNavbar } from "../../components/navbar/simple";
-import { getPostsForBento as getPostsForBentoAction, getWatchHistory as getWatchHistoryAction } from "@/src/db/client/queries";
+
+// Shape returned by /api/queries getPostsForBento (JSON-serialized, so dates are strings)
+type BentoPost = Omit<Awaited<ReturnType<typeof getPostsForBento>>[number], "publishedAt"> & {
+  publishedAt: string | null;
+};
 
 interface RecommendationScore {
   slug: string;
@@ -52,14 +61,14 @@ export default function LearnDebug() {
   const [recScores, setRecScores] = useState<RecommendationScore[]>([]);
   const [simulateNoHistory, setSimulateNoHistory] = useState(false);
 
-  const { data: allPosts } = useRQ({
+  const { data: allPosts } = useRQ<BentoPost[]>({
     queryKey: ["posts", "bento"],
     queryFn: () => getPostsForBentoAction(),
   });
   const basePosts = allPosts?.filter((p) => p.contentType !== "news");
   const { data: watchHistory } = useRQ({
     queryKey: ["watchHistory", "mine"],
-    queryFn: () => getWatchHistoryAction(50),
+    queryFn: () => getWatchHistoryAction(),
     enabled: !!isSignedIn,
   });
 
@@ -76,10 +85,12 @@ export default function LearnDebug() {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             clerkId: user.id,
-            watchHistory: watchHistory.map((w: any) => ({
-              slug: w.slug ?? w.postSlug,
-              totalSeconds: w.totalSeconds,
-            })),
+            watchHistory: watchHistory.map(
+              (w: { slug?: string; postSlug?: string; totalSeconds: number }) => ({
+                slug: w.slug ?? w.postSlug,
+                totalSeconds: w.totalSeconds,
+              }),
+            ),
             posts: basePosts.map((p) => ({
               slug: p.slug,
               publishedAt: p.publishedAt,
@@ -112,7 +123,8 @@ export default function LearnDebug() {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             excludeNews: true,
-            recommendationScores: recScores.length > 0 && !simulateNoHistory ? recScores : undefined,
+            recommendationScores:
+              recScores.length > 0 && !simulateNoHistory ? recScores : undefined,
           }),
         });
         if (response.ok) {

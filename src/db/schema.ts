@@ -712,11 +712,7 @@ export const userFeedPosts = pgTable(
     editedAt: timestamp("edited_at"),
   },
   (table) => [
-    index("user_feed_posts_profile_idx").on(
-      table.profileUserId,
-      table.isDeleted,
-      table.createdAt,
-    ),
+    index("user_feed_posts_profile_idx").on(table.profileUserId, table.isDeleted, table.createdAt),
     index("user_feed_posts_profile_root_idx").on(
       table.profileUserId,
       table.parentId,

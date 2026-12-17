@@ -82,7 +82,7 @@ export function TableOfContents({
     }
 
     return () => clearTimeout(timeout);
-  }, [contentRef]);
+  }, [contentRef, onHeadingsChange]);
 
   // Track hero visibility
   useEffect(() => {
@@ -146,7 +146,7 @@ export function TableOfContents({
     });
 
     return () => observer.disconnect();
-  }, [headings]);
+  }, [headings, onActiveHeadingChange]);
 
   // Handle click navigation
   const handleClick = useCallback((id: string) => {

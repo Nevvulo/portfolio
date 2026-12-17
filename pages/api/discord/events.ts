@@ -89,9 +89,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       name: event.name,
       description: event.description || null,
       scheduledStartTime: new Date(event.scheduled_start_time),
-      scheduledEndTime: event.scheduled_end_time
-        ? new Date(event.scheduled_end_time)
-        : null,
+      scheduledEndTime: event.scheduled_end_time ? new Date(event.scheduled_end_time) : null,
       entityType: mapEntityType(event.entity_type),
       status: mapStatus(event.status),
       coverImageUrl: event.image

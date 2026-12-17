@@ -1,8 +1,4 @@
-import {
-  useMutation,
-  useQuery as useRQ,
-  useQueryClient,
-} from "@tanstack/react-query";
+import { useMutation, useQueryClient, useQuery as useRQ } from "@tanstack/react-query";
 import {
   Archive,
   Download,
@@ -22,9 +18,6 @@ import {
 import Head from "next/head";
 import { useCallback, useRef, useState } from "react";
 import styled from "styled-components";
-import { BlogView } from "../../../components/layout/blog";
-import { SimpleNavbar } from "../../../components/navbar/simple";
-import { getMe } from "@/src/db/client/me";
 import {
   archiveVaultFile,
   createVaultFile,
@@ -34,10 +27,17 @@ import {
   unarchiveVaultFile,
   updateVaultFile,
 } from "@/src/db/client/admin-vault";
+import { getMe } from "@/src/db/client/me";
+import type { vaultFiles } from "@/src/db/schema";
+import { BlogView } from "../../../components/layout/blog";
+import { SimpleNavbar } from "../../../components/navbar/simple";
 
 export const getServerSideProps = () => ({ props: {} });
 
 type TabType = "files" | "upload";
+
+// Row shape returned by listVaultFiles (JSON-serialized, so dates are strings)
+type VaultFileRow = Omit<typeof vaultFiles.$inferSelect, "createdAt"> & { createdAt: string };
 type FileType = "pdf" | "video" | "document" | "image" | "archive";
 type Visibility = "public" | "members" | "tier1" | "tier2";
 
@@ -128,7 +128,7 @@ export default function VaultAdminPage() {
 
 function FilesTab() {
   const queryClient = useQueryClient();
-  const { data: files } = useRQ({
+  const { data: files } = useRQ<VaultFileRow[]>({
     queryKey: ["admin", "vaultFiles", true],
     queryFn: () => listVaultFiles({ includeArchived: true }),
   });
@@ -257,8 +257,7 @@ function EditModal({ fileId, onClose }: EditModalProps) {
     enabled: !!fileId,
   });
   const updateMut = useMutation({
-    mutationFn: (data: Parameters<typeof updateVaultFile>[1]) =>
-      updateVaultFile(fileId, data),
+    mutationFn: (data: Parameters<typeof updateVaultFile>[1]) => updateVaultFile(fileId, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["admin", "vaultFiles"] });
       queryClient.invalidateQueries({ queryKey: ["admin", "vaultFile", fileId] });
@@ -388,13 +387,13 @@ function UploadTab({ onSuccess }: UploadTabProps) {
     },
   });
 
-  const handleFileSelect = (selectedFile: File) => {
+  const handleFileSelect = useCallback((selectedFile: File) => {
     setFile(selectedFile);
     // Auto-generate title and slug from filename
     const nameWithoutExt = selectedFile.name.replace(/\.[^/.]+$/, "");
     setTitle(nameWithoutExt.replace(/[-_]/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()));
     setSlug(nameWithoutExt.toLowerCase().replace(/[^a-z0-9]+/g, "-"));
-  };
+  }, []);
 
   const handleThumbnailSelect = (selectedFile: File) => {
     setThumbnail(selectedFile);
@@ -411,15 +410,18 @@ function UploadTab({ onSuccess }: UploadTabProps) {
     }
   };
 
-  const handleDrop = useCallback((e: React.DragEvent) => {
-    e.preventDefault();
-    setDragOver(false);
+  const handleDrop = useCallback(
+    (e: React.DragEvent) => {
+      e.preventDefault();
+      setDragOver(false);
 
-    const droppedFile = e.dataTransfer.files[0];
-    if (droppedFile) {
-      handleFileSelect(droppedFile);
-    }
-  }, []);
+      const droppedFile = e.dataTransfer.files[0];
+      if (droppedFile) {
+        handleFileSelect(droppedFile);
+      }
+    },
+    [handleFileSelect],
+  );
 
   const handleDragOver = useCallback((e: React.DragEvent) => {
     e.preventDefault();

@@ -1,17 +1,20 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import type { ComponentProps } from "react";
+import rehypeSlug from "rehype-slug";
+import rehypeStringify from "rehype-stringify";
 import remarkBreaks from "remark-breaks";
 import remarkGfm from "remark-gfm";
 import remarkParse from "remark-parse";
 import remarkRehype from "remark-rehype";
-import rehypeSlug from "rehype-slug";
-import rehypeStringify from "rehype-stringify";
 import { unified } from "unified";
-import { getPostBySlug, getPublishedSlugs } from "@/src/db/queries/blog";
 import { getCurrentUser } from "@/src/db/auth";
 import { canAccessTier } from "@/src/db/auth-utils";
+import { getPostBySlug, getPublishedSlugs } from "@/src/db/queries/blog";
 import { fetchDiscordWidget } from "@/utils/discord-widget";
 import LearnPost from "./LearnPost";
+
+type LearnPostData = NonNullable<ComponentProps<typeof LearnPost>["post"]>;
 
 // ISR: regenerate every 60s, render on-demand if not pre-built
 export const revalidate = 60;
@@ -108,7 +111,6 @@ function detectDuplicates(
 
 function stripDuplicates(
   content: string,
-  title: string,
   description: string,
   hasDuplicateTitle: boolean,
   hasDuplicateDescription: boolean,
@@ -151,6 +153,13 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
     notFound();
   }
 
+  // DB columns are plain varchar; narrow to the union types LearnPost expects
+  const postData = {
+    ...post,
+    contentType: post.contentType as LearnPostData["contentType"],
+    difficulty: post.difficulty as LearnPostData["difficulty"],
+  };
+
   // Title animation: hardcoded to avoid calling the flag system which uses
   // Clerk's auth() internally, forcing dynamic rendering and breaking ISR.
   const enableTitleAnimation = false;
@@ -173,7 +182,7 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
     return (
       <LearnPost
         post={{
-          ...post,
+          ...postData,
           body: null,
           hasAccess: false,
           requiredTier: post.visibility,
@@ -197,7 +206,6 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
 
   const processedContent = stripDuplicates(
     rawContent,
-    post.title,
     post.description,
     hasDuplicateTitle,
     hasDuplicateDescription,
@@ -227,7 +235,7 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
 
   return (
     <LearnPost
-      post={{ ...post, hasAccess: true }}
+      post={{ ...postData, hasAccess: true }}
       contentHtml={contentHtml}
       discordWidget={discordWidget}
       enableTitleAnimation={enableTitleAnimation}

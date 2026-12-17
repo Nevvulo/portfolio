@@ -42,7 +42,11 @@ interface AuthenticatedUserProviderProps {
 export function AuthenticatedUserProvider({ children }: AuthenticatedUserProviderProps) {
   const { isSignedIn, isLoaded } = useUser();
 
-  const { data: me, error, isLoading } = useRQ({
+  const {
+    data: me,
+    error,
+    isLoading,
+  } = useRQ({
     queryKey: ["me"],
     queryFn: fetchMe,
     enabled: isLoaded && !!isSignedIn,

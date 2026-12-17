@@ -1,8 +1,8 @@
+import { and, desc, eq } from "drizzle-orm";
 import type { GetServerSidePropsContext } from "next";
 import { FEATURES } from "@/constants/features";
 import { db } from "@/src/db";
 import { blogPosts } from "@/src/db/schema";
-import { and, eq, desc } from "drizzle-orm";
 
 const URL = "https://nev.so";
 
@@ -84,10 +84,7 @@ export default function SiteMap() {
 export async function getServerSideProps({ res }: GetServerSidePropsContext) {
   try {
     const posts = await db.query.blogPosts.findMany({
-      where: and(
-        eq(blogPosts.status, "published"),
-        eq(blogPosts.visibility, "public"),
-      ),
+      where: and(eq(blogPosts.status, "published"), eq(blogPosts.visibility, "public")),
       columns: { slug: true, updatedAt: true, publishedAt: true },
       orderBy: [desc(blogPosts.publishedAt)],
     });
