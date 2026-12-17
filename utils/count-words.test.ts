@@ -8,7 +8,9 @@ describe("countWords", () => {
 
   test("keeps link text and drops code", () => {
     expect(
-      countWords("See [the docs](https://example.com) and run `npm i` now\n\n```ts\nconst x = 1;\n```"),
+      countWords(
+        "See [the docs](https://example.com) and run `npm i` now\n\n```ts\nconst x = 1;\n```",
+      ),
     ).toBe(6);
   });
 
