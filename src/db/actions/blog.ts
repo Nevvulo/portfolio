@@ -2,6 +2,7 @@
 
 import { and, count, desc, eq, inArray, or, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
+import { requestIp } from "@/lib/client-ip";
 import { db } from "../index";
 import {
   articleWatchTime,
@@ -74,8 +75,10 @@ export async function toggleReaction(postId: number, type: "like" | "helpful" | 
 export async function addAnonymousReaction(
   postId: number,
   type: "like" | "helpful" | "insightful",
-  ip: string,
+  _clientIp?: string,
 ) {
+  // the browser-supplied IP is ignored; the limit keys on what the proxy saw
+  const ip = await requestIp();
   // Check IP limit (5 per post)
   const [ipCount] = await db
     .select({ count: count() })

@@ -1,4 +1,5 @@
 import type { NextApiRequest, NextApiResponse } from "next";
+import { clientIpFrom } from "@/lib/client-ip";
 import { FEATURES } from "@/constants/features";
 import { db } from "@/src/db";
 import { consultancyInquiries } from "@/src/db/schema";
@@ -184,11 +185,7 @@ export default async function handler(
     return res.status(200).json({ ok: true });
   }
 
-  const forwarded = req.headers["x-forwarded-for"];
-  const ip =
-    (Array.isArray(forwarded) ? forwarded[0] : forwarded)?.split(",")[0]?.trim() ||
-    req.socket.remoteAddress ||
-    "unknown";
+  const ip = clientIpFrom((name) => req.headers[name], req.socket.remoteAddress);
   if (isRateLimited(ip)) {
     return res.status(429).json({ error: "Too many submissions — please try again shortly." });
   }

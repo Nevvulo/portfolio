@@ -119,6 +119,7 @@ export async function getUpcomingEvents() {
 }
 
 export async function getYouTubeSettings() {
+  await requireCreator();
   const settings = await getOrCreateSettings();
   return (settings.youtube as Record<string, any>) ?? {};
 }
@@ -133,6 +134,7 @@ export async function updateYouTubeSettings(data: Record<string, any>) {
 }
 
 export async function getDiscordSettings() {
+  await requireCreator();
   const settings = await getOrCreateSettings();
   return (settings.discord as Record<string, any>) ?? {};
 }

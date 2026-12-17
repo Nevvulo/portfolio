@@ -2,7 +2,7 @@
 
 import { and, eq, sql } from "drizzle-orm";
 import { db } from "../index";
-import { experienceEvents, timeTrackingSessions, users } from "../schema";
+import { blogPosts, experienceEvents, timeTrackingSessions, users } from "../schema";
 import { getCurrentUser, requireUser } from "../auth";
 import { levelFromTotalXp } from "../queries/experience";
 
@@ -30,11 +30,22 @@ async function grantXp(userId: number, amount: number) {
   return null;
 }
 
+/** XP is keyed by post id from the client, so only real, published posts count. */
+async function isPublishedPost(postId: number) {
+  if (!Number.isInteger(postId) || postId <= 0) return false;
+  const post = await db.query.blogPosts.findFirst({
+    where: and(eq(blogPosts.id, postId), eq(blogPosts.status, "published")),
+    columns: { id: true },
+  });
+  return Boolean(post);
+}
+
 /** Grant XP for viewing a post (1-3 XP, once per post per day). */
 export async function grantPostViewXp(postId: number) {
   // Fired for every reader on load: no account, no XP, and no error
   const user = await getCurrentUser();
   if (!user) return;
+  if (!(await isPublishedPost(postId))) return { success: false, reason: "invalid_post" };
   const today = todayStr();
 
   // Check if already granted today for this post
@@ -65,6 +76,7 @@ export async function grantPostViewXp(postId: number) {
 /** Grant XP for first reaction on a post (1 XP, once per post ever). */
 export async function grantReactionXp(postId: number) {
   const user = await requireUser();
+  if (!(await isPublishedPost(postId))) return { success: false, reason: "invalid_post" };
 
   const existing = await db.query.experienceEvents.findFirst({
     where: and(
@@ -90,6 +102,7 @@ export async function grantReactionXp(postId: number) {
 /** Grant XP for commenting (2-3 XP, max 5 per day). */
 export async function grantCommentXp(postId: number) {
   const user = await requireUser();
+  if (!(await isPublishedPost(postId))) return { success: false, reason: "invalid_post" };
   const today = todayStr();
 
   // Count today's comment XP events

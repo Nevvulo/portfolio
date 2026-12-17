@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import styled, { keyframes } from "styled-components";
-import { getMyProfile, getAvailableClaimables, claimTierItem, getLinkedServices, linkServiceAction } from "@/src/db/actions/dashboard";
+import { getMyProfile, getAvailableClaimables, claimTierItem, getLinkedServices } from "@/src/db/actions/dashboard";
 import { RARITY_COLORS, type Rarity } from "../../../constants/rarity";
 import { LOUNGE_COLORS } from "../../../constants/theme";
 import { WidgetContainer } from "./WidgetContainer";
@@ -89,8 +89,7 @@ export function PerksWidget() {
       const data = await res.json();
 
       if (data.linked) {
-        // Persist to DB directly
-        await linkServiceAction(service.slug, data.serviceUserId, data.serviceUsername);
+        // assert-link already saved the link server-side
         queryClient.invalidateQueries({ queryKey: ["linkedServices"] });
         setLinkingStates((prev) => ({ ...prev, [service.slug]: "success" }));
         // Reset to idle after 2 seconds

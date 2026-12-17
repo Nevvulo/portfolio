@@ -4,6 +4,7 @@ import { and, count, eq } from "drizzle-orm";
 import { db } from "../index";
 import { blogReactions, contentHighlights } from "../schema";
 import { getCurrentUser, requireUser } from "../auth";
+import { requestIp } from "@/lib/client-ip";
 
 type ReactionType = "like" | "helpful" | "insightful";
 
@@ -69,7 +70,8 @@ export async function getMyReactionBudget(postId: number) {
 }
 
 /** Get remaining reaction budget for an anonymous user (by IP). */
-export async function getAnonymousReactionBudget(postId: number, ip: string) {
+export async function getAnonymousReactionBudget(postId: number, _clientIp?: string) {
+  const ip = await requestIp();
   const [ipCount] = await db
     .select({ count: count() })
     .from(blogReactions)
@@ -82,16 +84,18 @@ export async function getAnonymousReactionBudget(postId: number, ip: string) {
 export async function addReaction(
   postId: number,
   type: ReactionType,
-  ip?: string,
+  _clientIp?: string,
 ) {
   const user = await getCurrentUser();
+  // the browser-supplied IP is ignored; the limit keys on what the proxy saw
+  const ip = await requestIp();
   const isAuth = !!user;
   const maxPerPost = isAuth ? MAX_REACTIONS_PER_POST_AUTH : MAX_REACTIONS_PER_POST_ANON;
 
   // Check rate limit
   const whereClause = isAuth
     ? and(eq(blogReactions.postId, postId), eq(blogReactions.userId, user!.id))
-    : and(eq(blogReactions.postId, postId), eq(blogReactions.ip, ip!));
+    : and(eq(blogReactions.postId, postId), eq(blogReactions.ip, ip));
 
   const [postCount] = await db
     .select({ count: count() })
@@ -127,16 +131,17 @@ export async function addReaction(
 export async function addReactionBatch(
   postId: number,
   reactions: { type: ReactionType; count: number }[],
-  ip?: string,
+  _clientIp?: string,
 ) {
   const user = await getCurrentUser();
+  const ip = await requestIp();
   const isAuth = !!user;
   const maxPerPost = isAuth ? MAX_REACTIONS_PER_POST_AUTH : MAX_REACTIONS_PER_POST_ANON;
 
   // Check current count
   const whereClause = isAuth
     ? and(eq(blogReactions.postId, postId), eq(blogReactions.userId, user!.id))
-    : and(eq(blogReactions.postId, postId), eq(blogReactions.ip, ip!));
+    : and(eq(blogReactions.postId, postId), eq(blogReactions.ip, ip));
 
   const [postCount] = await db
     .select({ count: count() })

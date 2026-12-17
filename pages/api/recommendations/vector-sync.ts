@@ -1,9 +1,15 @@
+import { bearerToken, secretMatches } from "@/lib/secrets";
 import type { NextApiRequest, NextApiResponse } from "next";
 import { deleteArticleEmbedding, upsertArticleWithEmbedding } from "../../../lib/upstash-vector";
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   if (req.method !== "POST") {
     return res.status(405).json({ error: "Method not allowed" });
+  }
+
+  // Ops-only: rebuilds search/recommendation indexes. Send Authorization: Bearer $ADMIN_SECRET.
+  if (!secretMatches(bearerToken(req.headers.authorization), process.env.ADMIN_SECRET)) {
+    return res.status(401).json({ error: "Unauthorized" });
   }
 
   const { action, slug, title, description, labels, difficulty, contentType, publishedAt } =

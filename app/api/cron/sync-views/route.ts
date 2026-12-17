@@ -1,16 +1,13 @@
 import { sql } from "drizzle-orm";
 import { db } from "@/src/db";
+import { bearerToken, secretMatches } from "@/lib/secrets";
 
 /**
  * Cron: Sync view counts from blog_views table → blog_posts.view_count.
  * Schedule: Hourly via Vercel Cron.
  */
 export async function GET(req: Request) {
-  // Verify cron secret
-  const authHeader = req.headers.get("authorization");
-  // an unset secret must never match "Bearer undefined"
-  const secret = process.env.CRON_SECRET;
-  if (!secret || authHeader !== `Bearer ${secret}`) {
+  if (!secretMatches(bearerToken(req.headers.get("authorization")), process.env.CRON_SECRET)) {
     return new Response("Unauthorized", { status: 401 });
   }
 

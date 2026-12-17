@@ -1,4 +1,4 @@
-import { createHmac } from "crypto";
+import { createHmac, timingSafeEqual } from "node:crypto";
 import { eq } from "drizzle-orm";
 import type { NextApiRequest, NextApiResponse } from "next";
 import { db } from "@/src/db";
@@ -24,9 +24,9 @@ function verifySignature(rawBody: Buffer, signature: string | undefined, secret:
   // YouTube sends X-Hub-Signature as "sha1=<hex>"
   const [algo, hash] = signature.split("=");
   if (algo !== "sha1" || !hash) return false;
-  const expected = createHmac("sha1", secret).update(rawBody).digest("hex");
-  // Constant-time comparison via matching length + digest comparison
-  return expected.length === hash.length && expected === hash;
+  const expected = Buffer.from(createHmac("sha1", secret).update(rawBody).digest("hex"));
+  const given = Buffer.from(hash);
+  return expected.length === given.length && timingSafeEqual(expected, given);
 }
 
 // Simple XML parser for YouTube Atom feed
@@ -62,7 +62,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     if (mode === "subscribe" && challenge) {
       // Return the challenge to verify the subscription
       console.log("Returning challenge for subscription verification");
-      return res.status(200).send(challenge);
+      res.setHeader("Content-Type", "text/plain; charset=utf-8");
+      res.setHeader("X-Content-Type-Options", "nosniff");
+      return res.status(200).send(String(challenge));
     }
 
     return res.status(400).json({ error: "Invalid verification request" });
@@ -73,14 +75,17 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     try {
       const rawBody = await getRawBody(req);
 
-      // Verify HMAC signature if secret is configured
+      // Fail closed: without a secret anyone could POST a fake feed entry and
+      // publish a post as the creator. Subscribe with hub.secret set to this.
       const webhookSecret = process.env.YOUTUBE_WEBHOOK_SECRET;
-      if (webhookSecret) {
-        const signature = req.headers["x-hub-signature"] as string | undefined;
-        if (!verifySignature(rawBody, signature, webhookSecret)) {
-          console.error("YouTube webhook signature verification failed");
-          return res.status(403).json({ error: "Invalid signature" });
-        }
+      if (!webhookSecret) {
+        console.error("YOUTUBE_WEBHOOK_SECRET is not set; rejecting notification");
+        return res.status(503).json({ error: "Webhook not configured" });
+      }
+      const signature = req.headers["x-hub-signature"] as string | undefined;
+      if (!verifySignature(rawBody, signature, webhookSecret)) {
+        console.error("YouTube webhook signature verification failed");
+        return res.status(403).json({ error: "Invalid signature" });
       }
 
       const body = rawBody.toString("utf8");

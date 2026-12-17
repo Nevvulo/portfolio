@@ -1,5 +1,6 @@
 import { and, count, desc, eq, inArray, sql } from "drizzle-orm";
 import { VIDEO_PRIORITY } from "@/constants/features";
+import { canAccessTier } from "../auth-utils";
 import { db } from "../index";
 import {
   articleWatchTime,
@@ -63,6 +64,25 @@ export async function getPostBySlug(slug: string) {
       },
     },
   });
+}
+
+/**
+ * getPostBySlug for untrusted callers (RPC routes, server actions). Drafts and
+ * archived posts are only returned to the creator and staff, and a post above
+ * the viewer's tier comes back without its body, so the paywall can't be
+ * skipped by asking the API directly.
+ */
+export async function getViewablePostBySlug(
+  slug: string,
+  viewer: { tier?: string | null; isCreator?: boolean | null; role?: number | null } | null,
+) {
+  const post = await getPostBySlug(slug);
+  if (!post) return null;
+  const privileged = Boolean(viewer?.isCreator) || (viewer?.role ?? 0) >= 1;
+  if (privileged) return post;
+  if (post.status !== "published") return null;
+  if (!canAccessTier(viewer?.tier, post.visibility)) return { ...post, body: null };
+  return post;
 }
 
 /** All published post slugs (for generateStaticParams). */

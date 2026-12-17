@@ -4,7 +4,7 @@
  */
 import type { NextApiRequest, NextApiResponse } from "next";
 import { desc, eq } from "drizzle-orm";
-import { getPostsForBento, getPostBySlug } from "@/src/db/queries/blog";
+import { getPostsForBento, getViewablePostBySlug } from "@/src/db/queries/blog";
 import { getCurrentUserApi } from "@/src/db/api-auth";
 import { db } from "@/src/db";
 import { articleWatchTime, blogPosts } from "@/src/db/schema";
@@ -40,9 +40,12 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       }
 
       case "getPostBySlug": {
-        const slug = params.slug as string;
-        if (!slug) return res.status(400).json({ error: "slug is required" });
-        const post = await getPostBySlug(slug);
+        const slug = params.slug;
+        if (!slug || typeof slug !== "string") {
+          return res.status(400).json({ error: "slug is required" });
+        }
+        const viewer = await getCurrentUserApi(req);
+        const post = await getViewablePostBySlug(slug, viewer);
         return res.json(post ?? null);
       }
 

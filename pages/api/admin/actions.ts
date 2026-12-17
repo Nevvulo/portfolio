@@ -118,6 +118,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
       // ── YouTube Settings ──────────────────────────────
       case "getYouTubeSettings": {
+        await requireCreatorApi(req);
         const settings = await getOrCreateSettings();
         return res.json((settings.youtube as Record<string, any>) ?? {});
       }
@@ -134,6 +135,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
       // ── Discord Settings ──────────────────────────────
       case "getDiscordSettings": {
+        await requireCreatorApi(req);
         const settings = await getOrCreateSettings();
         return res.json((settings.discord as Record<string, any>) ?? {});
       }

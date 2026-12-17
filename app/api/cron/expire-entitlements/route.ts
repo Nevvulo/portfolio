@@ -2,6 +2,7 @@ import { and, isNotNull, lt, ne } from "drizzle-orm";
 import { db } from "@/src/db";
 import { users } from "@/src/db/schema";
 import { recomputeUserEntitlement } from "@/src/lib/stripe/sync";
+import { bearerToken, secretMatches } from "@/lib/secrets";
 
 /**
  * Cron: re-derive tiers whose stored expiry has passed (hourly, from the gg
@@ -14,9 +15,7 @@ import { recomputeUserEntitlement } from "@/src/lib/stripe/sync";
  * resolveEntitlement keeps them on while Stripe says active/past_due.
  */
 export async function GET(req: Request) {
-  const secret = process.env.CRON_SECRET;
-  // an unset secret must never match "Bearer undefined"
-  if (!secret || req.headers.get("authorization") !== `Bearer ${secret}`) {
+  if (!secretMatches(bearerToken(req.headers.get("authorization")), process.env.CRON_SECRET)) {
     return new Response("Unauthorized", { status: 401 });
   }
 

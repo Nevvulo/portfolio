@@ -1,13 +1,7 @@
 import type { NextApiRequest, NextApiResponse } from "next";
+import { clientIpFrom } from "@/lib/client-ip";
 
 export default function handler(req: NextApiRequest, res: NextApiResponse) {
-  // Get client IP from various headers (Vercel, Cloudflare, etc.) or socket
-  const ip =
-    (req.headers["x-forwarded-for"] as string)?.split(",")[0]?.trim() ||
-    (req.headers["x-real-ip"] as string) ||
-    (req.headers["cf-connecting-ip"] as string) ||
-    req.socket.remoteAddress ||
-    "unknown";
-
+  const ip = clientIpFrom((name) => req.headers[name], req.socket.remoteAddress);
   res.status(200).json({ ip });
 }

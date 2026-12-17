@@ -2,8 +2,9 @@
 
 import { and, asc, eq } from "drizzle-orm";
 import { db } from "../index";
-import { featuredContent, tierClaimRecords, tierClaimables, users } from "../schema";
+import { featuredContent, tierClaimRecords, tierClaimables } from "../schema";
 import { getCurrentUser, requireUser } from "../auth";
+import { canAccessTier } from "../auth-utils";
 import { getUserWidgetInteractions } from "../queries/dashboard";
 import { getTodayXpBreakdown } from "../queries/experience";
 
@@ -83,7 +84,10 @@ export async function claimTierItem(tierClaimableId: number) {
   const claimable = await db.query.tierClaimables.findFirst({
     where: eq(tierClaimables.id, tierClaimableId),
   });
-  if (!claimable) throw new Error("Claimable not found");
+  if (!claimable || !claimable.isActive) throw new Error("Claimable not found");
+  if (!canAccessTier(user.tier, claimable.requiredTier)) {
+    throw new Error("Your tier doesn't include this item");
+  }
 
   const existingClaim = await db.query.tierClaimRecords.findFirst({
     where: and(
@@ -109,15 +113,3 @@ export async function getLinkedServices() {
   return services ?? [];
 }
 
-/** Link a service for the current user (persist to DB). */
-export async function linkServiceAction(slug: string, serviceUserId?: string, serviceUsername?: string) {
-  const user = await requireUser();
-  const existing = (user.linkedServices as Array<{ slug: string; serviceUserId?: string; serviceUsername?: string; linkedAt: number }> | null) ?? [];
-
-  // Check if already linked
-  if (existing.some((s) => s.slug === slug)) return { success: true };
-
-  const updated = [...existing, { slug, serviceUserId, serviceUsername, linkedAt: Date.now() }];
-  await db.update(users).set({ linkedServices: updated }).where(eq(users.id, user.id));
-  return { success: true };
-}

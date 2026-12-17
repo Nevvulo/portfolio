@@ -5,7 +5,7 @@
  * These allow Client Components to call server-only queries via Server Actions.
  */
 
-import { getPostsForBento, getPostBySlug } from "../queries/blog";
+import { getPostsForBento, getViewablePostBySlug } from "../queries/blog";
 import { getStreamSettings, getUpcomingEvents, getLiveStat } from "../queries/stream";
 import { getFeaturedGames, getFeaturedSoftware } from "../queries/software";
 import { getCurrentUser } from "../auth";
@@ -45,7 +45,7 @@ export async function getLiveStatAction(key: string) {
 
 /** Get a post by slug (client-callable). */
 export async function getPostBySlugAction(slug: string) {
-  return getPostBySlug(slug);
+  return getViewablePostBySlug(slug, await getCurrentUser());
 }
 
 /** Get a post by slug for editing (checks permission, client-callable). */

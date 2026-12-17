@@ -1,13 +1,13 @@
 import type { NextApiRequest, NextApiResponse } from "next";
+import { secretMatches } from "@/lib/secrets";
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   if (req.method !== "POST") {
     return res.status(405).json({ error: "Method not allowed" });
   }
 
-  // Admin API key auth
-  const apiKey = req.headers["x-api-key"];
-  if (apiKey !== process.env.INVENTORY_API_KEY) {
+  // Server-to-server auth (Netvulo / internal callers)
+  if (!secretMatches(req.headers["x-api-key"], process.env.INVENTORY_API_KEY)) {
     return res.status(401).json({ error: "Unauthorized" });
   }
 

@@ -1,3 +1,5 @@
+import { bearerToken, secretMatches } from "@/lib/secrets";
+
 /**
  * Cron: Flush buffered watch time from Redis → Postgres.
  * Schedule: Every 5 minutes via Vercel Cron.
@@ -6,10 +8,7 @@
  * and upserts them into the article_watch_time table.
  */
 export async function GET(req: Request) {
-  const authHeader = req.headers.get("authorization");
-  // an unset secret must never match "Bearer undefined"
-  const secret = process.env.CRON_SECRET;
-  if (!secret || authHeader !== `Bearer ${secret}`) {
+  if (!secretMatches(bearerToken(req.headers.get("authorization")), process.env.CRON_SECRET)) {
     return new Response("Unauthorized", { status: 401 });
   }
 
