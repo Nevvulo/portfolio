@@ -2,7 +2,7 @@
 
 import { AnimatePresence, m } from "framer-motion";
 import { CalendarDays, Check, PenLine } from "lucide-react";
-import { type RefObject, useCallback, useEffect, useRef, useState } from "react";
+import { type RefObject, useCallback, useEffect, useId, useRef, useState } from "react";
 import styled, { createGlobalStyle, css } from "styled-components";
 import { Annotation } from "@/components/decor/Annotation";
 import { Sparkle } from "@/components/decor/Sparkle";
@@ -152,6 +152,7 @@ export function Consultancy() {
   const stageRef = useRef<HTMLElement>(null);
   const closeRef = useRef<HTMLDivElement>(null);
   const focused = useStageFocus(stageRef);
+  const tabsId = useId();
 
   const [path, setPath] = useState<ConsultancyPath | null>(null);
   const [visited, setVisited] = useState<Record<ConsultancyPath, boolean>>({
@@ -175,6 +176,7 @@ export function Consultancy() {
   const { headline, paths, story } = CONSULTANCY;
 
   return (
+    // biome-ignore lint/correctness/useUniqueElementIds: the /#consultancy anchor target (availability badge, inquiry emails); the section renders once
     <Stage
       ref={stageRef}
       id="consultancy"
@@ -244,6 +246,7 @@ export function Consultancy() {
                 transition={{ duration: 0.28, ease: EASE_ARRAY.exit }}
               >
                 <FadeUp variant="lift" delay={220}>
+                  {/* biome-ignore lint/a11y/useSemanticElements: a <fieldset> brings UA border/padding/min-inline-size that would break the two-card grid */}
                   <Picker role="group" aria-label="How would you like to get started?">
                     <PathCard type="button" $primary onClick={() => choose("book")}>
                       <PathIcon $primary>
@@ -285,9 +288,9 @@ export function Consultancy() {
                         key={key}
                         type="button"
                         role="tab"
-                        id={`consultancy-tab-${key}`}
+                        id={`${tabsId}-tab-${key}`}
                         aria-selected={path === key}
-                        aria-controls={`consultancy-panel-${key}`}
+                        aria-controls={`${tabsId}-panel-${key}`}
                         onClick={() => choose(key)}
                       >
                         {path === key && (
@@ -315,9 +318,9 @@ export function Consultancy() {
                     loses a half-booked slot or a half-written message */}
                 {visited.book && (
                   <PanelSlot
-                    id="consultancy-panel-book"
+                    id={`${tabsId}-panel-book`}
                     role="tabpanel"
-                    aria-labelledby="consultancy-tab-book"
+                    aria-labelledby={`${tabsId}-tab-book`}
                     hidden={path !== "book"}
                   >
                     {booked ? (
@@ -363,9 +366,9 @@ export function Consultancy() {
 
                 {visited.form && (
                   <PanelSlot
-                    id="consultancy-panel-form"
+                    id={`${tabsId}-panel-form`}
                     role="tabpanel"
-                    aria-labelledby="consultancy-tab-form"
+                    aria-labelledby={`${tabsId}-tab-form`}
                     hidden={path !== "form"}
                   >
                     {sent ? (

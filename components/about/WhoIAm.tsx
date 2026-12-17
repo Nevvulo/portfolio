@@ -22,11 +22,7 @@ export function WhoIAm() {
 
   return (
     <Chapter aria-labelledby={titleId}>
-      <SectionHeader
-        id={titleId}
-        annotation={COPY.annotation || undefined}
-        title={COPY.title}
-      />
+      <SectionHeader id={titleId} annotation={COPY.annotation || undefined} title={COPY.title} />
 
       <Story stagger={STAGGER_MS}>
         <Lead>{rich(COPY.lead)}</Lead>

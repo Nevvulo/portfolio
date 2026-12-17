@@ -1,10 +1,10 @@
-import { scrollBehavior } from "@/lib/motion";
 import { AnimatePresence, m, useReducedMotion } from "framer-motion";
 import { ChevronDown, ChevronUp, MoreVertical, X } from "lucide-react";
 import { type ReactNode, type RefObject, useCallback, useEffect, useRef, useState } from "react";
 import styled from "styled-components";
 import { NevuloLockup } from "@/components/brand/NevuloLockup";
 import { DUR, EASE_ARRAY } from "@/constants/motion";
+import { scrollBehavior } from "@/lib/motion";
 import type { TOCItem } from "./TableOfContents";
 
 const ENTER = { duration: DUR.hover / 1000, ease: EASE_ARRAY.silk };
@@ -181,10 +181,7 @@ export function MobileTOCBar({
           <AnimatePresence>
             {toolbarOpen && (
               <>
-                <ToolbarOverlay
-                  {...presence(reduceMotion)}
-                  onClick={() => setToolbarOpen(false)}
-                />
+                <ToolbarOverlay {...presence(reduceMotion)} onClick={() => setToolbarOpen(false)} />
                 <ToolbarDropdown {...presence(reduceMotion, { y: -8, scale: 0.95 })}>
                   {toolbarContent}
                 </ToolbarDropdown>
@@ -383,11 +380,7 @@ const TOCItemButton = styled.button<{ $level: 2 | 3; $isActive: boolean }>`
   font-size: 14px;
   font-weight: ${(props) => (props.$level === 2 ? 500 : 400)};
   color: ${(props) =>
-    props.$isActive
-      ? "var(--rose)"
-      : props.$level === 2
-        ? "var(--ink-muted)"
-        : "var(--ink-faint)"};
+    props.$isActive ? "var(--rose)" : props.$level === 2 ? "var(--ink-muted)" : "var(--ink-faint)"};
   cursor: pointer;
   transition:
     color var(--dur-micro) var(--ease-silk),

@@ -124,11 +124,13 @@ export default function SupportThanks() {
 
           {syncStatus === "synced" && clerkPlan && (
             <TierIcon size="sm">
+              {/* biome-ignore lint/performance/noImgElement: static brand SVG */}
               <img src={tierIcon} alt={tierName} width={72} height={72} />
             </TierIcon>
           )}
 
           {syncStatus === "syncing" && (
+            // biome-ignore lint/a11y/useSemanticElements: renders as a block <p> via FadeUp; <output> would change its layout
             <SyncStatus forwardedAs="p" size="sm" immediate delay={340} role="status">
               <Spinner aria-hidden="true">
                 <Loader2 size={16} />
@@ -152,15 +154,19 @@ export default function SupportThanks() {
           )}
 
           {syncStatus === "synced" && !founderNumber && (
+            // biome-ignore lint/a11y/useSemanticElements: renders as a block <p> via FadeUp; <output> would change its layout
             <SyncStatus forwardedAs="p" size="sm" role="status">
               Your perks are ready.
             </SyncStatus>
           )}
 
           <WhatNext>
-            <WhatNextTitle forwardedAs="h2" size="sm">What&apos;s next?</WhatNextTitle>
+            <WhatNextTitle forwardedAs="h2" size="sm">
+              What&apos;s next?
+            </WhatNextTitle>
             <NextList forwardedAs="ul" size="sm" stagger={60}>
               {nextSteps.map((step, i) => (
+                // biome-ignore lint/suspicious/noArrayIndexKey: fixed list that never reorders; one item's text varies by tier, so it isn't a stable key
                 <NextItem key={i}>
                   {step.href ? (
                     <NextLink

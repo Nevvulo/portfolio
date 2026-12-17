@@ -1,8 +1,8 @@
-import { SignInButton, UserButton, useUser } from "@/src/lib/auth";
 import { useQuery as useRQ } from "@tanstack/react-query";
 import { useId } from "react";
 import styled, { keyframes } from "styled-components";
 import { getMyExperience } from "@/src/db/actions/experience";
+import { SignInButton, UserButton, useUser } from "@/src/lib/auth";
 
 interface UserInfoCardProps {
   className?: string;

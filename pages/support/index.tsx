@@ -1,4 +1,3 @@
-import { PageFooter } from "@/components/editorial/Colophon";
 import { EmbeddedCheckout, EmbeddedCheckoutProvider } from "@stripe/react-stripe-js";
 import { loadStripe } from "@stripe/stripe-js";
 import { CornerDownRight, Crown } from "lucide-react";
@@ -10,6 +9,7 @@ import useSWR from "swr";
 import { SupporterBadge } from "@/components/badges/supporter-badge";
 import { NevuloLockup } from "@/components/brand/NevuloLockup";
 import { Sparkle } from "@/components/decor/Sparkle";
+import { PageFooter } from "@/components/editorial/Colophon";
 import { SectionHeader } from "@/components/editorial/SectionHeader";
 import { DrawOnLine } from "@/components/motion/DrawOn";
 import { FadeUp } from "@/components/motion/FadeUp";
@@ -24,7 +24,8 @@ import { useVeil, type VeilSettings } from "@/lib/veil-store";
 import { SignedIn, SignedOut } from "@/src/lib/auth";
 import type { FounderSpotsResponse } from "../api/founder/spots";
 
-const stripePromise = loadStripe(process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY!);
+const STRIPE_KEY = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY;
+const stripePromise = STRIPE_KEY ? loadStripe(STRIPE_KEY) : null;
 
 /** Spec §10.2: the warm, generous veil of the support pages */
 const SUPPORT_VEIL: Partial<VeilSettings> = {
@@ -153,7 +154,8 @@ function FounderBanner() {
       <LimitedTag>limited</LimitedTag>
       <FounderText>
         The first 10 supporters get access to a special <FounderWord>Founder</FounderWord> badge
-        with additional content. Subscribe below, only <SpotsCount>{data.spotsRemaining}</SpotsCount>{" "}
+        with additional content. Subscribe below, only{" "}
+        <SpotsCount>{data.spotsRemaining}</SpotsCount>{" "}
         {data.spotsRemaining === 1 ? "spot" : "spots"} left.
       </FounderText>
     </FounderNote>
@@ -196,9 +198,11 @@ function PlanCard({
   const hasAnnualOption = annualMonthlyPrice !== null && annualMonthlyPrice > 0;
   const lifetimePrice = planSlug === PLANS.SUPER_LEGEND_2 ? 275 : 149.99;
   const displayPrice =
-    billingPeriod === "lifetime" ? lifetimePrice
-    : billingPeriod === "annual" && hasAnnualOption ? annualMonthlyPrice
-    : monthlyPrice;
+    billingPeriod === "lifetime"
+      ? lifetimePrice
+      : billingPeriod === "annual" && hasAnnualOption
+        ? annualMonthlyPrice
+        : monthlyPrice;
 
   // Determine if this exact plan+period combo is active
   const isExactPlanActive =
@@ -250,9 +254,9 @@ function PlanCard({
   const body = (
     <>
       <Perks>
-        {features.map((feature, index) =>
+        {features.map((feature) =>
           "isSpecial" in feature && feature.isSpecial ? (
-            <Perk key={index}>
+            <Perk key={feature.title}>
               <IncludesIcon aria-hidden="true">
                 <CornerDownRight size={15} />
               </IncludesIcon>
@@ -262,7 +266,7 @@ function PlanCard({
               </div>
             </Perk>
           ) : (
-            <Perk key={index}>
+            <Perk key={feature.title}>
               <PerkBullet>
                 {/* honey sparkle bullets are the ticket's signature (spec §7.8) */}
                 {featured ? <Sparkle size={10} tone="honey" /> : <PerkDot />}
@@ -293,7 +297,13 @@ function PlanCard({
               onClick={() => onCheckout?.(billingPeriod)}
               disabled={isCheckoutLoading}
             >
-              {isCheckoutLoading ? "Redirecting…" : billingPeriod === "lifetime" ? "Buy lifetime" : isOtherPlanActive || isSwitchingPeriod ? "Switch to this plan" : "Subscribe"}
+              {isCheckoutLoading
+                ? "Redirecting…"
+                : billingPeriod === "lifetime"
+                  ? "Buy lifetime"
+                  : isOtherPlanActive || isSwitchingPeriod
+                    ? "Switch to this plan"
+                    : "Subscribe"}
             </Button>
           )}
         </SignedIn>
@@ -351,7 +361,8 @@ function CustomPricingTable() {
   // The live paid plan, for the cards' Active / Manage states
   const activePlan = status?.clerkPlanStatus === "active" ? status.clerkPlan : null;
   const billingPeriod = status?.billing?.period ?? null;
-  const activePlanPeriod = billingPeriod === "month" || billingPeriod === "annual" ? billingPeriod : null;
+  const activePlanPeriod =
+    billingPeriod === "month" || billingPeriod === "annual" ? billingPeriod : null;
 
   async function handleCheckout(planSlug: string, period: BillingPeriod) {
     const priceId = STRIPE_PRICE_MAP[planSlug]?.[period];
@@ -416,7 +427,7 @@ function CustomPricingTable() {
           isActive={activePlan === PLANS.SUPER_LEGEND}
           isOtherPlanActive={!!activePlan && activePlan !== PLANS.SUPER_LEGEND}
           monthlyPrice={4.99}
-          annualMonthlyPrice={4.20}
+          annualMonthlyPrice={4.2}
           activePlanPeriod={activePlan === PLANS.SUPER_LEGEND ? activePlanPeriod : null}
           onCheckout={(period) => handleCheckout(PLANS.SUPER_LEGEND, period)}
           onManageSubscription={handleManageSubscription}

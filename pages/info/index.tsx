@@ -1,5 +1,5 @@
 import Head from "next/head";
-import { Fragment, type ComponentType } from "react";
+import { type ComponentType, Fragment } from "react";
 import styled from "styled-components";
 import { Masthead } from "@/components/about/Masthead";
 import { SayHi } from "@/components/about/SayHi";

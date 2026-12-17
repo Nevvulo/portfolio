@@ -5,8 +5,11 @@
 import { and, eq } from "drizzle-orm";
 import type { NextApiRequest, NextApiResponse } from "next";
 import { db } from "@/src/db";
+import { getUserByUsername } from "@/src/db/actions/profile";
 import { getCurrentUserApi, requireUserApi } from "@/src/db/api-auth";
 import { blogPosts, users } from "@/src/db/schema";
+import type { ProfileLink } from "@/src/db/types";
+import { parseProfileLinks } from "@/src/lib/profile-links";
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   if (req.method !== "POST") {
@@ -18,25 +21,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
     switch (action) {
       case "getUserByUsername": {
-        const user = await db.query.users.findFirst({
-          where: eq(users.username, params.username),
-          columns: {
-            id: true,
-            username: true,
-            displayName: true,
-            avatarUrl: true,
-            bannerUrl: true,
-            bannerFocalY: true,
-            bio: true,
-            tier: true,
-            isCreator: true,
-            discordHighestRole: true,
-            discordBooster: true,
-            profileLinks: true,
-            createdAt: true,
-          },
-        });
-        return res.json(user ?? null);
+        return res.json(await getUserByUsername(params.username));
       }
 
       case "getMeForProfile": {
@@ -84,7 +69,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         });
         const collabPosts = allPublished.filter((p) => {
           const collabs = p.collaborators as number[] | null;
-          return collabs && collabs.includes(params.userId) && p.authorId !== params.userId;
+          return collabs?.includes(params.userId) && p.authorId !== params.userId;
         });
         return res.json([
           ...authorPosts.map((p) => ({ ...p, isAuthor: true })),
@@ -94,7 +79,13 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
       case "updateProfileLinks": {
         const user = await requireUserApi(req);
-        await db.update(users).set({ profileLinks: params.links }).where(eq(users.id, user.id));
+        let profileLinks: ProfileLink[];
+        try {
+          profileLinks = parseProfileLinks(params.links);
+        } catch (err) {
+          return res.status(400).json({ error: (err as Error).message });
+        }
+        await db.update(users).set({ profileLinks }).where(eq(users.id, user.id));
         return res.json({ ok: true });
       }
 

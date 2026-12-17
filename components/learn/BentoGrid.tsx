@@ -1,9 +1,9 @@
 "use client";
 
 import styled from "styled-components";
-import { FadeUp, FadeUpGroup } from "../motion/FadeUp";
 import { Magnetize } from "../effects/Magnetize";
 import { Skeleton } from "../generics/skeleton";
+import { FadeUp, FadeUpGroup } from "../motion/FadeUp";
 import { BentoCard, type BentoCardProps } from "./BentoCard";
 
 interface BentoGridProps {

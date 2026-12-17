@@ -5,15 +5,9 @@ import { useCallback, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import styled from "styled-components";
 import { updateProfileLinks } from "@/src/db/client/profile";
+import type { ProfileLink } from "@/src/db/types";
 import { getServiceByKey, PROFILE_SERVICES } from "../../constants/profile-links";
 import { LOUNGE_COLORS } from "../../constants/theme";
-
-interface ProfileLink {
-  type: "service" | "custom";
-  serviceKey?: string;
-  url: string;
-  title?: string;
-}
 
 interface ProfileLinkEditorProps {
   isOpen: boolean;

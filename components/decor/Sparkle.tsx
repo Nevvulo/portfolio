@@ -34,7 +34,14 @@ export const SPARKLE_PATH =
  * are CSS (styles/motion.css) and are static under reduced motion; without JS
  * the sparkle simply sits at rest.
  */
-export function Sparkle({ size = 12, tone = "rose", pop, twinkle, className, style }: SparkleProps) {
+export function Sparkle({
+  size = 12,
+  tone = "rose",
+  pop,
+  twinkle,
+  className,
+  style,
+}: SparkleProps) {
   // Only a popping sparkle waits for its reveal; the observer is skipped otherwise
   const ref = useReveal<HTMLSpanElement>();
   const dimension = size === "inline" ? "0.7em" : `${size}px`;
@@ -58,7 +65,7 @@ export function Sparkle({ size = 12, tone = "rose", pop, twinkle, className, sty
         } as CSSProperties
       }
     >
-      <svg viewBox="0 0 24 24" focusable="false">
+      <svg viewBox="0 0 24 24" focusable="false" aria-hidden="true">
         <path d={SPARKLE_PATH} fill="currentColor" />
       </svg>
     </span>

@@ -237,15 +237,17 @@ const Char = styled.span<{ $out?: boolean; $delay: number; $animate?: boolean; $
 
   ${(props) =>
     props.$animate &&
-    (props.$out
-      ? css`
+    (
+      props.$out
+        ? css`
           animation: ${charOut} ${OUT_DURATION_MS}ms var(--ease-silk) both;
           animation-delay: ${props.$delay}ms;
         `
-      : css`
+        : css`
           animation: ${charIn} ${CHAR_DURATION_MS}ms var(--ease-silk) both;
           animation-delay: ${props.$delay}ms;
-        `)}
+        `
+    )}
 
   @media (prefers-reduced-motion: reduce) {
     animation: none;

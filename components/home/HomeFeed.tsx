@@ -3,10 +3,10 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import Link from "next/link";
 import styled from "styled-components";
 import { BadgeType } from "../../constants/badges";
-import type { BentoCardProps } from "../learn/BentoCard";
 import { SupporterBadge } from "../badges/supporter-badge";
-import { SkeletonImage } from "../blog/skeleton-image";
 import { Label } from "../blog/labels";
+import { SkeletonImage } from "../blog/skeleton-image";
+import type { BentoCardProps } from "../learn/BentoCard";
 import { PlayDisc, ReadTime, VideoDuration, VideoThumb } from "../learn/card-media";
 
 interface HomeFeedProps {
@@ -33,7 +33,17 @@ export function HomeFeed({ posts }: HomeFeedProps) {
 }
 
 function HomeFeedCard({ post }: { post: BentoCardProps }) {
-  const { slug, title, description, coverImage, contentType, youtubeId, labels, readTimeMins, visibility } = post;
+  const {
+    slug,
+    title,
+    description,
+    coverImage,
+    contentType,
+    youtubeId,
+    labels,
+    readTimeMins,
+    visibility,
+  } = post;
   const isVideo = contentType === "video";
   const isTierLocked = visibility === "tier1" || visibility === "tier2";
 
@@ -224,6 +234,7 @@ export function HomeFeedSkeleton() {
   return (
     <FeedGrid>
       {[...Array(6)].map((_, i) => (
+        // biome-ignore lint/suspicious/noArrayIndexKey: fixed-length skeleton grid
         <SkeletonCard key={i} />
       ))}
     </FeedGrid>

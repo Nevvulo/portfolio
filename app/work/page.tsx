@@ -1,7 +1,12 @@
-import { pageMeta } from "@/lib/seo";
 import type { Metadata, Viewport } from "next";
 import { Suspense } from "react";
-import { getProjectsByTimeline, getTimelineYears, getTechnologiesByKeys, getRolesByKeys } from "@/src/db/queries/projects";
+import { pageMeta } from "@/lib/seo";
+import {
+  getProjectsByTimeline,
+  getRolesByKeys,
+  getTechnologiesByKeys,
+  getTimelineYears,
+} from "@/src/db/queries/projects";
 import { getAllPublicSoftware } from "@/src/db/queries/software";
 import type { Project, Software } from "@/src/db/types";
 import WorkPage from "./WorkPage";

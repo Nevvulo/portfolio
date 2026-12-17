@@ -20,8 +20,8 @@ import {
 } from "./session";
 import { type AuthUser, toAuthUser } from "./types";
 
-export type { AuthUser } from "./types";
 export { isAuthConfigured } from "./session";
+export type { AuthUser } from "./types";
 
 export interface AuthResult {
   userId: string | null;
@@ -52,7 +52,9 @@ export async function getPagesSession(req: RequestLike): Promise<VerifiedSession
   try {
     const name = sessionCookieName();
     const cookie = req.cookies?.[name] ?? readCookieFromHeader(headerValue(req, "cookie"), name);
-    const fromProxy = headerValue(req, MIDDLEWARE_HEADER) ? headerValue(req, SESSION_HEADER) : undefined;
+    const fromProxy = headerValue(req, MIDDLEWARE_HEADER)
+      ? headerValue(req, SESSION_HEADER)
+      : undefined;
     return await verifySealedSession(fromProxy, cookie);
   } catch {
     return null;

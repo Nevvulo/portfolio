@@ -67,7 +67,7 @@ html.reveal-ready [data-reveal-group]:not(.is-in) > .mag-wrap > * {
 
   /* blur only where it is wanted: never on lift, never with blur={false} */
   html.reveal-ready
-    [data-reveal]:not(.is-in):not([data-reveal-variant="lift"], [data-reveal-blur="false"]),
+  [data-reveal]:not(.is-in):not([data-reveal-variant="lift"], [data-reveal-blur="false"]),
   html.reveal-ready
     [data-reveal-group]:not(.is-in):not([data-reveal-variant="lift"], [data-reveal-blur="false"])
     > :not(.mag-wrap),
@@ -112,10 +112,13 @@ html.reveal-ready [data-reveal-group]:not(.is-in) > .mag-wrap > * {
 
   html.reveal-ready [data-annotation].is-in:not(.reveal-done) {
     transition-property: opacity, translate, scale, filter, rotate;
-    transition-duration: var(--rv-o), var(--rv-t), var(--rv-t), var(--rv-f), var(--dur-petal, 520ms);
+    transition-duration:
+      var(--rv-o), var(--rv-t), var(--rv-t), var(--rv-f), var(--dur-petal, 520ms);
     transition-timing-function:
-      var(--ease-silk, cubic-bezier(0.16, 1, 0.3, 1)), var(--ease-silk, cubic-bezier(0.16, 1, 0.3, 1)),
-      var(--ease-silk, cubic-bezier(0.16, 1, 0.3, 1)), var(--ease-silk, cubic-bezier(0.16, 1, 0.3, 1)),
+      var(--ease-silk, cubic-bezier(0.16, 1, 0.3, 1)),
+      var(--ease-silk, cubic-bezier(0.16, 1, 0.3, 1)),
+      var(--ease-silk, cubic-bezier(0.16, 1, 0.3, 1)),
+      var(--ease-silk, cubic-bezier(0.16, 1, 0.3, 1)),
       var(--ease-petal, cubic-bezier(0.34, 1.36, 0.64, 1));
   }
 }
@@ -164,7 +167,8 @@ html.reveal-ready [data-rise]:not(.is-in) [data-rise-word] {
 
 @media (prefers-reduced-motion: no-preference) {
   html.reveal-ready [data-draw="path"] {
-    transition: stroke-dashoffset var(--draw-dur, 800ms) var(--ease-silk, cubic-bezier(0.16, 1, 0.3, 1))
+    transition: stroke-dashoffset var(--draw-dur, 800ms)
+      var(--ease-silk, cubic-bezier(0.16, 1, 0.3, 1))
       calc(var(--rdel, 0ms) + var(--draw-delay, 0ms));
   }
 
@@ -229,7 +233,8 @@ html.reveal-ready [data-rise]:not(.is-in) [data-rise-word] {
 
 @media (prefers-reduced-motion: no-preference) {
   html.reveal-ready [data-highlight]::before {
-    transition: scale 700ms var(--ease-silk, cubic-bezier(0.16, 1, 0.3, 1)) calc(var(--rdel, 0ms) + 300ms);
+    transition: scale 700ms var(--ease-silk, cubic-bezier(0.16, 1, 0.3, 1))
+      calc(var(--rdel, 0ms) + 300ms);
   }
 
   html.reveal-ready [data-highlight]:not(.is-in)::before,
@@ -263,15 +268,16 @@ html.reveal-ready [data-rise]:not(.is-in) [data-rise-word] {
   /* 8.4s loop: 4.2s each way, alternating — in step with the star field, a
      glint rather than a blink */
   [data-sparkle][data-twinkle] > svg {
-    animation: nev-sparkle-twinkle 4.2s var(--ease-sway, cubic-bezier(0.37, 0, 0.63, 1)) infinite alternate;
+    animation: nev-sparkle-twinkle 4.2s var(--ease-sway, cubic-bezier(0.37, 0, 0.63, 1)) infinite
+      alternate;
   }
 
   html.reveal-ready [data-sparkle][data-pop] {
     transition:
       scale var(--dur-petal, 520ms) var(--ease-petal, cubic-bezier(0.34, 1.36, 0.64, 1))
-        calc(var(--rdel, 0ms) + var(--pop-delay, 0ms)),
+      calc(var(--rdel, 0ms) + var(--pop-delay, 0ms)),
       rotate var(--dur-petal, 520ms) var(--ease-petal, cubic-bezier(0.34, 1.36, 0.64, 1))
-        calc(var(--rdel, 0ms) + var(--pop-delay, 0ms));
+      calc(var(--rdel, 0ms) + var(--pop-delay, 0ms));
   }
 
   html.reveal-ready [data-sparkle][data-pop]:not(.is-in),
@@ -340,6 +346,7 @@ html.intro-soft [data-hero-mark] {
 
 /* ---- Print: everything at rest ------------------------------------------ */
 
+/* biome-ignore-start lint/style/noDescendingSpecificity lint/complexity/noImportantStyles: print must beat every armed/hidden reveal and intro state (higher-specificity selectors and inline animation styles), so !important decides, not source order or specificity */
 @media print {
   [data-reveal],
   [data-reveal-group] > *,
@@ -354,6 +361,7 @@ html.intro-soft [data-hero-mark] {
     filter: none !important;
   }
 }
+/* biome-ignore-end lint/style/noDescendingSpecificity lint/complexity/noImportantStyles: end of the block above */
 
 /* ---- Reduced motion: no animation, no transition, anywhere ------------- */
 /* The final word on motion: with prefers-reduced-motion every CSS animation
@@ -362,6 +370,7 @@ html.intro-soft [data-hero-mark] {
    (lib/theme-boot.ts) and framer animations are skipped (MotionGate), so the
    page is simply shown at rest. */
 
+/* biome-ignore-start lint/style/noDescendingSpecificity lint/complexity/noImportantStyles: the reduced-motion catch-all must override every animation and transition (any specificity, inline styles included), so !important decides, not source order or specificity */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -374,3 +383,4 @@ html.intro-soft [data-hero-mark] {
     scroll-behavior: auto !important;
   }
 }
+/* biome-ignore-end lint/style/noDescendingSpecificity lint/complexity/noImportantStyles: end of the block above */

@@ -285,8 +285,7 @@ const ToolbarButton = styled(m.button)<{
   border: none;
   background: ${(props) =>
     props.$isActive ? "color-mix(in srgb, var(--rose-fill) 20%, transparent)" : "transparent"};
-  color: ${(props) =>
-    props.$isActive || props.$isHighlighting ? "var(--rose)" : "var(--ink)"};
+  color: ${(props) => (props.$isActive || props.$isHighlighting ? "var(--rose)" : "var(--ink)")};
   font-family: var(--font-sans);
   font-size: 13.5px;
   font-weight: 500;

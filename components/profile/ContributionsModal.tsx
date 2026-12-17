@@ -114,7 +114,7 @@ export function ContributionsModal({ isOpen, onClose, userId, userName }: Contri
                           {post.description && (
                             <CardDescription>
                               {post.description.length > 120
-                                ? post.description.slice(0, 120) + "..."
+                                ? `${post.description.slice(0, 120)}...`
                                 : post.description}
                             </CardDescription>
                           )}
@@ -300,7 +300,9 @@ const RoleBadge = styled.span<{ $role: "author" | "collaborator" }>`
   border-radius: var(--r-xs);
   margin-left: 4px;
   background: ${(p) =>
-    p.$role === "author" ? "color-mix(in srgb, var(--lilac) 20%, transparent)" : "rgba(255, 184, 0, 0.2)"};
+    p.$role === "author"
+      ? "color-mix(in srgb, var(--lilac) 20%, transparent)"
+      : "rgba(255, 184, 0, 0.2)"};
   color: ${(p) => (p.$role === "author" ? LOUNGE_COLORS.tier1 : "#ffb800")};
 `;
 

@@ -5,12 +5,12 @@
  * These allow Client Components to call server-only queries via Server Actions.
  */
 
-import { getPostsForBento, getViewablePostBySlug } from "../queries/blog";
-import { getStreamSettings, getUpcomingEvents, getLiveStat } from "../queries/stream";
-import { getFeaturedGames, getFeaturedSoftware } from "../queries/software";
-import { getCurrentUser } from "../auth";
 import { eq } from "drizzle-orm";
+import { getCurrentUser } from "../auth";
 import { db } from "../index";
+import { getPostsForBento, getViewablePostBySlug } from "../queries/blog";
+import { getFeaturedGames, getFeaturedSoftware } from "../queries/software";
+import { getStreamSettings, getUpcomingEvents } from "../queries/stream";
 import { blogPosts } from "../schema";
 
 /** Get all published bento posts (client-callable). */
@@ -36,11 +36,6 @@ export async function getFeaturedGamesAction() {
 /** Get featured software (non-games) (client-callable). */
 export async function getFeaturedSoftwareAction() {
   return getFeaturedSoftware();
-}
-
-/** Get a live stat by key (client-callable). */
-export async function getLiveStatAction(key: string) {
-  return getLiveStat(key);
 }
 
 /** Get a post by slug (client-callable). */

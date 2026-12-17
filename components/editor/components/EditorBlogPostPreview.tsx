@@ -7,7 +7,7 @@ export function EditorBlogPostPreview({ node, selected, updateAttributes }: Node
   const id = node.attrs.id as string | undefined;
   const { data: post, isLoading } = useRQ({
     queryKey: ["postBySlug", id],
-    queryFn: () => getPostBySlugAction(id!),
+    queryFn: () => (id ? getPostBySlugAction(id) : null),
     enabled: !!id,
   });
 

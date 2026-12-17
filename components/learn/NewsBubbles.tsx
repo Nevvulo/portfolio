@@ -20,8 +20,7 @@ export function NewsBubbles({ posts, revealDelay }: NewsBubblesProps) {
   if (posts.length === 0) return null;
 
   const baseDelay = revealDelay ?? 0;
-  const avatarDelay =
-    baseDelay + Math.min(posts.length, STAGGER.maxSteps) * STAGGER.block;
+  const avatarDelay = baseDelay + Math.min(posts.length, STAGGER.maxSteps) * STAGGER.block;
 
   return (
     <BubblesContainer>

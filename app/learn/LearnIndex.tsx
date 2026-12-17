@@ -1,9 +1,9 @@
 "use client";
 
-import { PageFooter } from "@/components/editorial/Colophon";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useSearchParams, useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import styled, { keyframes } from "styled-components";
+import { PageFooter } from "@/components/editorial/Colophon";
 import { PageHeader } from "@/components/editorial/PageHeader";
 import { Skeleton } from "@/components/generics/skeleton";
 import { BlogView } from "@/components/layout/blog";
@@ -21,8 +21,8 @@ import { FadeUp, FadeUpGroup } from "@/components/motion/FadeUp";
 import { SimpleNavbar } from "@/components/navbar/simple";
 import { Button } from "@/components/ui/Button";
 import { STAGGER } from "@/constants/motion";
-import { useDebounce } from "@/hooks/useDebounce";
 import type { SearchResult } from "@/hooks/useBlogSearch";
+import { useDebounce } from "@/hooks/useDebounce";
 import { useVeil } from "@/lib/veil-store";
 import type { getPostsForBento } from "@/src/db/queries/blog";
 
@@ -69,7 +69,7 @@ function toBentoCard(post: ServerPost): BentoCardProps {
     readTimeMins: post.readTimeMins ?? undefined,
     bentoSize: (post.bentoSize ?? "medium") as BentoCardProps["bentoSize"],
     viewCount: post.viewCount ?? 0,
-    publishedAt: post.publishedAt ? new Date(post.publishedAt).getTime() : undefined,
+    publishedAt: post.publishedAt ? new Date(post.publishedAt) : undefined,
     visibility: (post.visibility ?? "public") as BentoCardProps["visibility"],
   };
 }
@@ -126,10 +126,12 @@ export default function LearnIndex({ posts }: LearnIndexProps) {
   // ---- Search / label filter (inline, no Convex) ----
   const searchParams = useSearchParams();
   const router = useRouter();
+  const newsHeadingId = useId();
+  const articlesHeadingId = useId();
 
   const [query, setQuery] = useState("");
   const [selectedLabels, setSelectedLabels] = useState<string[]>(() => {
-    const param = searchParams.get("label");
+    const param = searchParams?.get("label");
     return param ? param.split(",").filter(Boolean) : [];
   });
   const [results, setResults] = useState<SearchResult[] | null>(null);
@@ -188,6 +190,7 @@ export default function LearnIndex({ posts }: LearnIndexProps) {
 
   // Sync selected labels -> URL (only on user-initiated label changes)
   const isInitialMount = useRef(true);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: only user-initiated label changes should write the URL; the router is stable
   useEffect(() => {
     if (isInitialMount.current) {
       isInitialMount.current = false;
@@ -202,55 +205,51 @@ export default function LearnIndex({ posts }: LearnIndexProps) {
     }
     const qs = params.toString();
     router.replace(`/learn${qs ? `?${qs}` : ""}`, { scroll: false });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedLabels]);
 
   // Perform search via /api/blog/search
-  const performSearch = useCallback(
-    async (searchQuery: string, labels: string[]) => {
-      if (!searchQuery.trim() && labels.length === 0) {
-        setResults(null);
-        setSearchError(null);
-        return;
-      }
-
-      setIsSearching(true);
+  const performSearch = useCallback(async (searchQuery: string, labels: string[]) => {
+    if (!searchQuery.trim() && labels.length === 0) {
+      setResults(null);
       setSearchError(null);
+      return;
+    }
 
-      try {
-        const params = new URLSearchParams();
-        if (searchQuery.trim()) {
-          params.set("q", searchQuery.trim());
-        }
-        if (labels.length > 0) {
-          params.set("labels", labels.join(","));
-        }
-        params.set("limit", "20");
+    setIsSearching(true);
+    setSearchError(null);
 
-        const response = await fetch(`/api/blog/search?${params.toString()}`);
-
-        const contentType = response.headers.get("content-type");
-        if (!contentType?.includes("application/json")) {
-          throw new Error("Search service unavailable");
-        }
-
-        const data = await response.json();
-
-        if (!response.ok) {
-          throw new Error(data.error || "Search failed");
-        }
-
-        setResults(data.results);
-      } catch (err) {
-        console.error("[LearnIndex search] Error:", err);
-        setSearchError(err instanceof Error ? err.message : "Search failed");
-        setResults([]);
-      } finally {
-        setIsSearching(false);
+    try {
+      const params = new URLSearchParams();
+      if (searchQuery.trim()) {
+        params.set("q", searchQuery.trim());
       }
-    },
-    [],
-  );
+      if (labels.length > 0) {
+        params.set("labels", labels.join(","));
+      }
+      params.set("limit", "20");
+
+      const response = await fetch(`/api/blog/search?${params.toString()}`);
+
+      const contentType = response.headers.get("content-type");
+      if (!contentType?.includes("application/json")) {
+        throw new Error("Search service unavailable");
+      }
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error || "Search failed");
+      }
+
+      setResults(data.results);
+    } catch (err) {
+      console.error("[LearnIndex search] Error:", err);
+      setSearchError(err instanceof Error ? err.message : "Search failed");
+      setResults([]);
+    } finally {
+      setIsSearching(false);
+    }
+  }, []);
 
   useEffect(() => {
     performSearch(debouncedQuery, selectedLabels);
@@ -331,9 +330,9 @@ export default function LearnIndex({ posts }: LearnIndexProps) {
             {/* News: short notes from Blake, set as chat bubbles */}
             {hasNews && (
               <Column>
-                <NewsSection aria-labelledby="learn-news">
+                <NewsSection aria-labelledby={newsHeadingId}>
                   <FadeUp size="sm" delay={entranceDelay(FIRST_BLOCK_MS)}>
-                    <SectionLabel id="learn-news">news</SectionLabel>
+                    <SectionLabel id={newsHeadingId}>news</SectionLabel>
                   </FadeUp>
                   <NewsBubbles
                     posts={newsPosts as BentoCardProps[]}
@@ -345,11 +344,11 @@ export default function LearnIndex({ posts }: LearnIndexProps) {
 
             {/* Articles: the header and results sit in the page column; the
                 bento grid lays itself out in the same column from full width */}
-            <ArticlesSection aria-labelledby="learn-articles">
+            <ArticlesSection aria-labelledby={articlesHeadingId}>
               <Column>
                 <ArticlesHead baseDelay={entranceDelay(articlesDelay)} size="sm" blur={false}>
                   <ArticlesHeaderRow>
-                    <SectionLabel id="learn-articles">latest</SectionLabel>
+                    <SectionLabel id={articlesHeadingId}>latest</SectionLabel>
                     <ArticlesTools>
                       <UserInfoCard />
                       <SearchBar value={query} onChange={setQuery} />
@@ -429,7 +428,7 @@ export default function LearnIndex({ posts }: LearnIndexProps) {
                   {/* Infinite scroll trigger */}
                   <LoadMoreTrigger ref={loadMoreRef}>
                     {hasMore && (
-                      <LoadingIndicator role="status" aria-label="Loading more articles">
+                      <LoadingIndicator aria-label="Loading more articles">
                         <LoadingDot $delay={0} />
                         <LoadingDot $delay={0.16} />
                         <LoadingDot $delay={0.32} />
@@ -593,7 +592,8 @@ const LoadMoreTrigger = styled.div`
   margin-top: 20px;
 `;
 
-const LoadingIndicator = styled.div`
+/* <output> is a polite live region (implicit role="status") */
+const LoadingIndicator = styled.output`
   display: flex;
   gap: 8px;
   align-items: center;
@@ -649,6 +649,7 @@ function LoadingSkeleton() {
           {/* Label filter skeleton */}
           <SkeletonLabelsRow>
             {SKELETON_LABEL_WIDTHS.map((width, i) => (
+              // biome-ignore lint/suspicious/noArrayIndexKey: fixed-length skeleton row
               <SkeletonLabelPill key={i} $width={width} />
             ))}
           </SkeletonLabelsRow>

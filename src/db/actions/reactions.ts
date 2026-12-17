@@ -1,10 +1,10 @@
 "use server";
 
 import { and, count, eq } from "drizzle-orm";
+import { requestIp } from "@/lib/client-ip";
+import { getCurrentUser, requireUser } from "../auth";
 import { db } from "../index";
 import { blogReactions, contentHighlights } from "../schema";
-import { getCurrentUser, requireUser } from "../auth";
-import { requestIp } from "@/lib/client-ip";
 
 type ReactionType = "like" | "helpful" | "insightful";
 
@@ -81,11 +81,7 @@ export async function getAnonymousReactionBudget(postId: number, _clientIp?: str
 }
 
 /** Add a single reaction. Returns status with remaining budget. */
-export async function addReaction(
-  postId: number,
-  type: ReactionType,
-  _clientIp?: string,
-) {
+export async function addReaction(postId: number, type: ReactionType, _clientIp?: string) {
   const user = await getCurrentUser();
   // the browser-supplied IP is ignored; the limit keys on what the proxy saw
   const ip = await requestIp();
@@ -93,14 +89,11 @@ export async function addReaction(
   const maxPerPost = isAuth ? MAX_REACTIONS_PER_POST_AUTH : MAX_REACTIONS_PER_POST_ANON;
 
   // Check rate limit
-  const whereClause = isAuth
-    ? and(eq(blogReactions.postId, postId), eq(blogReactions.userId, user!.id))
+  const whereClause = user
+    ? and(eq(blogReactions.postId, postId), eq(blogReactions.userId, user.id))
     : and(eq(blogReactions.postId, postId), eq(blogReactions.ip, ip));
 
-  const [postCount] = await db
-    .select({ count: count() })
-    .from(blogReactions)
-    .where(whereClause);
+  const [postCount] = await db.select({ count: count() }).from(blogReactions).where(whereClause);
 
   const currentCount = postCount?.count ?? 0;
   if (currentCount >= maxPerPost) {
@@ -114,7 +107,7 @@ export async function addReaction(
 
   await db.insert(blogReactions).values({
     postId,
-    userId: isAuth ? user!.id : null,
+    userId: user ? user.id : null,
     ip: isAuth ? null : ip,
     type,
   });
@@ -139,14 +132,11 @@ export async function addReactionBatch(
   const maxPerPost = isAuth ? MAX_REACTIONS_PER_POST_AUTH : MAX_REACTIONS_PER_POST_ANON;
 
   // Check current count
-  const whereClause = isAuth
-    ? and(eq(blogReactions.postId, postId), eq(blogReactions.userId, user!.id))
+  const whereClause = user
+    ? and(eq(blogReactions.postId, postId), eq(blogReactions.userId, user.id))
     : and(eq(blogReactions.postId, postId), eq(blogReactions.ip, ip));
 
-  const [postCount] = await db
-    .select({ count: count() })
-    .from(blogReactions)
-    .where(whereClause);
+  const [postCount] = await db.select({ count: count() }).from(blogReactions).where(whereClause);
 
   const currentCount = postCount?.count ?? 0;
   const totalRequested = reactions.reduce((sum, r) => sum + r.count, 0);
@@ -172,7 +162,7 @@ export async function addReactionBatch(
 
     const values = Array.from({ length: canAdd }, () => ({
       postId,
-      userId: isAuth ? user!.id : null,
+      userId: user ? user.id : null,
       ip: isAuth ? null : ip,
       type,
     }));

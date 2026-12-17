@@ -84,7 +84,12 @@ export const INFO_WHAT_I_LIKE = {
       aside: "golfquest is the current one, in pre-release now",
     },
     { show: true, icon: "headphones", item: "drum & bass", aside: "i produce it and dj it" },
-    { show: true, icon: "zap", item: "performance", aside: "making it unreasonably fast and scalable" },
+    {
+      show: true,
+      icon: "zap",
+      item: "performance",
+      aside: "making it unreasonably fast and scalable",
+    },
     { show: true, icon: "shield", item: "security", aside: "keeping people's data safe" },
     {
       show: true,

@@ -69,7 +69,7 @@ export async function checkTwitchLiveStatus(): Promise<boolean> {
     // Check if the user is currently streaming
     const response = await fetch(`https://api.twitch.tv/helix/streams?user_id=${TWITCH_USER_ID}`, {
       headers: {
-        "Client-ID": TWITCH_CLIENT_ID!,
+        "Client-ID": TWITCH_CLIENT_ID,
         Authorization: `Bearer ${accessToken}`,
       },
     });

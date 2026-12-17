@@ -1,21 +1,21 @@
-import { PageFooter } from "@/components/editorial/Colophon";
 import { useQuery as useRQ } from "@tanstack/react-query";
 import { Play } from "lucide-react";
 import Head from "next/head";
-import { SkeletonImage } from "@/components/blog/skeleton-image";
 import Link from "next/link";
 import { useRouter } from "next/router";
 import Script from "next/script";
 import { useEffect, useState } from "react";
 import styled, { keyframes, useTheme } from "styled-components";
-import { SimpleNavbar } from "../../components/navbar/simple";
-import { getPostsForBento as getPostsForBentoAction } from "@/src/db/client/queries";
+import { SkeletonImage } from "@/components/blog/skeleton-image";
+import { PageFooter } from "@/components/editorial/Colophon";
 import { PageHeader } from "@/components/editorial/PageHeader";
 import { SectionHeader } from "@/components/editorial/SectionHeader";
 import { DrawOnLine } from "@/components/motion/DrawOn";
 import { FadeUp, FadeUpGroup } from "@/components/motion/FadeUp";
 import type { ThemeMode } from "@/constants/theme";
 import { useVeil } from "@/lib/veil-store";
+import { getPostsForBento as getPostsForBentoAction } from "@/src/db/client/queries";
+import { SimpleNavbar } from "../../components/navbar/simple";
 import type { DiscordWidget } from "../../types/discord";
 import { fetchDiscordWidget } from "../../utils/discord-widget";
 import { checkTwitchLiveStatus } from "../../utils/twitch";
@@ -61,6 +61,7 @@ export default function LivePage({ discordWidget, isLive }: LivePageProps) {
   // read the theme (and reloads if it is toggled).
   const { mode } = useTheme();
   const [widgetTheme, setWidgetTheme] = useState<ThemeMode | null>(null);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `mode` is the trigger; the theme itself is read from the document
   useEffect(() => {
     setWidgetTheme(documentTheme());
   }, [mode]);
@@ -109,11 +110,12 @@ export default function LivePage({ discordWidget, isLive }: LivePageProps) {
                 live{mockLive && " (mock)"}
               </LiveIndicator>
             )}
+            {/* biome-ignore lint/correctness/useUniqueElementIds: fixed id is targeted by the Twitch embed script (getElementById / Twitch.Embed) and #twitch-embed CSS */}
             <div id="twitch-embed" />
           </TwitchEmbedContainer>
           <DiscordWidgetContainer>
             {widgetTheme && (
-              <DiscordWidget
+              <DiscordWidgetFrame
                 src={`https://discord.com/widget?id=363516708062756886&theme=${widgetTheme}`}
                 width="100%"
                 height="100%"
@@ -191,7 +193,7 @@ export default function LivePage({ discordWidget, isLive }: LivePageProps) {
                     <VideoTitle>{video.title}</VideoTitle>
                     {video.description && <VideoDescription>{video.description}</VideoDescription>}
                     <VideoMeta>
-                      {video.labels.map((label) => (
+                      {(video.labels as string[]).map((label) => (
                         <VideoLabel key={label}>{label}</VideoLabel>
                       ))}
                     </VideoMeta>
@@ -402,7 +404,7 @@ const DiscordWidgetContainer = styled.div`
   }
 `;
 
-const DiscordWidget = styled.iframe`
+const DiscordWidgetFrame = styled.iframe`
   position: absolute;
   inset: 0;
   display: block;

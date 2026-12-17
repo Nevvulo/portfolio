@@ -24,7 +24,6 @@ const ENTRIES = (COPY.entries as IndexEntry[]).filter(
   (entry) => entry.show && (!entry.consultancy || FEATURES.consultancy),
 );
 
-
 /** Each dotted leader draws on this long after its row reveals */
 const LEADER_DELAY_MS = 150;
 
@@ -67,9 +66,7 @@ export function WhatIDo() {
         ))}
       </Index>
 
-      {COPY.toolbox && (
-        <Toolbox forwardedAs="p">{rich(COPY.toolbox, { strong: Tool })}</Toolbox>
-      )}
+      {COPY.toolbox && <Toolbox forwardedAs="p">{rich(COPY.toolbox, { strong: Tool })}</Toolbox>}
     </Chapter>
   );
 }

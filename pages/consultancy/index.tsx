@@ -1,7 +1,7 @@
-import { PageFooter } from "@/components/editorial/Colophon";
 import type { GetStaticProps } from "next";
 import Head from "next/head";
 import styled from "styled-components";
+import { PageFooter } from "@/components/editorial/Colophon";
 import { PageHeader } from "@/components/editorial/PageHeader";
 import { FadeUp, FadeUpGroup } from "@/components/motion/FadeUp";
 import { SimpleNavbar } from "@/components/navbar/simple";
@@ -62,8 +62,8 @@ export default function Consultancy() {
               writing before any work begins.
             </li>
             <li>
-              <strong>Build.</strong> You get regular progress updates and previews throughout
-              the engagement.
+              <strong>Build.</strong> You get regular progress updates and previews throughout the
+              engagement.
             </li>
             <li>
               <strong>Delivery.</strong> Final handover on completion, including deployment and
@@ -86,17 +86,17 @@ export default function Consultancy() {
           <SectionTitle>Scope & revisions</SectionTitle>
           <Text>
             The agreed scope is the source of truth. Reasonable rounds of revision are included
-            within scope; changes beyond it are quoted separately before any additional work
-            starts, so there are no surprise costs.
+            within scope; changes beyond it are quoted separately before any additional work starts,
+            so there are no surprise costs.
           </Text>
         </Section>
 
         <Section forwardedAs="section">
           <SectionTitle>Intellectual property</SectionTitle>
           <Text>
-            On full payment, you own the deliverables built for your project. I retain ownership
-            of pre-existing tools, libraries, and general know-how used to build them, licensed to
-            you as needed for the deliverables to function. Either of us can showcase the work in
+            On full payment, you own the deliverables built for your project. I retain ownership of
+            pre-existing tools, libraries, and general know-how used to build them, licensed to you
+            as needed for the deliverables to function. Either of us can showcase the work in
             portfolios unless we agree otherwise.
           </Text>
         </Section>
@@ -104,23 +104,23 @@ export default function Consultancy() {
         <Section forwardedAs="section">
           <SectionTitle>Confidentiality</SectionTitle>
           <Text>
-            Anything you share about your idea or business stays confidential before, during
-            and after an engagement. I'm happy to sign an NDA where required.
+            Anything you share about your idea or business stays confidential before, during and
+            after an engagement. I'm happy to sign an NDA where required.
           </Text>
         </Section>
 
         <Section forwardedAs="section">
           <SectionTitle>Liability & warranty</SectionTitle>
           <Text>
-            Deliverables include a reasonable defect-fix period after handover. Liability under
-            any engagement is capped at the fees paid for that engagement. Ongoing maintenance and
+            Deliverables include a reasonable defect-fix period after handover. Liability under any
+            engagement is capped at the fees paid for that engagement. Ongoing maintenance and
             support can be arranged separately.
           </Text>
         </Section>
 
         <FinePrint forwardedAs="p" size="sm">
-          These terms are a general summary and don't constitute a contract. The specific terms
-          for each engagement are agreed in writing before work begins.
+          These terms are a general summary and don't constitute a contract. The specific terms for
+          each engagement are agreed in writing before work begins.
         </FinePrint>
       </MainContent>
 

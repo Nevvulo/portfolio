@@ -2,7 +2,6 @@ import { useMutation } from "@tanstack/react-query";
 import { X } from "lucide-react";
 import { useCallback, useState } from "react";
 import styled, { keyframes } from "styled-components";
-import { RARITY_COLORS, type Rarity } from "../../constants/rarity";
 import { Button } from "@/components/ui/Button";
 import { openLootbox } from "@/src/db/client/inventory";
 
@@ -14,14 +13,6 @@ interface LootboxOpenModalProps {
   };
   onClose: () => void;
   onOpened: () => void;
-}
-
-interface RevealedItem {
-  id: number;
-  name: string;
-  rarity: string;
-  iconUrl?: string | null;
-  type: string;
 }
 
 const BOX_EMOJIS: Record<string, string> = {
@@ -38,8 +29,6 @@ export function LootboxOpenModal({ lootbox, onClose, onOpened }: LootboxOpenModa
     mutationFn: (lootboxId: number) => openLootbox(lootboxId),
   });
   const [phase, setPhase] = useState<Phase>("idle");
-  const [revealedItems, setRevealedItems] = useState<RevealedItem[]>([]);
-  const [revealIndex, setRevealIndex] = useState(0);
 
   const handleOpen = useCallback(async () => {
     setPhase("shaking");
@@ -55,15 +44,9 @@ export function LootboxOpenModal({ lootbox, onClose, onOpened }: LootboxOpenModa
       await new Promise((r) => setTimeout(r, 800));
       setPhase("revealing");
 
-      // For now, show item IDs - the actual items will be fetched by the parent
-      // We'll use a simplified reveal
-      if (result.receivedItemIds.length > 0) {
-        // Reveal items one by one
-        for (let i = 0; i < result.receivedItemIds.length; i++) {
-          await new Promise((r) => setTimeout(r, 600));
-          setRevealIndex(i + 1);
-        }
-      }
+      // The actual items are fetched by the parent; hold the reveal phase for
+      // a beat per received item
+      await new Promise((r) => setTimeout(r, 600 * result.receivedItemIds.length));
 
       await new Promise((r) => setTimeout(r, 500));
       setPhase("done");
@@ -93,9 +76,7 @@ export function LootboxOpenModal({ lootbox, onClose, onOpened }: LootboxOpenModa
             </>
           )}
 
-          {phase === "shaking" && (
-            <ShakingBox>{BOX_EMOJIS[lootbox.boxStyle] || "🎁"}</ShakingBox>
-          )}
+          {phase === "shaking" && <ShakingBox>{BOX_EMOJIS[lootbox.boxStyle] || "🎁"}</ShakingBox>}
 
           {phase === "opening" && (
             <OpeningBox>
@@ -107,12 +88,8 @@ export function LootboxOpenModal({ lootbox, onClose, onOpened }: LootboxOpenModa
           {(phase === "revealing" || phase === "done") && (
             <>
               <RevealTitle>You received!</RevealTitle>
-              <RevealNote>
-                Check your inventory for the items you received.
-              </RevealNote>
-              {phase === "done" && (
-                <DoneButton onClick={onClose}>Continue</DoneButton>
-              )}
+              <RevealNote>Check your inventory for the items you received.</RevealNote>
+              {phase === "done" && <DoneButton onClick={onClose}>Continue</DoneButton>}
             </>
           )}
         </Content>

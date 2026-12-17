@@ -372,7 +372,10 @@ await Bun.write("public/apple-touch-icon.png", await png(180));
 // The avatar: the icon full-bleed (no rounded corners), since avatars are
 // cropped to a circle wherever they are shown
 const avatarSvg = iconSvg.replace(' rx="225"', "");
-await Bun.write(`${OUT}/avatar.png`, await sharp(Buffer.from(avatarSvg)).resize(512, 512).png().toBuffer());
+await Bun.write(
+  `${OUT}/avatar.png`,
+  await sharp(Buffer.from(avatarSvg)).resize(512, 512).png().toBuffer(),
+);
 // Fallback for members with no picture of their own
 await Bun.write("public/default-avatar.png", Bun.file(`${OUT}/avatar.png`));
 // favicon.ico: a single 48px PNG in an ICO container

@@ -1,20 +1,20 @@
-import { PageFooter } from "@/components/editorial/Colophon";
 import Head from "next/head";
 import Image from "next/image";
 import { useEffect, useState } from "react";
 import styled from "styled-components";
+import { PageFooter } from "@/components/editorial/Colophon";
+import { PageHeader } from "@/components/editorial/PageHeader";
+import { FadeUp, FadeUpGroup } from "@/components/motion/FadeUp";
+import { Button } from "@/components/ui/Button";
+import { GOLFQUEST } from "@/constants/golfquest";
+import { STAGGER } from "@/constants/motion";
+import { useVeil } from "@/lib/veil-store";
 import GolfquestBanner from "../../../assets/img/games/golfquest.png";
 import RobloxLogo from "../../../assets/svg/roblox.svg";
 import { AnimatedContainer } from "../../../components/container";
 import { SimpleNavbar } from "../../../components/navbar/simple";
 import { ProjectSubtitle } from "../../../components/project";
 import Colors from "../../../constants/colors";
-import { PageHeader } from "@/components/editorial/PageHeader";
-import { FadeUp, FadeUpGroup } from "@/components/motion/FadeUp";
-import { STAGGER } from "@/constants/motion";
-import { useVeil } from "@/lib/veil-store";
-import { Button } from "@/components/ui/Button";
-import { GOLFQUEST } from "@/constants/golfquest";
 
 const id = "golfquest";
 const shortDescription = "A golf adventure game on Roblox, out now in pre-release";
@@ -63,7 +63,13 @@ const Golfquest: React.FC = () => {
             />
             <GameBadge $tone="mint">Golf</GameBadge>
             <GameBadge $tone="rose">Adventure</GameBadge>
-            <Button href={GOLFQUEST.url} external target="_blank" rel="noopener" trailing="external">
+            <Button
+              href={GOLFQUEST.url}
+              external
+              target="_blank"
+              rel="noopener"
+              trailing="external"
+            >
               {GOLFQUEST.playLabel}
             </Button>
           </>
@@ -116,11 +122,17 @@ const Golfquest: React.FC = () => {
         <ContentGroup forwardedAs="section" stagger={CONTENT_STAGGER_MS}>
           <ContentHeader>Play the pre-release</ContentHeader>
           <ContentText>
-            Things will change, break and get better every week. Jump in, tell me what feels
-            off, and come hang out in the Discord while it grows.
+            Things will change, break and get better every week. Jump in, tell me what feels off,
+            and come hang out in the Discord while it grows.
           </ContentText>
           <PlayRow>
-            <Button href={GOLFQUEST.url} external target="_blank" rel="noopener" trailing="external">
+            <Button
+              href={GOLFQUEST.url}
+              external
+              target="_blank"
+              rel="noopener"
+              trailing="external"
+            >
               {GOLFQUEST.playLabel}
             </Button>
             <Button variant="ghost" href="/learn/golfquest-code" trailing="arrow">
@@ -153,7 +165,10 @@ const Golfquest: React.FC = () => {
         <meta property="og:image:height" content="630" />
         <meta name="twitter:card" content="summary_large_image" />
         <meta name="twitter:title" content="Golfquest | Nevulo" />
-        <meta name="twitter:description" content="A golf adventure game on Roblox. Play the pre-release now." />
+        <meta
+          name="twitter:description"
+          content="A golf adventure game on Roblox. Play the pre-release now."
+        />
         <meta
           name="twitter:image"
           content="https://nev.so/api/og?title=Golfquest&subtitle=Roblox%20Golf%20Adventure%20Game"
@@ -173,7 +188,12 @@ const Golfquest: React.FC = () => {
               gamePlatform: "Roblox",
               genre: ["Sports", "Adventure"],
               playMode: ["SinglePlayer", "MultiPlayer"],
-              author: { "@type": "Person", name: "Blake Ward", alternateName: "Nevulo", url: "https://nev.so" },
+              author: {
+                "@type": "Person",
+                name: "Blake Ward",
+                alternateName: "Nevulo",
+                url: "https://nev.so",
+              },
               offers: { "@type": "Offer", price: "0", priceCurrency: "USD", url: GOLFQUEST.url },
             }),
           }}

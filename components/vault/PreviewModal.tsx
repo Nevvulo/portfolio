@@ -45,7 +45,7 @@ export function PreviewModal({ item, onClose }: PreviewModalProps) {
   }, []);
 
   const isPdf = item.fileType === "pdf";
-  const isVideo = item.type === "video" || item.fileType === "video";
+  const isVideo = item.fileType === "video";
   const isImage = item.fileType === "image";
   const isDocument = item.fileType === "document" && isPreviewableDocument(item.mimeType);
 

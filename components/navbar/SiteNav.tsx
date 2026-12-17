@@ -1,6 +1,5 @@
 "use client";
 
-import { SignedIn, SignedOut, SignInButton, UserButton } from "@/src/lib/auth";
 import { m } from "framer-motion";
 import { ChevronLeft } from "lucide-react";
 import Link from "next/link";
@@ -16,6 +15,7 @@ import { Button } from "@/components/ui/Button";
 import { glassRim } from "@/components/ui/glass-rim";
 import { DUR, EASE_ARRAY, STAGGER } from "@/constants/motion";
 import { ROUTES } from "@/constants/routes";
+import { SignedIn, SignedOut, SignInButton, UserButton } from "@/src/lib/auth";
 
 export type SiteNavProps = {
   variant: "home" | "page";
@@ -175,7 +175,13 @@ export function SiteNav({
         ) : (
           <PageMark>
             {backRoute && (
-              <DesktopBack variant="ghost" size="sm" href={backRoute} sparkle={false} aria-label="back">
+              <DesktopBack
+                variant="ghost"
+                size="sm"
+                href={backRoute}
+                sparkle={false}
+                aria-label="back"
+              >
                 <span aria-hidden="true">←</span>
                 <BackLabel aria-hidden="true">back</BackLabel>
               </DesktopBack>
@@ -288,6 +294,7 @@ function usePageScrolled(enabled: boolean): boolean {
 // Simple account icon for UserButton menu
 const AccountIcon = () => (
   <svg
+    aria-hidden="true"
     width="14"
     height="14"
     viewBox="0 0 24 24"

@@ -1,6 +1,6 @@
+import type { NextApiRequest, NextApiResponse } from "next";
 import { getCurrentUserApi } from "@/src/db/api-auth";
 import { uploadFile } from "@/src/lib/storage";
-import type { NextApiRequest, NextApiResponse } from "next";
 
 export const config = {
   api: {

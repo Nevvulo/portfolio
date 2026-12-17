@@ -2,10 +2,10 @@
 
 import Image from "next/image";
 import styled, { css } from "styled-components";
+import type { Project } from "@/src/db/types";
 import GolfquestBanner from "../../assets/img/games/golfquest.png";
 import FluxBanner from "../../assets/img/projects/banner/flux.png";
 import UnloanBanner from "../../assets/img/projects/banner/unloan.png";
-import type { Project } from "@/src/db/types";
 import { StrippedLink } from "../generics";
 
 const projectBanners = {
@@ -45,7 +45,11 @@ export function FeaturedProjectCard({
 
   return (
     <LinkWrapper href={href}>
-      <Container $isSmaller={isSmaller} $isSmallest={isSmallest} data-compact={isSmallest || undefined}>
+      <Container
+        $isSmaller={isSmaller}
+        $isSmallest={isSmallest}
+        data-compact={isSmallest || undefined}
+      >
         {hasBanner && banner ? (
           <ImageWrapper>
             <Image
@@ -151,9 +155,7 @@ const Container = styled.div<{ $isSmaller?: boolean; $isSmallest?: boolean }>`
 
   @media (max-width: 768px) {
     ${(props) =>
-      props.$isSmallest
-        ? "min-height: 120px;"
-        : `height: ${props.$isSmaller ? "400px" : "450px"};`}
+      props.$isSmallest ? "min-height: 120px;" : `height: ${props.$isSmaller ? "400px" : "450px"};`}
   }
 `;
 

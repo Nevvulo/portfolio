@@ -11,8 +11,8 @@ import { SimpleNavbar } from "@/components/navbar/simple";
 import { Button } from "@/components/ui/Button";
 import { TextLink } from "@/components/ui/TextLink";
 import { ROUTES } from "@/constants/routes";
-import { useUser } from "@/src/lib/auth";
 import { useVeil, type VeilSettings } from "@/lib/veil-store";
+import { useUser } from "@/src/lib/auth";
 
 export type AuthEntryMode = "sign-in" | "sign-up";
 
@@ -133,6 +133,7 @@ export function AuthEntry({ mode }: { mode: AuthEntryMode }) {
         </Lede>
 
         {alreadySignedIn ? (
+          // biome-ignore lint/a11y/useSemanticElements: renders as a block <p> (with a link) via FadeUp; <output> would change its layout
           <Status forwardedAs="p" size="sm" immediate delay={340} role="status">
             You&apos;re already signed in, taking you on now.{" "}
             <TextLink href={returnTo}>Go now</TextLink>
@@ -144,7 +145,10 @@ export function AuthEntry({ mode }: { mode: AuthEntryMode }) {
             <Button href={actionHref} external target="_self" rel="nofollow" trailing="arrow">
               {copy.action}
             </Button>
-            <Hint>You&apos;ll choose how to {mode === "sign-in" ? "sign in" : "sign up"} on the next screen.</Hint>
+            <Hint>
+              You&apos;ll choose how to {mode === "sign-in" ? "sign in" : "sign up"} on the next
+              screen.
+            </Hint>
           </Actions>
         )}
 

@@ -1,6 +1,6 @@
-import { pageMeta } from "@/lib/seo";
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { pageMeta } from "@/lib/seo";
 import { getPostsForBento } from "@/src/db/queries/blog";
 import LearnIndex from "./LearnIndex";
 

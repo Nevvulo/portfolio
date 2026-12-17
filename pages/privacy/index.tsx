@@ -1,13 +1,13 @@
-import { PageFooter } from "@/components/editorial/Colophon";
 import Head from "next/head";
 import { type ReactNode, useEffect, useState } from "react";
 import styled from "styled-components";
-import { TopNavView } from "../../components/layout/topnav";
-import { SimpleNavbar } from "../../components/navbar/simple";
+import { PageFooter } from "@/components/editorial/Colophon";
 import { FadeUp, FadeUpGroup } from "@/components/motion/FadeUp";
 import { TextLink } from "@/components/ui/TextLink";
 import { STAGGER } from "@/constants/motion";
 import { useVeil } from "@/lib/veil-store";
+import { TopNavView } from "../../components/layout/topnav";
+import { SimpleNavbar } from "../../components/navbar/simple";
 
 /** The first content block follows the PageHeader entrance (spec §5.4) */
 const FIRST_BLOCK_DELAY_MS = 420;
@@ -252,8 +252,8 @@ export default function Privacy() {
           </List>
           <Paragraph>
             To exercise these rights, contact me at{" "}
-            <TextLink href="mailto:blake@nev.so">blake@nev.so</TextLink>. I will respond within
-            30 days.
+            <TextLink href="mailto:blake@nev.so">blake@nev.so</TextLink>. I will respond within 30
+            days.
           </Paragraph>
         </Section>
 
@@ -331,8 +331,7 @@ export default function Privacy() {
           </Paragraph>
           <ContactInfo>
             <Paragraph>
-              <strong>Email:</strong>{" "}
-              <TextLink href="mailto:blake@nev.so">blake@nev.so</TextLink>
+              <strong>Email:</strong> <TextLink href="mailto:blake@nev.so">blake@nev.so</TextLink>
             </Paragraph>
             <Paragraph>
               <strong>Location:</strong> Melbourne, Victoria, Australia

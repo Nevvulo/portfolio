@@ -250,12 +250,7 @@ type ScalarKey = "lumaMaxTop" | "lumaMax" | "lumaMinTop" | "lumaMin";
 type ParsedPalette = Record<ColorKey, Vec3> & Record<ScalarKey, number>;
 
 const COLOR_KEYS: readonly ColorKey[] = ["base", "halo", "bodyA", "bodyB", "warm"];
-const SCALAR_KEYS: readonly ScalarKey[] = [
-  "lumaMaxTop",
-  "lumaMax",
-  "lumaMinTop",
-  "lumaMin",
-];
+const SCALAR_KEYS: readonly ScalarKey[] = ["lumaMaxTop", "lumaMax", "lumaMinTop", "lumaMin"];
 
 function hexToVec3(hex: string): Vec3 {
   const n = Number.parseInt(hex.replace("#", ""), 16);

@@ -9,7 +9,11 @@ import { grantFounderStatus } from "../../../lib/founder";
 import { setSupporterStatus } from "../../../lib/redis";
 import type { DiscordRole, SupporterStatus } from "../../../types/supporter";
 import { checkBoosterStatus, getMemberHighestRole } from "../../../utils/discord-member";
-import { checkUserSubscription, getTwitchAccessToken, TWITCH_CLIENT_ID } from "../../../utils/twitch";
+import {
+  checkUserSubscription,
+  getTwitchAccessToken,
+  TWITCH_CLIENT_ID,
+} from "../../../utils/twitch";
 
 /**
  * POST → { success, status }. Re-syncs everything that feeds the supporter
@@ -45,7 +49,10 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     } catch (error) {
       console.error("[supporter/sync] Stripe sync failed:", error);
       // Fall back to what is already stored rather than wiping it
-      plan = user.clerkPlan === "super_legend" || user.clerkPlan === "super_legend_2" ? user.clerkPlan : null;
+      plan =
+        user.clerkPlan === "super_legend" || user.clerkPlan === "super_legend_2"
+          ? user.clerkPlan
+          : null;
       planStatus =
         user.clerkPlanStatus === "active" ||
         user.clerkPlanStatus === "past_due" ||

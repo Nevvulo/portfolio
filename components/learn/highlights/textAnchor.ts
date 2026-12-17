@@ -20,37 +20,26 @@ export interface HighlightPosition {
  * Used for fuzzy matching when exact matches fail.
  */
 function levenshteinDistance(a: string, b: string): number {
-  const matrix: number[][] = [];
-
-  // Initialize matrix
-  for (let i = 0; i <= b.length; i++) {
-    matrix[i] = [i];
-  }
-  const firstRow = matrix[0];
-  if (firstRow) {
-    for (let j = 0; j <= a.length; j++) {
-      firstRow[j] = j;
-    }
-  }
-
-  // Fill matrix
+  // Two-row DP: `prev` holds the distances from b[0..i-1) to every prefix of a
+  let prev = Array.from({ length: a.length + 1 }, (_, j) => j);
   for (let i = 1; i <= b.length; i++) {
-    for (let j = 1; j <= a.length; j++) {
-      const currentRow = matrix[i]!;
-      const prevRow = matrix[i - 1]!;
-      if (b[i - 1] === a[j - 1]) {
-        currentRow[j] = prevRow[j - 1]!;
-      } else {
-        currentRow[j] = Math.min(
-          prevRow[j - 1]! + 1, // substitution
-          currentRow[j - 1]! + 1, // insertion
-          prevRow[j]! + 1, // deletion
-        );
-      }
+    const row = [i];
+    let left = i; // row[j - 1]
+    let diag = i - 1; // prev[j - 1]
+    for (const [k, up] of prev.slice(1).entries()) {
+      const cost = b[i - 1] === a[k] ? 0 : 1;
+      left = Math.min(
+        diag + cost, // substitution (or match)
+        left + 1, // insertion
+        up + 1, // deletion
+      );
+      row.push(left);
+      diag = up;
     }
+    prev = row;
   }
 
-  return matrix[b.length]?.[a.length] ?? 0;
+  return prev[a.length] ?? 0;
 }
 
 /**

@@ -1,12 +1,17 @@
-import { reducedMotion } from "@/lib/motion";
 import { Html, PerspectiveCamera, Text } from "@react-three/drei";
-import { Canvas, useFrame, useThree } from "@react-three/fiber";
+import { Canvas, type ThreeEvent, useFrame, useThree } from "@react-three/fiber";
 import { Suspense, useRef } from "react";
 import styled from "styled-components";
 import * as THREE from "three";
+import { reducedMotion } from "@/lib/motion";
 import type { Project } from "@/src/db/types";
 
-type ProjectTimeline = { startYear: number; endYear?: number; startMonth?: number; endMonth?: number };
+type ProjectTimeline = {
+  startYear: number;
+  endYear?: number;
+  startMonth?: number;
+  endMonth?: number;
+};
 
 interface TimelineSceneProps {
   projects: Project[];
@@ -96,7 +101,7 @@ function HtmlProjectCard({
               {project.logoUrl && project.logoWidth && project.logoHeight ? (
                 project.logoIncludesName ? (
                   <CardLogo>
-                    {/* Using native img for Safari compatibility inside drei Html */}
+                    {/* biome-ignore lint/performance/noImgElement: native img for Safari compatibility inside drei Html */}
                     <img
                       src={project.logoUrl}
                       width={Math.min(project.logoWidth, 180)}
@@ -117,7 +122,7 @@ function HtmlProjectCard({
                   </CardLogo>
                 ) : (
                   <CardLogoWithTitle>
-                    {/* Using native img for Safari compatibility inside drei Html */}
+                    {/* biome-ignore lint/performance/noImgElement: native img for Safari compatibility inside drei Html */}
                     <img
                       src={project.logoUrl}
                       width={Math.min(project.logoWidth, 48)}
@@ -457,20 +462,23 @@ function YearWheel3D({
     }
   });
 
-  const handlePointerDown = (e: THREE.Event) => {
+  const handlePointerDown = (e: ThreeEvent<PointerEvent>) => {
     if (!onScrollChange) return;
     isDragging.current = true;
-    lastY.current = (e as any).clientY ?? 0;
+    lastY.current = e.clientY;
     velocity.current = 0;
-    (e as any).stopPropagation?.();
-    // Capture the pointer so the drag keeps tracking when it leaves the hit area
-    (e as any).target?.setPointerCapture?.((e as any).pointerId);
+    e.stopPropagation();
+    // Capture the pointer so the drag keeps tracking when it leaves the hit area.
+    // R3F's event target is its own capture helper (not a DOM node), though it's
+    // typed as the native EventTarget
+    const target = e.target as unknown as Pick<Element, "setPointerCapture"> | null;
+    target?.setPointerCapture(e.pointerId);
   };
 
-  const handlePointerMove = (e: THREE.Event) => {
+  const handlePointerMove = (e: ThreeEvent<PointerEvent>) => {
     if (!isDragging.current || !onScrollChange) return;
 
-    const clientY = (e as any).clientY ?? 0;
+    const clientY = e.clientY;
     const deltaY = lastY.current - clientY;
     lastY.current = clientY;
 
@@ -509,11 +517,7 @@ function YearWheel3D({
         0.3 + tiltY,
         step,
       );
-      groupRef.current.rotation.x = THREE.MathUtils.lerp(
-        groupRef.current.rotation.x,
-        tiltX,
-        step,
-      );
+      groupRef.current.rotation.x = THREE.MathUtils.lerp(groupRef.current.rotation.x, tiltX, step);
     }
   });
 
@@ -637,6 +641,7 @@ function TimelineContent({
   const fadeRange = 1.0;
 
   const lastIdx = Math.max(0, timelineYears.length - 1);
+  const lastYear = timelineYears[lastIdx];
   const yearFloat = scrollProgress * Math.max(1, lastIdx);
   const floorIdx = Math.min(Math.floor(yearFloat), lastIdx);
   const ceilIdx = Math.min(floorIdx + 1, lastIdx);
@@ -667,8 +672,9 @@ function TimelineContent({
   const visibleProjects = projects.flatMap((project, order) => {
     const tl = project.timeline as ProjectTimeline;
     const startIdx = timelineYears.indexOf(tl.startYear);
-    if (startIdx === -1) return [];
-    const endIdxRaw = timelineYears.indexOf(Math.min(tl.endYear ?? currentRealYear, timelineYears[lastIdx]!));
+    // (lastYear only misses when there are no years, so startIdx is -1 too)
+    if (startIdx === -1 || lastYear === undefined) return [];
+    const endIdxRaw = timelineYears.indexOf(Math.min(tl.endYear ?? currentRealYear, lastYear));
     const endIdx = endIdxRaw === -1 ? lastIdx : endIdxRaw;
 
     // How far the scroll position sits outside the project's active span
@@ -679,8 +685,10 @@ function TimelineContent({
 
     // Stack position among concurrently-active projects, interpolated between
     // the adjacent years (clamped to this project's span) for continuous motion
-    const floorYear = timelineYears[Math.max(startIdx, Math.min(endIdx, floorIdx))]!;
-    const ceilYear = timelineYears[Math.max(startIdx, Math.min(endIdx, ceilIdx))]!;
+    // Both indices are clamped into the span, so these are always in range
+    const floorYear = timelineYears[Math.max(startIdx, Math.min(endIdx, floorIdx))];
+    const ceilYear = timelineYears[Math.max(startIdx, Math.min(endIdx, ceilIdx))];
+    if (floorYear === undefined || ceilYear === undefined) return [];
     const yFloor = getYInStack(project.slug, getActiveForYear(floorYear));
     const yCeil = getYInStack(project.slug, getActiveForYear(ceilYear));
     const stackY = yFloor + (yCeil - yFloor) * t;

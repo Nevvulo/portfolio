@@ -120,8 +120,17 @@ describe("resolveEntitlement", () => {
   });
 
   test("lifetime is active with no expiry", () => {
-    const e = resolveEntitlement({ subscription: null, lifetimePlan: "super_legend", manual: null });
-    expect(e).toMatchObject({ tier: "tier1", planStatus: "active", validUntil: null, source: "lifetime" });
+    const e = resolveEntitlement({
+      subscription: null,
+      lifetimePlan: "super_legend",
+      manual: null,
+    });
+    expect(e).toMatchObject({
+      tier: "tier1",
+      planStatus: "active",
+      validUntil: null,
+      source: "lifetime",
+    });
   });
 
   test("highest plan wins across sources", () => {

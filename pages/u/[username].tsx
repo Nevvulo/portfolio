@@ -1,4 +1,3 @@
-import { useUser } from "@/src/lib/auth";
 import { useQuery as useRQ } from "@tanstack/react-query";
 import { ArrowLeft, Camera, FileText, ImagePlus, Pencil } from "lucide-react";
 import Head from "next/head";
@@ -7,16 +6,20 @@ import { useRouter } from "next/router";
 import { useRef, useState } from "react";
 import styled from "styled-components";
 import { SimpleNavbar } from "@/components/navbar/simple";
+import { getMeForProfile, getUserByUsername, getUserContributions } from "@/src/db/client/profile";
+import type { ProfileLink } from "@/src/db/types";
+import { useUser } from "@/src/lib/auth";
 import { SupporterBadge, SupporterBadges } from "../../components/badges/supporter-badges";
-import { BadgeType } from "../../constants/badges";
 import { ContributionsModal } from "../../components/profile/ContributionsModal";
 import { ProfileLinkButton } from "../../components/profile/ProfileLinkButton";
 import { ProfileLinkEditor } from "../../components/profile/ProfileLinkEditor";
+import { BadgeType } from "../../constants/badges";
 import { LOUNGE_COLORS, TIER_INFO } from "../../constants/theme";
-import { getUserByUsername, getMeForProfile, getUserContributions } from "@/src/db/client/profile";
 import type { Tier } from "../../types/tiers";
 
 export const getServerSideProps = () => ({ props: {} });
+
+/** Shape of the users.profile_links jsonb column */
 
 export default function ProfilePage() {
   const router = useRouter();
@@ -43,7 +46,7 @@ export default function ProfilePage() {
 
   const { data: contributions } = useRQ({
     queryKey: ["user", "contributions", user?.id],
-    queryFn: () => getUserContributions(user!.id),
+    queryFn: () => (user ? getUserContributions(user.id) : null),
     enabled: !!user?.id,
   });
 
@@ -127,7 +130,7 @@ export default function ProfilePage() {
       ? `#${user.discordHighestRole.color.toString(16).padStart(6, "0")}`
       : tierColor;
 
-  const profileLinks = user.profileLinks ?? [];
+  const profileLinks: ProfileLink[] = user.profileLinks ?? [];
 
   return (
     <>
@@ -149,7 +152,7 @@ export default function ProfilePage() {
 
         {/* Banner */}
         <BannerWrapper>
-          <Banner $url={user.bannerUrl} $focalY={user.bannerFocalY ?? 50}>
+          <Banner $url={user.bannerUrl ?? undefined} $focalY={user.bannerFocalY ?? 50}>
             {!user.bannerUrl && <BannerGradient $tier={user.tier as Tier} />}
             <BannerOverlay />
           </Banner>
@@ -159,7 +162,13 @@ export default function ProfilePage() {
               disabled={bannerUploading}
               title="Change banner"
             >
-              {bannerUploading ? "..." : user.bannerUrl ? <Camera size={16} /> : <ImagePlus size={16} />}
+              {bannerUploading ? (
+                "..."
+              ) : user.bannerUrl ? (
+                <Camera size={16} />
+              ) : (
+                <ImagePlus size={16} />
+              )}
             </BannerEditButton>
           )}
           <input
@@ -173,7 +182,7 @@ export default function ProfilePage() {
 
         {/* Avatar */}
         <AvatarWrapper>
-          <Avatar src={user.avatarUrl} alt={user.displayName} />
+          <Avatar src={user.avatarUrl ?? undefined} alt={user.displayName} />
         </AvatarWrapper>
 
         {/* Profile Info */}
@@ -212,7 +221,7 @@ export default function ProfilePage() {
         <LinksSection>
           {profileLinks.length > 0 && (
             <LinksStack>
-              {profileLinks.map((link: any, index: number) => (
+              {profileLinks.map((link, index) => (
                 <ProfileLinkButton
                   key={`${link.type}-${link.serviceKey ?? link.title}-${index}`}
                   type={link.type}

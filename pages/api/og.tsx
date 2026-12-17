@@ -29,12 +29,14 @@ const ROSEWATER_GLOW = "radial-gradient(60% 60% at 30% 40%, #3a1446 0%, transpar
 // The soft skull in the wordmark's pearl gradient, reused across templates
 function SkullSvg({ size }: { size: number }) {
   return (
+    // biome-ignore lint/a11y/noSvgWithoutTitle: next/og rasterises this into the PNG; it never reaches the DOM or a screen reader
     <svg
       width={size}
       height={(size * SKULL.height) / SKULL.width}
       viewBox={`0 0 ${SKULL.width} ${SKULL.height}`}
     >
       <defs>
+        {/* biome-ignore lint/correctness/useUniqueElementIds: satori resolves url(#skull) within this one rendered image, so a static id is what it needs */}
         <linearGradient id="skull" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0.34" stopColor="#fff8fb" />
           <stop offset="0.72" stopColor="#f6cfe1" />
@@ -110,6 +112,7 @@ export default async function handler(req: NextRequest) {
               display: "flex",
             }}
           >
+            {/* biome-ignore lint/performance/noImgElement: next/og (satori) only renders plain <img>; next/image does not exist there */}
             <img
               src={image}
               alt=""

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import styled, { keyframes } from "styled-components";
 import { Sparkle } from "@/components/decor/Sparkle";
 import { Button } from "@/components/ui/Button";
@@ -42,6 +42,7 @@ type SubmitState = "idle" | "sending" | "sent" | "error";
 export function ConsultancyForm({ bookedCall = false, onSent }: ConsultancyFormProps = {}) {
   const [state, setState] = useState<SubmitState>("idle");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const idPrefix = useId();
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -86,7 +87,7 @@ export function ConsultancyForm({ bookedCall = false, onSent }: ConsultancyFormP
 
   if (state === "sent" && !onSent) {
     return (
-      <SuccessCard role="status">
+      <SuccessCard>
         <Sparkle size={14} tone="rose" pop />
         <SuccessTitle>got it, thank you!</SuccessTitle>
         <SuccessNote>i'll be in touch within 2 business days</SuccessNote>
@@ -98,10 +99,10 @@ export function ConsultancyForm({ bookedCall = false, onSent }: ConsultancyFormP
     <FormCard onSubmit={handleSubmit}>
       <FieldRow>
         <Field>
-          <FieldLabel htmlFor="consultancy-name">your name</FieldLabel>
+          <FieldLabel htmlFor={`${idPrefix}-name`}>your name</FieldLabel>
           <Underline>
             <TextInput
-              id="consultancy-name"
+              id={`${idPrefix}-name`}
               name="name"
               type="text"
               required
@@ -113,10 +114,10 @@ export function ConsultancyForm({ bookedCall = false, onSent }: ConsultancyFormP
           </Underline>
         </Field>
         <Field>
-          <FieldLabel htmlFor="consultancy-email">email</FieldLabel>
+          <FieldLabel htmlFor={`${idPrefix}-email`}>email</FieldLabel>
           <Underline>
             <TextInput
-              id="consultancy-email"
+              id={`${idPrefix}-email`}
               name="email"
               type="email"
               required
@@ -129,12 +130,12 @@ export function ConsultancyForm({ bookedCall = false, onSent }: ConsultancyFormP
       </FieldRow>
 
       <Field>
-        <FieldLabel htmlFor="consultancy-company">
+        <FieldLabel htmlFor={`${idPrefix}-company`}>
           company <Optional>(optional)</Optional>
         </FieldLabel>
         <Underline>
           <TextInput
-            id="consultancy-company"
+            id={`${idPrefix}-company`}
             name="company"
             type="text"
             maxLength={120}
@@ -145,10 +146,10 @@ export function ConsultancyForm({ bookedCall = false, onSent }: ConsultancyFormP
       </Field>
 
       <Field>
-        <FieldLabel as="span" id="consultancy-type-label">
+        <FieldLabel as="span" id={`${idPrefix}-type-label`}>
           what can i help with?
         </FieldLabel>
-        <Chips role="radiogroup" aria-labelledby="consultancy-type-label">
+        <Chips role="radiogroup" aria-labelledby={`${idPrefix}-type-label`}>
           {PROJECT_OPTIONS.map((option) => (
             <Chip key={option.value}>
               <input
@@ -166,10 +167,10 @@ export function ConsultancyForm({ bookedCall = false, onSent }: ConsultancyFormP
       </Field>
 
       <Field>
-        <FieldLabel as="span" id="consultancy-budget-label">
+        <FieldLabel as="span" id={`${idPrefix}-budget-label`}>
           rough budget <Optional>(optional)</Optional>
         </FieldLabel>
-        <Chips role="radiogroup" aria-labelledby="consultancy-budget-label">
+        <Chips role="radiogroup" aria-labelledby={`${idPrefix}-budget-label`}>
           {BUDGET_OPTIONS.map((option) => (
             <Chip key={option.value}>
               <input className="visually-hidden" type="radio" name="budget" value={option.value} />
@@ -181,10 +182,10 @@ export function ConsultancyForm({ bookedCall = false, onSent }: ConsultancyFormP
       </Field>
 
       <Field>
-        <FieldLabel htmlFor="consultancy-description">tell me about it</FieldLabel>
+        <FieldLabel htmlFor={`${idPrefix}-description`}>tell me about it</FieldLabel>
         <Underline>
           <TextArea
-            id="consultancy-description"
+            id={`${idPrefix}-description`}
             name="description"
             required
             minLength={10}
@@ -197,9 +198,9 @@ export function ConsultancyForm({ bookedCall = false, onSent }: ConsultancyFormP
 
       {/* Honeypot — hidden from real users, bots fill it in */}
       <Honeypot aria-hidden="true">
-        <label htmlFor="consultancy-website">Website</label>
+        <label htmlFor={`${idPrefix}-website`}>Website</label>
         <input
-          id="consultancy-website"
+          id={`${idPrefix}-website`}
           name="website"
           type="text"
           tabIndex={-1}
@@ -464,7 +465,8 @@ const SubmitButton = styled(Button)`
   }
 `;
 
-const SuccessCard = styled.div`
+/* <output> is a polite live region (implicit role="status") */
+const SuccessCard = styled.output`
   display: flex;
   flex-direction: column;
   align-items: center;

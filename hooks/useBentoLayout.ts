@@ -32,7 +32,8 @@ function packWidgets(widgets: BentoWidget[]): BentoWidget[] {
   let colsUsed = 0;
 
   for (let i = 0; i < result.length; i++) {
-    const w = result[i]!;
+    let w = result[i];
+    if (!w) continue;
     const def = defMap.get(w.id);
     let cols = BENTO_SIZES[w.effectiveSize].cols;
 
@@ -51,7 +52,8 @@ function packWidgets(widgets: BentoWidget[]): BentoWidget[] {
         }
 
         if (BENTO_SIZES[newSize].cols <= remaining) {
-          result[i] = { ...w, effectiveSize: newSize };
+          w = { ...w, effectiveSize: newSize };
+          result[i] = w;
           cols = BENTO_SIZES[newSize].cols;
         } else {
           // Can't fit — start a new row
@@ -71,20 +73,22 @@ function packWidgets(widgets: BentoWidget[]): BentoWidget[] {
         // Count how many upcoming 1-col widgets could fill the gap
         let available1Col = 0;
         for (let j = i + 1; j < result.length && available1Col < remaining; j++) {
-          if (BENTO_SIZES[result[j]!.effectiveSize].cols <= 1) {
+          const next = result[j];
+          if (next && BENTO_SIZES[next.effectiveSize].cols <= 1) {
             available1Col++;
           }
         }
         if (available1Col < remaining) {
           // Not enough small widgets to fill beside this one — downsize
-          let newSize = result[i]!.effectiveSize;
+          let newSize = w.effectiveSize;
           while (BENTO_SIZES[newSize].cols > 1) {
             const smaller = downsizeWidget(newSize);
             if (smaller === newSize) break;
             if (def && sizeOrder(smaller) < sizeOrder(def.minSize)) break;
             newSize = smaller;
           }
-          result[i] = { ...result[i]!, effectiveSize: newSize };
+          w = { ...w, effectiveSize: newSize };
+          result[i] = w;
           cols = BENTO_SIZES[newSize].cols;
         }
       }
@@ -128,11 +132,13 @@ export function useBentoLayout(interactions: InteractionRecord[] | undefined): B
 
   const widgets: BentoWidget[] = WIDGET_DEFINITIONS.map((def: WidgetDefinition) => {
     const count = counts.get(def.id) ?? 0;
-    const promoted =
-      def.promotedSize && def.promotionThreshold != null && count >= def.promotionThreshold;
+    const promotedSize =
+      def.promotionThreshold != null && count >= def.promotionThreshold
+        ? def.promotedSize
+        : undefined;
     return {
       id: def.id,
-      effectiveSize: promoted ? def.promotedSize! : def.defaultSize,
+      effectiveSize: promotedSize ?? def.defaultSize,
       interactionCount: count,
     };
   });

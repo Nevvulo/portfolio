@@ -1,11 +1,11 @@
-import { pageMeta } from "@/lib/seo";
 import { asc, eq } from "drizzle-orm";
 import type { Metadata } from "next";
+import { pageMeta } from "@/lib/seo";
 import { db } from "@/src/db";
-import { featuredContent } from "@/src/db/schema";
 import { getPostsForBento } from "@/src/db/queries/blog";
 import { getActiveProjects } from "@/src/db/queries/projects";
 import { getAllPublicSoftware, getFeaturedGames } from "@/src/db/queries/software";
+import { featuredContent } from "@/src/db/schema";
 import { fetchDiscordWidget } from "@/utils/discord-widget";
 import HomePage from "./HomePage";
 
@@ -85,19 +85,19 @@ export default async function Page() {
 
   return (
     <>
-    <script
-      type="application/ld+json"
-      // biome-ignore lint/security/noDangerouslySetInnerHtml: static JSON-LD, no user input
-      dangerouslySetInnerHTML={{ __html: JSON.stringify(JSON_LD) }}
-    />
-    <HomePage
-      discordWidget={discordWidget}
-      staticLearnPosts={staticLearnPosts}
-      staticProjects={staticProjects}
-      staticFeaturedGames={staticFeaturedGames}
-      staticFeaturedContent={staticFeaturedContent}
-      staticAllSoftware={staticAllSoftware}
-    />
+      <script
+        type="application/ld+json"
+        // biome-ignore lint/security/noDangerouslySetInnerHtml: static JSON-LD, no user input
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(JSON_LD) }}
+      />
+      <HomePage
+        discordWidget={discordWidget}
+        staticLearnPosts={staticLearnPosts}
+        staticProjects={staticProjects}
+        staticFeaturedGames={staticFeaturedGames}
+        staticFeaturedContent={staticFeaturedContent}
+        staticAllSoftware={staticAllSoftware}
+      />
     </>
   );
 }

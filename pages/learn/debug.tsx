@@ -1,4 +1,3 @@
-import { useUser } from "@/src/lib/auth";
 import { useQuery as useRQ } from "@tanstack/react-query";
 import Head from "next/head";
 import { useEffect, useState } from "react";
@@ -8,6 +7,7 @@ import {
   getWatchHistory as getWatchHistoryAction,
 } from "@/src/db/client/queries";
 import type { getPostsForBento } from "@/src/db/queries/blog";
+import { useUser } from "@/src/lib/auth";
 import { BlogView } from "../../components/layout/blog";
 import { SimpleNavbar } from "../../components/navbar/simple";
 

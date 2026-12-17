@@ -5,8 +5,6 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import type { CSSProperties, RefObject } from "react";
 import styled, { css, keyframes } from "styled-components";
 import { SkullMark } from "@/components/brand/SkullMark";
-import { StaticAnnotation } from "@/components/decor/Annotation";
-import { Heart } from "@/components/decor/Heart";
 import { Sparkle } from "@/components/decor/Sparkle";
 import { RotatingRole } from "@/components/home/rotating-role";
 import { Button } from "@/components/ui/Button";
@@ -91,19 +89,10 @@ export function Hero({
             {/* No entrance animation here — the intro's dot, pills and
                 ripple ARE the entrance */}
             <MarkRow>
-              {/*<HeroNote ref={refs.annotation}>
-                <StaticAnnotation tone="ink" rotate={-6} arrow="down-left">
-                  hi, i'm blake <Heart />
-                </StaticAnnotation>
-              </HeroNote>*/}
-
               {/* Not a ripple target: the intro pops the skull's inner fill
                   in on its own beat, once the wordmark has formed */}
               <LogoWrapper ref={refs.logo} $docked={docked}>
                 <SkullMark size="100%" label="Nevulo Logo" />
-                {/*<SparkleTwo ref={refs.sparkleTwo} aria-hidden="true">
-                  <Sparkle size={9} tone="honey" />
-                </SparkleTwo>*/}
               </LogoWrapper>
 
               <TitleColumn>
@@ -127,7 +116,10 @@ export function Hero({
                 <HeroSubRow
                   style={
                     subIndent !== null
-                      ? ({ paddingLeft: subIndent, "--sub-indent": `${subIndent}px` } as CSSProperties)
+                      ? ({
+                          paddingLeft: subIndent,
+                          "--sub-indent": `${subIndent}px`,
+                        } as CSSProperties)
                       : undefined
                   }
                 >
@@ -249,28 +241,6 @@ const MarkRow = styled.div`
   }
 `;
 
-/** "hi, i'm blake ♡", pinned above the "n" with its arrow at the skull */
-const HeroNote = styled.div`
-  position: absolute;
-  left: calc(var(--hero-skull) + 8px);
-  top: -1.6em;
-  z-index: 1;
-  font-size: 18px;
-  white-space: nowrap;
-  transform-origin: left bottom;
-  pointer-events: none;
-  ${heldForIntro}
-
-  /* the hero note is a fixed 18px (annotations elsewhere scale down) */
-  & > p {
-    font-size: 18px;
-  }
-
-  @media (max-width: 599px) {
-    display: none;
-  }
-`;
-
 const LogoWrapper = styled.div<{ $docked: boolean }>`
   position: relative;
   display: flex;
@@ -284,21 +254,6 @@ const LogoWrapper = styled.div<{ $docked: boolean }>`
   opacity: ${(p) => (p.$docked ? 0 : 1)};
   transition: opacity 300ms var(--ease-silk);
   ${heldForIntro}
-`;
-
-/** Sparkle S2: a one-shot honey glint at the skull's bottom-left */
-const SparkleTwo = styled.span`
-  position: absolute;
-  left: 6%;
-  bottom: 8%;
-  translate: -50% 50%;
-  display: inline-flex;
-  opacity: 0;
-  pointer-events: none;
-
-  @media (max-width: 599px) {
-    display: none;
-  }
 `;
 
 /** Column holding the wordmark and the row beneath it (keeps them left-aligned).

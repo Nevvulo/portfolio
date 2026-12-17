@@ -4,6 +4,7 @@
  */
 
 import type * as actions from "@/src/db/actions/profile";
+import type { ProfileLink } from "@/src/db/types";
 
 /** Shape of a value after a JSON round-trip (Dates arrive as ISO strings). */
 type Jsonified<T> = T extends Date
@@ -31,9 +32,8 @@ async function rpc<T = any>(action: string, params?: Record<string, unknown>): P
   return res.json();
 }
 
-// TODO: type as Result<"getUserByUsername"> once pages/u/[username].tsx handles nullable urls and untyped jsonb columns
 export function getUserByUsername(username: string) {
-  return rpc("getUserByUsername", { username });
+  return rpc<Result<"getUserByUsername">>("getUserByUsername", { username });
 }
 
 export function getMeForProfile() {
@@ -45,9 +45,7 @@ export function getUserContributions(userId: number) {
   return rpc("getUserContributions", { userId });
 }
 
-export function updateProfileLinks(
-  links: Array<{ type: string; serviceKey?: string; url: string; title?: string }>,
-) {
+export function updateProfileLinks(links: ProfileLink[]) {
   return rpc<Result<"updateProfileLinks">>("updateProfileLinks", { links });
 }
 

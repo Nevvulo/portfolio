@@ -2,11 +2,12 @@
  * Pages Router API route for query operations.
  * Replaces "use server" action imports that don't work in Pages Router.
  */
-import type { NextApiRequest, NextApiResponse } from "next";
+
 import { desc, eq } from "drizzle-orm";
-import { getPostsForBento, getViewablePostBySlug } from "@/src/db/queries/blog";
-import { getCurrentUserApi } from "@/src/db/api-auth";
+import type { NextApiRequest, NextApiResponse } from "next";
 import { db } from "@/src/db";
+import { getCurrentUserApi } from "@/src/db/api-auth";
+import { getPostsForBento, getViewablePostBySlug } from "@/src/db/queries/blog";
 import { articleWatchTime, blogPosts } from "@/src/db/schema";
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
@@ -90,8 +91,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       default:
         return res.status(400).json({ error: `Unknown action: ${action}` });
     }
-  } catch (err: any) {
+  } catch (err: unknown) {
     console.error("[/api/queries] Error:", err);
-    return res.status(500).json({ error: err.message || "Internal server error" });
+    const message = err instanceof Error ? err.message : undefined;
+    return res.status(500).json({ error: message || "Internal server error" });
   }
 }

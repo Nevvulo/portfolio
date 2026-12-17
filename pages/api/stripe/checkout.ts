@@ -1,5 +1,5 @@
-import type { NextApiRequest, NextApiResponse } from "next";
 import { eq } from "drizzle-orm";
+import type { NextApiRequest, NextApiResponse } from "next";
 import { getStripe } from "@/lib/stripe";
 import { db } from "@/src/db";
 import { getCurrentUserApi } from "@/src/db/api-auth";
@@ -43,9 +43,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         columns: { status: true },
       });
       if (subscriptionGrantsAccess(existing?.status)) {
-        return res
-          .status(409)
-          .json({ error: "You already have a subscription", usePortal: true });
+        return res.status(409).json({ error: "You already have a subscription", usePortal: true });
       }
     }
 

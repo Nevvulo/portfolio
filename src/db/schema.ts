@@ -12,6 +12,16 @@ import {
   uniqueIndex,
   varchar,
 } from "drizzle-orm/pg-core";
+import type { DiscordRole } from "../../types/supporter";
+
+/** A link on a member's public profile (Linktree-style) */
+export interface ProfileLink {
+  type: "service" | "custom";
+  /** set for type "service": a key from constants/profile-links */
+  serviceKey?: string;
+  url: string;
+  title?: string;
+}
 
 // ============================================
 // USERS
@@ -50,7 +60,7 @@ export const users = pgTable(
     showConnections: boolean("show_connections").notNull().default(false),
 
     // Supporter status
-    discordHighestRole: jsonb("discord_highest_role"), // { id, name, color, position }
+    discordHighestRole: jsonb("discord_highest_role").$type<DiscordRole>(),
     twitchSubTier: integer("twitch_sub_tier"), // 1, 2, 3
     discordBooster: boolean("discord_booster"),
     clerkPlan: varchar("clerk_plan", { length: 50 }),
@@ -80,7 +90,7 @@ export const users = pgTable(
     totalExperience: integer("total_experience").default(0),
 
     // Profile links (Linktree-style)
-    profileLinks: jsonb("profile_links"), // Array<{ type, serviceKey?, url, title? }>
+    profileLinks: jsonb("profile_links").$type<ProfileLink[]>(),
 
     // User feed settings
     feedPrivacy: varchar("feed_privacy", { length: 20 }).default("everyone"), // everyone, approval, owner_only

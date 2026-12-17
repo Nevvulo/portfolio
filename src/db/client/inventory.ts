@@ -4,6 +4,7 @@
  */
 
 import type * as actions from "@/src/db/actions/inventory";
+import type { VaultPage } from "../queries/vault";
 
 type Result<K extends keyof typeof actions> = Awaited<ReturnType<(typeof actions)[K]>>;
 
@@ -23,8 +24,7 @@ async function rpc<T>(action: string, params?: Record<string, unknown>): Promise
 // ===================== VAULT =====================
 
 export function getVaultContent(limit: number, offset: number) {
-  // Items arrive JSON-serialized (dates as strings), so callers narrow them to their own view type.
-  return rpc<{ items: unknown[]; hasMore: boolean }>("getVaultContent", { limit, offset });
+  return rpc<VaultPage>("getVaultContent", { limit, offset });
 }
 
 // ===================== INVENTORY =====================

@@ -1,9 +1,11 @@
 "use server";
 
 import { and, eq } from "drizzle-orm";
+import { parseProfileLinks } from "../../lib/profile-links";
+import { getCurrentUser, requireUser } from "../auth";
 import { db } from "../index";
 import { blogPosts, users } from "../schema";
-import { getCurrentUser, requireUser } from "../auth";
+import type { ProfileLink } from "../types";
 
 /** Get a user by their username. */
 export async function getUserByUsername(username: string) {
@@ -47,10 +49,7 @@ export async function getMeForProfile() {
 export async function getUserContributions(userId: number) {
   // Get posts where user is the author
   const authorPosts = await db.query.blogPosts.findMany({
-    where: and(
-      eq(blogPosts.authorId, userId),
-      eq(blogPosts.status, "published"),
-    ),
+    where: and(eq(blogPosts.authorId, userId), eq(blogPosts.status, "published")),
     columns: {
       id: true,
       slug: true,
@@ -82,7 +81,7 @@ export async function getUserContributions(userId: number) {
 
   const collabPosts = allPublished.filter((p) => {
     const collabs = p.collaborators as number[] | null;
-    return collabs && collabs.includes(userId) && p.authorId !== userId;
+    return collabs?.includes(userId) && p.authorId !== userId;
   });
 
   return [
@@ -92,21 +91,14 @@ export async function getUserContributions(userId: number) {
 }
 
 /** Update profile links for the current user. */
-export async function updateProfileLinks(
-  links: Array<{ type: string; serviceKey?: string; url: string; title?: string }>,
-) {
+export async function updateProfileLinks(links: ProfileLink[]) {
   const user = await requireUser();
-  await db
-    .update(users)
-    .set({ profileLinks: links })
-    .where(eq(users.id, user.id));
+  const profileLinks = parseProfileLinks(links);
+  await db.update(users).set({ profileLinks }).where(eq(users.id, user.id));
 }
 
 /** Update showOnCredits preference. */
 export async function updateShowOnCredits(showOnCredits: boolean) {
   const user = await requireUser();
-  await db
-    .update(users)
-    .set({ showOnCredits })
-    .where(eq(users.id, user.id));
+  await db.update(users).set({ showOnCredits }).where(eq(users.id, user.id));
 }

@@ -140,9 +140,9 @@ describe("SupporterStatus Type", () => {
       },
     ];
 
-    expect(validStatuses[0]!.founderNumber).toBe(1);
-    expect(validStatuses[1]!.founderNumber).toBe(5);
-    expect(validStatuses[2]!.founderNumber).toBe(10);
+    expect(validStatuses[0]?.founderNumber).toBe(1);
+    expect(validStatuses[1]?.founderNumber).toBe(5);
+    expect(validStatuses[2]?.founderNumber).toBe(10);
   });
 
   test("founderNumber can be null", () => {
@@ -425,7 +425,7 @@ describe("Edge Cases", () => {
   });
 
   test("very long userId is handled", () => {
-    const longId = "user_" + "x".repeat(1000);
+    const longId = `user_${"x".repeat(1000)}`;
     expect(longId.length).toBe(1005);
     // System should handle this gracefully
   });

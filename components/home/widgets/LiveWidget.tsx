@@ -185,6 +185,7 @@ export function LiveWidget({
             {visibleVods.map((vod) => (
               <VodCard key={vod.id} href={vod.url} target="_blank" rel="noopener noreferrer">
                 <VodThumb>
+                  {/* biome-ignore lint/performance/noImgElement: remote Twitch VOD thumbnail, sized by the card's CSS */}
                   <img src={vod.thumbnail_url} alt={vod.title} />
                   <DurationBadge>{formatDuration(vod.duration)}</DurationBadge>
                 </VodThumb>

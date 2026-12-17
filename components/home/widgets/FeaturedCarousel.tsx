@@ -1,13 +1,14 @@
-import { reducedMotion } from "@/lib/motion";
 import { useQuery as useRQ } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight, ExternalLink } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import styled from "styled-components";
+import { reducedMotion } from "@/lib/motion";
 import { getFeaturedContentBySlot } from "@/src/db/actions/dashboard";
+import type { featuredContent } from "@/src/db/schema";
 
 interface FeaturedCarouselProps {
-  items?: any[];
+  items?: (typeof featuredContent.$inferSelect)[];
 }
 
 /** Hero carousel for admin-configured featured content */
@@ -31,7 +32,9 @@ export function FeaturedCarousel({ items: externalItems }: FeaturedCarouselProps
     intervalRef.current = setInterval(() => {
       setCurrentIndex((prev) => (prev + 1) % slideCount);
     }, 6000);
-    return () => { if (intervalRef.current) clearInterval(intervalRef.current); };
+    return () => {
+      if (intervalRef.current) clearInterval(intervalRef.current);
+    };
   }, [slideCount, isPaused]);
 
   const goTo = useCallback((index: number) => {
@@ -47,17 +50,19 @@ export function FeaturedCarousel({ items: externalItems }: FeaturedCarouselProps
     setCurrentIndex((prev) => (prev - 1 + slideCount) % slideCount);
   }, [slideCount]);
 
-  if (items.length === 0) return null;
-
   const current = items[currentIndex];
+  if (!current) return null;
   const isExternal = current.linkUrl.startsWith("http");
 
   return (
-    <Container
-      onMouseEnter={() => setIsPaused(true)}
-      onMouseLeave={() => setIsPaused(false)}
-    >
-      <Slide style={{ background: current.background || "linear-gradient(135deg, color-mix(in srgb, var(--lilac) 20%, transparent), color-mix(in srgb, var(--lilac) 5%, transparent))" }}>
+    <Container onMouseEnter={() => setIsPaused(true)} onMouseLeave={() => setIsPaused(false)}>
+      <Slide
+        style={{
+          background:
+            current.background ||
+            "linear-gradient(135deg, color-mix(in srgb, var(--lilac) 20%, transparent), color-mix(in srgb, var(--lilac) 5%, transparent))",
+        }}
+      >
         {current.imageUrl && <SlideImg src={current.imageUrl} alt={current.title} />}
         <SlideOverlay />
         <SlideContent>
@@ -69,15 +74,25 @@ export function FeaturedCarousel({ items: externalItems }: FeaturedCarouselProps
             target={isExternal ? "_blank" : undefined}
             rel={isExternal ? "noopener noreferrer" : undefined}
           >
-            {isExternal ? (<>Learn more <ExternalLink size={14} /></>) : "Check it out"}
+            {isExternal ? (
+              <>
+                Learn more <ExternalLink size={14} />
+              </>
+            ) : (
+              "Check it out"
+            )}
           </SlideCTA>
         </SlideContent>
       </Slide>
 
       {slideCount > 1 && (
         <>
-          <NavBtn $side="left" onClick={goPrev}><ChevronLeft size={20} /></NavBtn>
-          <NavBtn $side="right" onClick={goNext}><ChevronRight size={20} /></NavBtn>
+          <NavBtn $side="left" onClick={goPrev}>
+            <ChevronLeft size={20} />
+          </NavBtn>
+          <NavBtn $side="right" onClick={goNext}>
+            <ChevronRight size={20} />
+          </NavBtn>
           <Dots>
             {items.map((item, i) => (
               <Dot key={item.id ?? i} $active={i === currentIndex} onClick={() => goTo(i)} />

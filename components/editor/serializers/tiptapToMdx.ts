@@ -97,9 +97,7 @@ function serializeNode(node: JSONContent, indent = ""): string {
 
     case "listItem": {
       // List item content - join paragraphs with line breaks
-      return (node.content || [])
-        .map((n) => serializeNode(n, indent + "  "))
-        .join("\n" + indent + "  ");
+      return (node.content || []).map((n) => serializeNode(n, `${indent}  `)).join(`\n${indent}  `);
     }
 
     case "horizontalRule":

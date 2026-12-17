@@ -1,9 +1,8 @@
-import { MotionGate } from "@/components/motion/MotionGate";
 import { config } from "@fortawesome/fontawesome-svg-core";
+import { MotionGate } from "@/components/motion/MotionGate";
 import "@fortawesome/fontawesome-svg-core/styles.css";
 config.autoAddCss = false; // Prevent FA from adding CSS (we import it above)
 
-import { AuthProvider } from "@/src/lib/auth";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { LazyMotion } from "framer-motion";
 import type { AppProps } from "next/app";
@@ -12,8 +11,9 @@ import Router, { useRouter } from "next/router";
 import NProgress from "nprogress";
 import React, { useEffect, useState } from "react";
 import { createGlobalStyle, ThemeProvider } from "styled-components";
-import { ErrorBoundary } from "../components/ErrorBoundary";
+import { AuthProvider } from "@/src/lib/auth";
 import { SiteBackdrop } from "../components/backgrounds/SiteBackdrop";
+import { ErrorBoundary } from "../components/ErrorBoundary";
 import { AuthenticatedUserProvider } from "../components/providers/AuthenticatedUserProvider";
 import { DarkTheme, LightTheme } from "../constants/theme";
 import { useDocumentTheme } from "../hooks/useDocumentTheme";
@@ -21,7 +21,7 @@ import { useTheme } from "../hooks/useTheme";
 import "../styles/globals.css"; // Tailwind CSS
 import "./nprogress.css"; //styles for nprogress
 
-export default function MyApp({ Component, router, pageProps }: AppProps) {
+export default function MyApp({ Component, pageProps }: AppProps) {
   const [userTheme, , themeMounted] = useTheme();
   const theme = userTheme === "light" ? LightTheme : DarkTheme;
   useDocumentTheme(userTheme, themeMounted);
@@ -56,21 +56,22 @@ export default function MyApp({ Component, router, pageProps }: AppProps) {
       <ErrorBoundary>
         <QueryClientProvider client={queryClient}>
           <AuthProvider>
-              <AuthenticatedUserProvider>
-                  <ThemeProvider theme={theme}>
-                    <LazyMotion key="app" strict features={loadMotionFeatures}>
-                      <MotionGate>
-                      <GlobalStyle />
-                      <MainHead />
-                      {/* fixed lava veil behind everything — outside #scroll-container */}
-                      <SiteBackdrop />
-                      <div id="scroll-container">
-                        <Component {...pageProps} />
-                      </div>
-                      </MotionGate>
-                    </LazyMotion>
-                  </ThemeProvider>
-              </AuthenticatedUserProvider>
+            <AuthenticatedUserProvider>
+              <ThemeProvider theme={theme}>
+                <LazyMotion key="app" strict features={loadMotionFeatures}>
+                  <MotionGate>
+                    <GlobalStyle />
+                    <MainHead />
+                    {/* fixed lava veil behind everything — outside #scroll-container */}
+                    <SiteBackdrop />
+                    {/* biome-ignore lint/correctness/useUniqueElementIds: fixed id looked up via getElementById by scroll code across the app */}
+                    <div id="scroll-container">
+                      <Component {...pageProps} />
+                    </div>
+                  </MotionGate>
+                </LazyMotion>
+              </ThemeProvider>
+            </AuthenticatedUserProvider>
           </AuthProvider>
         </QueryClientProvider>
       </ErrorBoundary>

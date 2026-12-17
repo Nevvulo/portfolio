@@ -1,13 +1,11 @@
 "use client";
 
-import { SignedIn, SignedOut } from "@/src/lib/auth";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import styled, { keyframes } from "styled-components";
 import { AuthenticatedHome } from "@/components/home/AuthenticatedHome";
-import { HomeColophon } from "@/components/home/sections/Colophon";
 import { StarField } from "@/components/home/StarField";
+import { HomeColophon } from "@/components/home/sections/Colophon";
 import { Consultancy } from "@/components/home/sections/Consultancy";
-import { FEATURES } from "@/constants/features";
 import { Explore } from "@/components/home/sections/Explore";
 import { Hero, type HeroRefs } from "@/components/home/sections/Hero";
 import { Support } from "@/components/home/sections/Support";
@@ -15,19 +13,24 @@ import { Work } from "@/components/home/sections/Work";
 import type { BentoCardProps } from "@/components/learn";
 import { prefersReducedMotion } from "@/components/motion/reveal";
 import { SiteNav } from "@/components/navbar/SiteNav";
+import { FEATURES } from "@/constants/features";
 import { EASE, INTRO } from "@/constants/motion";
 import { INTRO_ALWAYS_REPLAY, INTRO_REPLAY_PARAM, INTRO_SESSION_KEY } from "@/lib/theme-boot";
 import { type BloomHandle, useVeil, veilStore } from "@/lib/veil-store";
+import type { getPostsForBento } from "@/src/db/queries/blog";
+import type { featuredContent } from "@/src/db/schema";
+import type { Project, Software } from "@/src/db/types";
+import { SignedIn, SignedOut } from "@/src/lib/auth";
 import type { DiscordWidget } from "@/types/discord";
 
 interface HomeProps {
   discordWidget: DiscordWidget | null;
   // Static data for unauthenticated homepage (fetched at build/ISR time)
-  staticLearnPosts: any[] | null;
-  staticProjects: any[] | null;
-  staticFeaturedGames: any[] | null;
-  staticFeaturedContent: any[] | null;
-  staticAllSoftware: any[] | null;
+  staticLearnPosts: Awaited<ReturnType<typeof getPostsForBento>> | null;
+  staticProjects: Project[] | null;
+  staticFeaturedGames: Software[] | null;
+  staticFeaturedContent: (typeof featuredContent.$inferSelect)[] | null;
+  staticAllSoftware: Software[] | null;
 }
 
 /**
@@ -603,7 +606,11 @@ function rippleOut(
  * behind has rippled in: max(nav delays) + 150 (§6.3). Login, far out in the
  * corner, is a later tail of its own and doesn't hold the pill back.
  */
-function fadeInNavGlass(targets: RippleTarget[], delays: Map<HTMLElement, number>, into: Animation[]) {
+function fadeInNavGlass(
+  targets: RippleTarget[],
+  delays: Map<HTMLElement, number>,
+  into: Animation[],
+) {
   const glass = document.querySelector<HTMLElement>("[data-nav-glass]");
   const links = glass?.parentElement;
   if (!glass || !links) return;
@@ -651,10 +658,12 @@ function popSkull(box: HTMLElement | null, delay: number, into: Animation[]) {
 function popSparkle(el: HTMLElement | null, delay: number, into: Animation[]) {
   if (!el) return;
   into.push(
-    el.animate(
-      [{ transform: "scale(0) rotate(-30deg)" }, { transform: "scale(1) rotate(0deg)" }],
-      { duration: SPARKLE1_MS, delay, easing: EASE.petal, fill: "backwards" },
-    ),
+    el.animate([{ transform: "scale(0) rotate(-30deg)" }, { transform: "scale(1) rotate(0deg)" }], {
+      duration: SPARKLE1_MS,
+      delay,
+      easing: EASE.petal,
+      fill: "backwards",
+    }),
   );
 }
 
@@ -1243,12 +1252,15 @@ export default function Home({
 
   // Use static data from ISR (no Convex subscription for anonymous visitors)
   const allLearnPosts = staticLearnPosts;
-  const learnPosts = allLearnPosts?.filter((p: any) => p.contentType !== "news");
+  const learnPosts = allLearnPosts?.filter((p) => p.contentType !== "news");
 
   // First 5 posts for the homepage explore peek (no shorts). Anything marked
   // "featured" leads, so the big card anchors the grid and the rest fill in
   // around it
-  const peekPosts = learnPosts?.filter((p) => !p.labels?.includes("short"))?.slice(0, 5) ?? [];
+  const peekPosts =
+    learnPosts
+      ?.filter((p) => !(Array.isArray(p.labels) && p.labels.includes("short")))
+      ?.slice(0, 5) ?? [];
   const latestLearnPosts = [
     ...peekPosts.filter((p) => p.bentoSize === "featured"),
     ...peekPosts.filter((p) => p.bentoSize !== "featured"),
@@ -1256,9 +1268,8 @@ export default function Home({
 
   // Use static data from ISR
   const projects = staticProjects;
-  const featuredProjects = projects?.filter((p: any) =>
-    p.slug === "unloan" || p.slug === "flux" || p.slug === "compass"
-  ) ?? [];
+  const featuredProjects =
+    projects?.filter((p) => p.slug === "unloan" || p.slug === "flux" || p.slug === "compass") ?? [];
 
   // Compact projects grid under "work" — the full software/games gallery preview
   const compactProjects = staticAllSoftware;
@@ -1292,7 +1303,8 @@ export default function Home({
           <ZoomStage
             ref={zoomStageRef}
             data-zoom-stage=""
-            data-camera={introPhase === "zoom" ? "" : undefined}>
+            data-camera={introPhase === "zoom" ? "" : undefined}
+          >
             <Hero
               refs={heroRefs}
               restingGlow={settled}
