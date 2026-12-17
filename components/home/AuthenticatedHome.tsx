@@ -18,7 +18,7 @@ import type { Software } from "@/src/db/types";
 import { useUser } from "@/src/lib/auth";
 import { useBentoLayout } from "../../hooks/useBentoLayout";
 import { useRecommendations } from "../../hooks/useRecommendations";
-import type { DiscordWidget } from "../../types/discord";
+import type { DiscordWidgetSummary } from "../../types/discord";
 import { SiteNav } from "../navbar/SiteNav";
 import { HomeFeed, HomeFeedSkeleton } from "./HomeFeed";
 import { LevelProgress } from "./LevelProgress";
@@ -43,7 +43,7 @@ import {
 } from "./widgets";
 
 interface AuthenticatedHomeProps {
-  discordWidget?: DiscordWidget | null;
+  discordWidget?: DiscordWidgetSummary | null;
   allWidgetPosts?: Awaited<ReturnType<typeof getPostsForBento>>;
   featuredContent?: (typeof featuredContentTable.$inferSelect)[];
   featuredGames?: Software[];

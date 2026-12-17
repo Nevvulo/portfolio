@@ -11,7 +11,7 @@ import { unified } from "unified";
 import { getCurrentUser } from "@/src/db/auth";
 import { canAccessTier } from "@/src/db/auth-utils";
 import { getPostBySlug, getPublishedSlugs } from "@/src/db/queries/blog";
-import { fetchDiscordWidget } from "@/utils/discord-widget";
+import { countWords } from "@/utils/count-words";
 import LearnPost from "./LearnPost";
 
 type LearnPostData = NonNullable<ComponentProps<typeof LearnPost>["post"]>;
@@ -66,6 +66,40 @@ export async function generateMetadata({
       description: post.description,
       images: [post.coverImage || ogImage],
     },
+  };
+}
+
+type Post = NonNullable<Awaited<ReturnType<typeof getPostBySlug>>>;
+
+/**
+ * Only the fields LearnPost renders. The full row also carries Discord/thread
+ * ids, collaborators, key ideas etc., which would otherwise be serialized into
+ * the page's RSC payload for nothing.
+ */
+function toClientPost(post: Post) {
+  return {
+    id: post.id,
+    slug: post.slug,
+    title: post.title,
+    description: post.description,
+    contentType: post.contentType as LearnPostData["contentType"],
+    coverImage: post.coverImage,
+    coverAuthor: post.coverAuthor,
+    coverAuthorUrl: post.coverAuthorUrl,
+    coverGradientIntensity: post.coverGradientIntensity,
+    youtubeId: post.youtubeId,
+    labels: post.labels,
+    difficulty: post.difficulty as LearnPostData["difficulty"],
+    readTimeMins: post.readTimeMins,
+    publishedAt: post.publishedAt,
+    mediumUrl: post.mediumUrl,
+    hashnodeUrl: post.hashnodeUrl,
+    devToUrl: post.devToUrl,
+    visibility: post.visibility,
+    status: post.status,
+    aiDisclosureStatus: post.aiDisclosureStatus,
+    createdAt: post.createdAt,
+    author: post.author,
   };
 }
 
@@ -153,13 +187,6 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
     notFound();
   }
 
-  // DB columns are plain varchar; narrow to the union types LearnPost expects
-  const postData = {
-    ...post,
-    contentType: post.contentType as LearnPostData["contentType"],
-    difficulty: post.difficulty as LearnPostData["difficulty"],
-  };
-
   // Title animation: hardcoded to avoid calling the flag system which uses
   // Clerk's auth() internally, forcing dynamic rendering and breaking ISR.
   const enableTitleAnimation = false;
@@ -182,13 +209,12 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
     return (
       <LearnPost
         post={{
-          ...postData,
+          ...toClientPost(post),
           body: null,
           hasAccess: false,
           requiredTier: post.visibility,
         }}
         contentHtml={null}
-        discordWidget={null}
         enableTitleAnimation={enableTitleAnimation}
         hasDuplicateTitle={false}
         hasDuplicateDescription={false}
@@ -210,8 +236,6 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
     hasDuplicateTitle,
     hasDuplicateDescription,
   );
-
-  const discordWidget = await fetchDiscordWidget().catch(() => null);
 
   // Compile MDX/markdown → HTML on the server using remark/rehype.
   // This produces plain HTML that goes directly into the static page,
@@ -235,9 +259,15 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
 
   return (
     <LearnPost
-      post={{ ...postData, hasAccess: true }}
+      post={{
+        ...toClientPost(post),
+        // Raw markdown is only needed client-side as the fallback render when
+        // compilation failed; otherwise it would ship twice (markdown + HTML)
+        body: contentHtml ? null : post.body,
+        wordCount: countWords(rawContent),
+        hasAccess: true,
+      }}
       contentHtml={contentHtml}
-      discordWidget={discordWidget}
       enableTitleAnimation={enableTitleAnimation}
       hasDuplicateTitle={hasDuplicateTitle}
       hasDuplicateDescription={hasDuplicateDescription}

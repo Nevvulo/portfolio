@@ -21,7 +21,7 @@ interface CreditsModalProps {
   onClose: () => void;
   post: {
     title: string;
-    content: string;
+    wordCount: number;
     author?: AuthorInfo | null;
     collaborators?: AuthorInfo[];
     readTimeMins?: number;
@@ -34,24 +34,9 @@ interface CreditsModalProps {
   };
 }
 
-function countWords(content: string): number {
-  // Strip MDX/markdown syntax and count words
-  const stripped = content
-    .replace(/```[\s\S]*?```/g, "") // Remove code blocks
-    .replace(/`[^`]+`/g, "") // Remove inline code
-    .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1") // Convert links to text
-    .replace(/[#*_~>`]/g, "") // Remove markdown syntax
-    .replace(/<[^>]+>/g, "") // Remove HTML tags
-    .replace(/\s+/g, " ") // Normalize whitespace
-    .trim();
-
-  if (!stripped) return 0;
-  return stripped.split(/\s+/).filter((word) => word.length > 0).length;
-}
-
 export function CreditsModal({ isOpen, onClose, post }: CreditsModalProps) {
   const [mounted, setMounted] = useState(false);
-  const wordCount = countWords(post.content);
+  const { wordCount } = post;
 
   useEffect(() => {
     setMounted(true);

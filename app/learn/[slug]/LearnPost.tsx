@@ -38,7 +38,7 @@ import { avatarFor } from "@/lib/brand";
 import { useVeil } from "@/lib/veil-store";
 import { getPostsBySlugs, recordView } from "@/src/db/actions/blog";
 import { grantPostViewXp } from "@/src/db/actions/experience";
-import type { DiscordWidget } from "@/types/discord";
+import { useUser } from "@/src/lib/auth";
 
 interface AuthorInfo {
   id: number;
@@ -53,7 +53,9 @@ interface PostData {
   slug: string;
   title: string;
   description: string;
+  /** Raw markdown, only sent when server-side compilation failed (fallback render) */
   body: string | null;
+  wordCount?: number;
   contentType: "article" | "video" | "news" | "opinion";
   coverImage?: string | null;
   coverAuthor?: string | null;
@@ -101,7 +103,6 @@ const MASTHEAD_MS = { title: 80, lede: 260, actions: 340, firstBlock: 420 } as c
 type LearnPostProps = {
   post: PostData | null;
   contentHtml: string | null;
-  discordWidget: DiscordWidget | null;
   enableTitleAnimation: boolean;
   hasDuplicateTitle: boolean;
   hasDuplicateDescription: boolean;
@@ -185,13 +186,15 @@ export default function LearnPost({
     staleTime: 60_000,
   });
 
-  // Record view and grant XP when post loads
+  // Record view and grant XP when post loads. Both are no-ops without an
+  // account, so signed-out readers skip the two requests.
+  const { isSignedIn } = useUser();
   useEffect(() => {
-    if (post?.id) {
+    if (post?.id && isSignedIn) {
       recordView(post.id);
       grantPostViewXp(post.id);
     }
-  }, [post?.id]);
+  }, [post?.id, isSignedIn]);
 
   // Not found
   if (!post) {
@@ -881,7 +884,7 @@ function PostBody({
         onClose={() => setCreditsModalOpen(false)}
         post={{
           title: post.title,
-          content: post.body ?? "",
+          wordCount: post.wordCount ?? 0,
           author: post.author
             ? {
                 id: post.author.id,

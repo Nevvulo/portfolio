@@ -1,4 +1,5 @@
 import { and, count, desc, eq, inArray, sql } from "drizzle-orm";
+import { cache } from "react";
 import { VIDEO_PRIORITY } from "@/constants/features";
 import { canAccessTier } from "../auth-utils";
 import { db } from "../index";
@@ -48,8 +49,11 @@ export async function getPostsForBento() {
   return applyVideoPriority(posts);
 }
 
-/** Full post data by slug (including body). */
-export async function getPostBySlug(slug: string) {
+/**
+ * Full post data by slug (including body). Wrapped in React `cache` so
+ * generateMetadata and the page share one query per render.
+ */
+export const getPostBySlug = cache(async (slug: string) => {
   return db.query.blogPosts.findFirst({
     where: eq(blogPosts.slug, slug),
     with: {
@@ -64,7 +68,7 @@ export async function getPostBySlug(slug: string) {
       },
     },
   });
-}
+});
 
 /**
  * getPostBySlug for untrusted callers (RPC routes, server actions). Drafts and

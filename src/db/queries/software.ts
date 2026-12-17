@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, ne } from "drizzle-orm";
 import { db } from "../index";
 import { software } from "../schema";
 
@@ -19,20 +19,26 @@ export async function getAllPublicSoftware() {
 
 /** Featured software (excluding games). */
 export async function getFeaturedSoftware() {
-  const featured = await db.query.software.findMany({
-    where: and(eq(software.isFeatured, true), eq(software.status, "active")),
+  return db.query.software.findMany({
+    where: and(
+      eq(software.isFeatured, true),
+      eq(software.status, "active"),
+      ne(software.type, "game"),
+    ),
     orderBy: [software.displayOrder],
   });
-  return featured.filter((s) => s.type !== "game");
 }
 
 /** Featured games only. */
 export async function getFeaturedGames() {
-  const featured = await db.query.software.findMany({
-    where: and(eq(software.isFeatured, true), eq(software.status, "active")),
+  return db.query.software.findMany({
+    where: and(
+      eq(software.isFeatured, true),
+      eq(software.status, "active"),
+      eq(software.type, "game"),
+    ),
     orderBy: [software.displayOrder],
   });
-  return featured.filter((s) => s.type === "game");
 }
 
 /** Single software by slug. */

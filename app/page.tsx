@@ -6,7 +6,7 @@ import { getPostsForBento } from "@/src/db/queries/blog";
 import { getActiveProjects } from "@/src/db/queries/projects";
 import { getAllPublicSoftware, getFeaturedGames } from "@/src/db/queries/software";
 import { featuredContent } from "@/src/db/schema";
-import { fetchDiscordWidget } from "@/utils/discord-widget";
+import { fetchDiscordWidget, summariseDiscordWidget } from "@/utils/discord-widget";
 import HomePage from "./HomePage";
 
 export const revalidate = 60; // ISR: revalidate every 60 seconds
@@ -91,7 +91,7 @@ export default async function Page() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(JSON_LD) }}
       />
       <HomePage
-        discordWidget={discordWidget}
+        discordWidget={summariseDiscordWidget(discordWidget)}
         staticLearnPosts={staticLearnPosts}
         staticProjects={staticProjects}
         staticFeaturedGames={staticFeaturedGames}
