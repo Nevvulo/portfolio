@@ -198,46 +198,6 @@ export function GamesWidget({ games: externalGames }: GamesWidgetProps = {}) {
     });
   }, [featured]);
 
-  // Listen for WebSocket player count updates
-  useEffect(() => {
-    const wsUrl = process.env.NEXT_PUBLIC_NETVULO_WS_URL;
-    if (!wsUrl) return;
-
-    let ws: WebSocket | null = null;
-    let reconnectTimeout: NodeJS.Timeout;
-
-    const connect = () => {
-      ws = new WebSocket(wsUrl);
-
-      ws.onmessage = (event) => {
-        try {
-          const data = JSON.parse(event.data);
-          if (data.event_type === "PLAYER_COUNT_UPDATE" && data.source === "golfquest") {
-            // Update is handled by Convex subscription, but we could also handle it here
-          }
-        } catch (e) {
-          // Ignore parse errors
-        }
-      };
-
-      ws.onclose = () => {
-        // Reconnect after 5 seconds
-        reconnectTimeout = setTimeout(connect, 5000);
-      };
-
-      ws.onerror = () => {
-        ws?.close();
-      };
-    };
-
-    connect();
-
-    return () => {
-      clearTimeout(reconnectTimeout);
-      ws?.close();
-    };
-  }, []);
-
   return (
     <WidgetContainer title="Games" icon={<Gamepad2 size={16} />}>
       <GamesList>

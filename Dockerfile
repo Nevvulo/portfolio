@@ -15,8 +15,8 @@ COPY . .
 ENV NEXT_TELEMETRY_DISABLED=1
 
 # NEXT_PUBLIC_* values are inlined into the bundle at BUILD time (client AND
-# server code), so each one must reach this stage as a build arg. In Coolify,
-# tick "Build Variable" on each of these. Changing one means a rebuild.
+# server code), so each one must reach this stage as a build arg
+# (scripts/deploy-gg.sh passes them). Changing one means a rebuild.
 ARG NEXT_PUBLIC_URL
 ARG NEXT_PUBLIC_WORKOS_REDIRECT_URI
 ARG NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY
@@ -28,7 +28,6 @@ ARG NEXT_PUBLIC_STRIPE_PRICE_SL2_ANNUAL
 ARG NEXT_PUBLIC_STRIPE_PRICE_SL2_LIFETIME
 ARG NEXT_PUBLIC_POSTHOG_KEY
 ARG NEXT_PUBLIC_POSTHOG_HOST
-ARG NEXT_PUBLIC_NETVULO_WS_URL
 ARG NEXT_PUBLIC_CAL_URL
 ARG NEXT_PUBLIC_CONSULTANCY_HEADLINE
 

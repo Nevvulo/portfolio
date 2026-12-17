@@ -59,7 +59,6 @@
   ],
   "exclude": [
     "node_modules",
-    ".next",
-    "convex"
+    ".next"
   ]
 }

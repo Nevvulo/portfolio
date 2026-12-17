@@ -87,12 +87,12 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
       },
     },
 
-    // Vercel Blob Storage
+    // S3-compatible uploads (MinIO in prod)
     {
-      name: "blob-storage",
+      name: "storage",
       check: async () => {
-        if (!process.env.BLOB_READ_WRITE_TOKEN) {
-          throw new Error("Blob storage token not configured");
+        if (!process.env.S3_ENDPOINT || !process.env.S3_ACCESS_KEY || !process.env.S3_SECRET_KEY) {
+          throw new Error("S3 storage not configured");
         }
       },
     },
