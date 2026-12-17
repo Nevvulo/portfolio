@@ -1,5 +1,5 @@
 import type { NextApiRequest, NextApiResponse } from "next";
-import { netvuloApiUrl } from "@/lib/netvulo";
+import { netvuloBaseUrl } from "@/src/lib/netvulo/events";
 
 export interface SuperLegendService {
   name: string;
@@ -47,13 +47,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     return res.status(200).json({ services: cachedServices.services });
   }
 
-  const url = netvuloApiUrl("services", "super-legend");
-  if (!url) {
-    return res.status(200).json({ services: [] });
-  }
-
   try {
-    const response = await fetch(url, {
+    const response = await fetch(`${netvuloBaseUrl()}/api/v1/services/super-legend`, {
       headers: { Accept: "application/json" },
       signal: AbortSignal.timeout(5000),
     });

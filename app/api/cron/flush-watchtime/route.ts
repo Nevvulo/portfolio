@@ -1,4 +1,4 @@
-import { bearerToken, secretMatches } from "@/lib/secrets";
+import { hasBearerKey } from "@/src/lib/auth/shared-key";
 
 /**
  * Cron: Flush buffered watch time from Redis → Postgres.
@@ -8,7 +8,9 @@ import { bearerToken, secretMatches } from "@/lib/secrets";
  * and upserts them into the article_watch_time table.
  */
 export async function GET(req: Request) {
-  if (!secretMatches(bearerToken(req.headers.get("authorization")), process.env.CRON_SECRET)) {
+  if (
+    !hasBearerKey({ authorization: req.headers.get("authorization") ?? undefined }, "CRON_SECRET")
+  ) {
     return new Response("Unauthorized", { status: 401 });
   }
 

@@ -1,4 +1,4 @@
-import { bearerToken, secretMatches } from "@/lib/secrets";
+import { hasBearerKey } from "@/src/lib/auth/shared-key";
 import { Search } from "@upstash/search";
 import { eq } from "drizzle-orm";
 import type { NextApiRequest, NextApiResponse } from "next";
@@ -11,7 +11,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   }
 
   // Ops-only: rebuilds search/recommendation indexes. Send Authorization: Bearer $ADMIN_SECRET.
-  if (!secretMatches(bearerToken(req.headers.authorization), process.env.ADMIN_SECRET)) {
+  if (!hasBearerKey(req.headers, "ADMIN_SECRET")) {
     return res.status(401).json({ error: "Unauthorized" });
   }
 
@@ -59,9 +59,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
           contentType: post.contentType,
           coverImage: post.coverImage || "",
           readTimeMins: post.readTimeMins || 0,
-          publishedAt: post.publishedAt
-            ? post.publishedAt.getTime()
-            : post.createdAt.getTime(),
+          publishedAt: post.publishedAt ? post.publishedAt.getTime() : post.createdAt.getTime(),
           authorName: post.author?.displayName || "",
           visibility: post.visibility,
         },

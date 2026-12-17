@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import type { NextApiRequest, NextApiResponse } from "next";
 import { db } from "@/src/db";
 import { blogPosts, users } from "@/src/db/schema";
-import { bearerToken, secretMatches } from "@/lib/secrets";
+import { hasBearerKey } from "@/src/lib/auth/shared-key";
 
 interface YouTubeVideo {
   id: string;
@@ -136,7 +136,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     return res.status(500).json({ error: "Server misconfiguration" });
   }
 
-  if (!secretMatches(bearerToken(req.headers.authorization), adminSecret)) {
+  if (!hasBearerKey(req.headers, "ADMIN_SECRET")) {
     return res.status(401).json({ error: "Unauthorized" });
   }
 

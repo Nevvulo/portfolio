@@ -96,8 +96,8 @@ app/            App Router pages (home, learn, work, projects, auth) and route h
 pages/          Pages Router pages and most of the API (pages/api)
 components/     UI, grouped by feature
 src/db/         Drizzle schema, queries, server actions and their client RPC wrappers
-src/lib/        auth (WorkOS session handling), Stripe, storage, analytics
-lib/            shared server utilities (Netvulo, Redis, search, secrets, SEO)
+src/lib/        auth (WorkOS sessions, shared keys), Netvulo, Stripe, storage
+lib/            shared utilities (Redis, search, recommendations, SEO)
 constants/      site copy and config that isn't in the database
 deploy/         SQL migrations applied on deploy
 scripts/        seed, brand kit and deploy scripts
@@ -120,29 +120,34 @@ You don't need it to run nev.so. The built-in `/admin` and `/editor` pages cover
 
 *Private for now, open source soon.*
 
-Netvulo is the realtime backbone of the Nevulo network, a Rust service that connects the website, the Nevi Discord bot and the games. nev.so doesn't depend on Netvulo's internals. **It just proxies to it**, so any server that implements the same small `/api/v1` contract works as a drop-in replacement.
+Netvulo is the realtime backbone of the Nevulo network, a Rust service that connects the website, the Nevi Discord bot and the games. nev.so doesn't depend on Netvulo's internals, it only talks to a small `/api/v1` contract, so any Netvulo-compatible server works as a drop-in replacement.
 
 Point nev.so at your instance with:
 
 ```bash
-NETVULO_URL=https://net.example.com   # unset = all Netvulo features off
-NETVULO_API_KEY=...                   # for admin-only calls (broadcasts)
-INVENTORY_API_KEY=...                 # what Netvulo sends back to nev.so
+NETVULO_URL=https://net.example.com   # defaults to https://net.nev.so
+NETVULO_SERVICE_TOKEN=...             # nev.so's service token, scoped to inventory_events
+INVENTORY_API_KEY=...                 # the key Netvulo sends back (its PORTFOLIO_API_KEY)
 ```
 
 **Outbound (nev.so calls Netvulo)**
 
 | nev.so route | Netvulo endpoint | Purpose |
 | --- | --- | --- |
-| `GET /api/netvulo/services` | `GET /api/v1/services/super-legend` | Lists services offering supporter perks, as `[{ name, slug, description, icon_url }]`. Cached for 5 minutes. |
-| `POST /api/netvulo/assert-link` | `POST /api/v1/services/{slug}/assert-link` | Checks whether the signed-in user has linked an account on that service. Sends `{ clerk_id, discord_id }` and expects `{ linked, service_user_id?, service_username?, error? }`. A successful link is saved to the user's profile. |
-| `POST /api/netvulo/broadcast` | `POST /api/v1/events/broadcast` | Relays inventory and lootbox events for realtime fan-out to connected clients. Sends `{ event_type, data, timestamp }` with `X-Api-Key: $NETVULO_API_KEY`. |
+| `GET /api/netvulo/services` | `GET /api/v1/services/super-legend` | Lists services offering supporter perks, as `[{ name, slug, description, icon_url }]`. Public, cached for 5 minutes. |
+| `POST /api/netvulo/broadcast` | `POST /api/v1/events/inventory` | Relays inventory events (`INVENTORY_ITEM_GRANTED`, `LOOTBOX_DELIVERED`, `LOOTBOX_OPENED`, `TIER_ITEM_CLAIMED`, `ITEM_USED`) for realtime fan-out. Sends `{ event_type, data }` with `Authorization: Bearer $NETVULO_SERVICE_TOKEN`. |
 
-`clerk_id` is a historical name. The value is the user's WorkOS id.
+Account linking (`POST /api/netvulo/assert-link`) is answered by nev.so itself. It already knows which Roblox, Discord and Fluxer accounts a member has linked, so no user ids leave the server.
 
 **Inbound (Netvulo calls nev.so)**
 
-Netvulo grants items and reads inventories through nev.so's `/api/inventory/*` routes (`grant`, `lootbox/deliver`, `items`, `user/{id}`), authenticated with `X-Api-Key: $INVENTORY_API_KEY`. These routes reject every request while that variable is unset.
+Netvulo is a client of nev.so too, authenticated with `x-api-key: $INVENTORY_API_KEY`. These routes reject every request while that variable is unset.
+
+| Route | Purpose |
+| --- | --- |
+| `POST /api/inventory/grant`, `POST /api/inventory/lootbox/deliver` | grant items and lootboxes |
+| `GET /api/inventory/items`, `GET /api/inventory/items/{slug}`, `GET /api/inventory/user/{id}` | read the catalogue and a member's inventory |
+| `GET /api/directory/roblox/{robloxUserId}` | which member linked this Roblox account, and their tier, for in-game perks |
 
 ## Deploying
 

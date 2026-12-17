@@ -2,8 +2,8 @@ import { eq } from "drizzle-orm";
 import type { NextApiRequest, NextApiResponse } from "next";
 import { db } from "@/src/db";
 import { blogPosts } from "@/src/db/schema";
+import { hasBearerKey } from "@/src/lib/auth/shared-key";
 import { upsertArticleWithEmbedding, vectorIndex } from "../../../lib/upstash-vector";
-import { bearerToken, secretMatches } from "@/lib/secrets";
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   // GET: Check vector DB status without syncing
@@ -31,7 +31,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   }
 
   // Auth check for production - require ADMIN_SECRET
-  if (!secretMatches(bearerToken(req.headers.authorization), process.env.ADMIN_SECRET)) {
+  if (!hasBearerKey(req.headers, "ADMIN_SECRET")) {
     return res.status(401).json({ error: "Unauthorized" });
   }
 

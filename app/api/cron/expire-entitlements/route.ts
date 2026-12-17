@@ -2,7 +2,7 @@ import { and, isNotNull, lt, ne } from "drizzle-orm";
 import { db } from "@/src/db";
 import { users } from "@/src/db/schema";
 import { recomputeUserEntitlement } from "@/src/lib/stripe/sync";
-import { bearerToken, secretMatches } from "@/lib/secrets";
+import { hasBearerKey } from "@/src/lib/auth/shared-key";
 
 /**
  * Cron: re-derive tiers whose stored expiry has passed (hourly, from the gg
@@ -15,14 +15,22 @@ import { bearerToken, secretMatches } from "@/lib/secrets";
  * resolveEntitlement keeps them on while Stripe says active/past_due.
  */
 export async function GET(req: Request) {
-  if (!secretMatches(bearerToken(req.headers.get("authorization")), process.env.CRON_SECRET)) {
+  if (
+    !hasBearerKey({ authorization: req.headers.get("authorization") ?? undefined }, "CRON_SECRET")
+  ) {
     return new Response("Unauthorized", { status: 401 });
   }
 
   const due = await db
     .select({ id: users.id })
     .from(users)
-    .where(and(ne(users.tier, "free"), isNotNull(users.tierValidUntil), lt(users.tierValidUntil, new Date())));
+    .where(
+      and(
+        ne(users.tier, "free"),
+        isNotNull(users.tierValidUntil),
+        lt(users.tierValidUntil, new Date()),
+      ),
+    );
 
   const changed: Array<{ userId: number; tier: string }> = [];
   for (const { id } of due) {

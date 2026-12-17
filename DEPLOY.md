@@ -45,6 +45,19 @@ The script stops and asks for:
 After it finishes: sign in on nev.so, and send a test event from the Stripe
 webhook page.
 
+### Netvulo
+
+nev.so and netvulo call each other, each with one credential:
+
+| Variable | Used for |
+|---|---|
+| `INVENTORY_API_KEY` | What netvulo sends us (as `x-api-key`) on `/api/inventory/*` and `/api/directory/*`. Must equal netvulo's `PORTFOLIO_API_KEY`. If it is unset, those routes refuse everyone. |
+| `NETVULO_SERVICE_TOKEN` | What we send netvulo to publish inventory events. Register nev.so as a service there and grant it `inventory_events` only. Unset means events are skipped. |
+| `NETVULO_URL` | Netvulo's base URL, default `https://net.nev.so`. `NETVULO_API_URL` is still read as a fallback. |
+
+`NETVULO_API_KEY` (netvulo's admin key) and `NETVULO_BROADCAST_URL` are no longer
+read. Remove them from `portfolio.env` once this is deployed.
+
 ### Rolling back
 
 Automatic if the post-deploy checks fail. By hand:
