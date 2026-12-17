@@ -7,7 +7,7 @@ import { getMe } from "@/src/db/client/me";
 import loungeIcon from "../../../assets/img/lounge.png";
 import personalAtIcon from "../../../assets/img/personal-at.png";
 import { LOUNGE_COLORS } from "../../../constants/theme";
-import type { DiscordWidget } from "../../../types/discord";
+import type { DiscordWidgetSummary } from "../../../types/discord";
 import { WidgetContainer } from "./WidgetContainer";
 
 // Discord icon as inline SVG
@@ -20,7 +20,7 @@ function DiscordIcon({ size = 16 }: { size?: number }) {
 }
 
 interface CommunityWidgetProps {
-  discordWidget?: DiscordWidget | null;
+  discordWidget?: DiscordWidgetSummary | null;
 }
 
 export function CommunityWidget({ discordWidget }: CommunityWidgetProps) {
@@ -112,8 +112,8 @@ export function CommunityWidget({ discordWidget }: CommunityWidgetProps) {
             {discordWidget.members.slice(0, 8).map((member) => (
               <AvatarItem key={member.id} $url={member.avatar_url} title={member.username} />
             ))}
-            {discordWidget.members.length > 8 && (
-              <MoreBadge>+{discordWidget.members.length - 8}</MoreBadge>
+            {discordWidget.member_count > 8 && (
+              <MoreBadge>+{discordWidget.member_count - 8}</MoreBadge>
             )}
           </AvatarStack>
         </OnlineMembersSection>

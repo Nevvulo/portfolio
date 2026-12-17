@@ -1,8 +1,8 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import styled, { keyframes } from "styled-components";
-import { AuthenticatedHome } from "@/components/home/AuthenticatedHome";
 import { StarField } from "@/components/home/StarField";
 import { HomeColophon } from "@/components/home/sections/Colophon";
 import { Consultancy } from "@/components/home/sections/Consultancy";
@@ -21,10 +21,23 @@ import type { getPostsForBento } from "@/src/db/queries/blog";
 import type { featuredContent } from "@/src/db/schema";
 import type { Project, Software } from "@/src/db/types";
 import { SignedIn, SignedOut } from "@/src/lib/auth";
-import type { DiscordWidget } from "@/types/discord";
+import type { DiscordWidgetSummary } from "@/types/discord";
+
+/**
+ * The signed-in dashboard is its own chunk, so signed-out visitors (who never
+ * render it) don't download it. Returning members are flagged before first
+ * paint (html[data-auth="in"], see lib/theme-boot.ts), so their fetch starts
+ * as this module loads, in parallel with hydration.
+ */
+const loadAuthenticatedHome = () =>
+  import("@/components/home/AuthenticatedHome").then((m) => m.AuthenticatedHome);
+const AuthenticatedHome = dynamic(loadAuthenticatedHome, { ssr: false });
+if (typeof document !== "undefined" && document.documentElement.dataset.auth === "in") {
+  void loadAuthenticatedHome();
+}
 
 interface HomeProps {
-  discordWidget: DiscordWidget | null;
+  discordWidget: DiscordWidgetSummary | null;
   // Static data for unauthenticated homepage (fetched at build/ISR time)
   staticLearnPosts: Awaited<ReturnType<typeof getPostsForBento>> | null;
   staticProjects: Project[] | null;
