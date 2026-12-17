@@ -1,9 +1,9 @@
 "use server";
 
 import { and, eq } from "drizzle-orm";
-import { getCurrentUser, requireUser } from "../auth";
 import { db } from "../index";
 import { blogPosts, users } from "../schema";
+import { getCurrentUser, requireUser } from "../auth";
 
 /** Get a user by their username. */
 export async function getUserByUsername(username: string) {
@@ -47,7 +47,10 @@ export async function getMeForProfile() {
 export async function getUserContributions(userId: number) {
   // Get posts where user is the author
   const authorPosts = await db.query.blogPosts.findMany({
-    where: and(eq(blogPosts.authorId, userId), eq(blogPosts.status, "published")),
+    where: and(
+      eq(blogPosts.authorId, userId),
+      eq(blogPosts.status, "published"),
+    ),
     columns: {
       id: true,
       slug: true,
@@ -93,11 +96,17 @@ export async function updateProfileLinks(
   links: Array<{ type: string; serviceKey?: string; url: string; title?: string }>,
 ) {
   const user = await requireUser();
-  await db.update(users).set({ profileLinks: links }).where(eq(users.id, user.id));
+  await db
+    .update(users)
+    .set({ profileLinks: links })
+    .where(eq(users.id, user.id));
 }
 
 /** Update showOnCredits preference. */
 export async function updateShowOnCredits(showOnCredits: boolean) {
   const user = await requireUser();
-  await db.update(users).set({ showOnCredits }).where(eq(users.id, user.id));
+  await db
+    .update(users)
+    .set({ showOnCredits })
+    .where(eq(users.id, user.id));
 }

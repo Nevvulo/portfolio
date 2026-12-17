@@ -1,8 +1,8 @@
-import { clerkClient, getAuth } from "@clerk/nextjs/server";
 import { eq } from "drizzle-orm";
 import type { NextApiRequest, NextApiResponse } from "next";
 import { db } from "@/src/db";
 import { users } from "@/src/db/schema";
+import { getAuth } from "@/src/lib/auth/server";
 import { filterBio } from "../../../lib/word-filter";
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
@@ -12,7 +12,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   }
 
   // Check auth
-  const { userId } = getAuth(req);
+  const { userId } = await getAuth(req);
   if (!userId) {
     return res.status(401).json({ error: "Unauthorized" });
   }
@@ -32,17 +32,15 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       await db
         .update(users)
         .set({ bio: filterResult.filtered || "" })
-        .where(eq(users.clerkId, userId));
+        .where(eq(users.workosId, userId));
     }
 
-    // Handle privacy toggle (stored in Clerk publicMetadata)
+    // Handle privacy toggle
     if (showConnections !== undefined) {
-      const client = await clerkClient();
-      await client.users.updateUserMetadata(userId, {
-        publicMetadata: {
-          showConnections: Boolean(showConnections),
-        },
-      });
+      await db
+        .update(users)
+        .set({ showConnections: Boolean(showConnections) })
+        .where(eq(users.workosId, userId));
     }
 
     return res.status(200).json({ success: true });

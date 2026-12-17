@@ -1,5 +1,5 @@
 import { Search, X } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useId, useRef } from "react";
 import styled from "styled-components";
 
 interface SearchBarProps {
@@ -8,29 +8,14 @@ interface SearchBarProps {
   placeholder?: string;
 }
 
-export function SearchBar({ value, onChange, placeholder = "Search articles..." }: SearchBarProps) {
-  const [isExpanded, setIsExpanded] = useState(false);
+/**
+ * Article search as an underlined field (spec §7.7 input recipe): no box, a
+ * hairline underneath, and a 2px rosewater bar that draws in from the left on
+ * focus. Escape clears the query, or blurs the field when it is already empty.
+ */
+export function SearchBar({ value, onChange, placeholder = "search…" }: SearchBarProps) {
   const inputRef = useRef<HTMLInputElement>(null);
-  const containerRef = useRef<HTMLDivElement>(null);
-
-  // Focus input when expanded
-  useEffect(() => {
-    if (isExpanded && inputRef.current) {
-      inputRef.current.focus();
-    }
-  }, [isExpanded]);
-
-  // Handle click outside to collapse (only if empty)
-  useEffect(() => {
-    function handleClickOutside(event: MouseEvent) {
-      if (containerRef.current && !containerRef.current.contains(event.target as Node) && !value) {
-        setIsExpanded(false);
-      }
-    }
-
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, [value]);
+  const inputId = useId();
 
   const handleClear = () => {
     onChange("");
@@ -42,118 +27,150 @@ export function SearchBar({ value, onChange, placeholder = "Search articles..." 
       if (value) {
         onChange("");
       } else {
-        setIsExpanded(false);
         inputRef.current?.blur();
       }
     }
   };
 
   return (
-    <Container
-      ref={containerRef}
-      $expanded={isExpanded || !!value}
-      onMouseEnter={() => setIsExpanded(true)}
-    >
-      <IconButton
-        onClick={() => setIsExpanded(true)}
-        $expanded={isExpanded || !!value}
-        type="button"
-        aria-label="Search"
-      >
-        <Search size={18} />
-      </IconButton>
+    <Field role="search">
+      <IconLabel htmlFor={inputId}>
+        <Search size={17} aria-hidden />
+      </IconLabel>
 
       <Input
         ref={inputRef}
-        type="text"
+        id={inputId}
+        type="search"
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
-        $expanded={isExpanded || !!value}
+        aria-label="Search articles"
+        autoComplete="off"
+        spellCheck={false}
         onKeyDown={handleKeyDown}
       />
 
       {value && (
         <ClearButton onClick={handleClear} type="button" aria-label="Clear search">
-          <X size={16} />
+          <X size={15} aria-hidden />
         </ClearButton>
       )}
-    </Container>
+    </Field>
   );
 }
 
-const Container = styled.div<{ $expanded: boolean }>`
-	display: flex;
-	align-items: center;
-	background: ${(p) => (p.$expanded ? "rgba(255, 255, 255, 0.08)" : "transparent")};
-	border: 1px solid ${(p) => (p.$expanded ? "rgba(255, 255, 255, 0.15)" : "transparent")};
-	border-radius: 8px;
-	padding: ${(p) => (p.$expanded ? "6px 12px" : "6px")};
-	transition: all 0.25s ease;
-	width: ${(p) => (p.$expanded ? "240px" : "32px")};
-	cursor: ${(p) => (p.$expanded ? "text" : "pointer")};
+const Field = styled.div`
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: min(100%, 280px);
+  border-bottom: 1px solid var(--hairline-strong);
 
-	@media (max-width: 640px) {
-		width: ${(p) => (p.$expanded ? "180px" : "32px")};
-	}
+  /* focus bar: 2px rosewater, drawn from the left */
+  &::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    border-radius: 2px;
+    background: var(--grad-rosewater);
+    transform: scaleX(0);
+    transform-origin: left center;
+    transition: transform var(--dur-hover) var(--ease-silk);
+    pointer-events: none;
+  }
+
+  &:focus-within::after {
+    transform: scaleX(1);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &::after {
+      transition: opacity var(--dur-micro) linear;
+      transform: none;
+      opacity: 0;
+    }
+
+    &:focus-within::after {
+      opacity: 1;
+    }
+  }
+
+  @media (max-width: 640px) {
+    width: 100%;
+  }
 `;
 
-const IconButton = styled.button<{ $expanded: boolean }>`
-	background: none;
-	border: none;
-	color: ${(p) => p.theme.contrast};
-	cursor: pointer;
-	padding: 0;
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	opacity: ${(p) => (p.$expanded ? 0.6 : 0.8)};
-	transition: opacity 0.2s;
-	flex-shrink: 0;
+const IconLabel = styled.label`
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: var(--ink-faint);
+  cursor: text;
+  transition: color var(--dur-micro) var(--ease-silk);
 
-	&:hover {
-		opacity: 1;
-	}
+  ${Field}:focus-within & {
+    color: var(--rose);
+  }
 `;
 
-const Input = styled.input<{ $expanded: boolean }>`
-	background: transparent;
-	border: none;
-	color: ${(p) => p.theme.contrast};
-	font-size: 14px;
-	font-family: var(--font-sans);
-	width: ${(p) => (p.$expanded ? "100%" : "0")};
-	opacity: ${(p) => (p.$expanded ? 1 : 0)};
-	padding-left: ${(p) => (p.$expanded ? "8px" : "0")};
-	transition: all 0.25s ease;
+const Input = styled.input`
+  flex: 1;
+  min-width: 0;
+  padding: 10px 0;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  color: var(--ink);
+  caret-color: var(--rose);
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.4;
+  appearance: none;
 
-	&:focus {
-		outline: none;
-	}
+  /* the field's focus bar is the focus indicator */
+  &:focus,
+  &:focus-visible {
+    outline: none;
+  }
 
-	&::placeholder {
-		color: ${(p) => p.theme.contrast};
-		opacity: 0.5;
-	}
+  &::placeholder {
+    color: var(--ink-faint);
+    opacity: 1;
+  }
+
+  &::-webkit-search-cancel-button,
+  &::-webkit-search-decoration {
+    appearance: none;
+  }
 `;
 
 const ClearButton = styled.button`
-	background: none;
-	border: none;
-	color: ${(p) => p.theme.contrast};
-	cursor: pointer;
-	padding: 0;
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	opacity: 0.6;
-	transition: opacity 0.2s;
-	flex-shrink: 0;
-	margin-left: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  margin-right: -6px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: none;
+  color: var(--ink-faint);
+  cursor: pointer;
+  transition: color var(--dur-micro) var(--ease-silk);
 
-	&:hover {
-		opacity: 1;
-	}
+  @media (hover: hover) {
+    &:hover {
+      color: var(--ink);
+    }
+  }
 `;
 
 export default SearchBar;

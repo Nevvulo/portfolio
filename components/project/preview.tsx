@@ -8,7 +8,7 @@ export const ProjectPreviewImage = styled(Image)`
   display: block;
   border: none;
   background: none;
-  border-radius: 8px;
+  border-radius: var(--r-xs);
 `;
 
 type ProjectPreviewProps = ProjectProps & ProjectStyleProps & { href: string };
@@ -24,18 +24,37 @@ export function ProjectPreview({ preview: Component, background, href }: Project
   );
 }
 
+/* Image-card hover (spec §5.3): lift, plus a pre-painted glow faded in (never animate box-shadow) */
 const ProjectPreviewContainer = styled.div<ProjectStyleProps>`
   position: relative;
   background: ${(props) => props.background};
   cursor: pointer;
-  border-radius: 12px;
+  border-radius: var(--r-lg);
   width: 100%;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1), 0 1px 3px rgba(0, 0, 0, 0.08);
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  box-shadow: var(--surface-shadow);
+  transition: transform 420ms var(--ease-silk);
 
-  &:hover {
-    transform: translateY(-4px);
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15), 0 2px 6px rgba(0, 0, 0, 0.1);
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    box-shadow: 0 18px 40px -20px var(--glow-rose);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--dur-hover) var(--ease-silk);
+  }
+
+  @media (hover: hover) {
+    &:hover::after {
+      opacity: 1;
+    }
+  }
+
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    &:hover {
+      transform: translateY(-4px);
+    }
   }
 `;
 

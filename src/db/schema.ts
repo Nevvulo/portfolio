@@ -21,7 +21,11 @@ export const users = pgTable(
   "users",
   {
     id: serial("id").primaryKey(),
-    clerkId: varchar("clerk_id", { length: 255 }).notNull().unique(),
+    // Legacy Clerk id — only set on pre-WorkOS rows. New rows use workosId.
+    clerkId: varchar("clerk_id", { length: 255 }).unique(),
+    workosId: varchar("workos_id", { length: 255 }).unique(),
+    email: varchar("email", { length: 254 }),
+    stripeCustomerId: varchar("stripe_customer_id", { length: 255 }).unique(),
     discordId: varchar("discord_id", { length: 255 }),
     fluxerId: varchar("fluxer_id", { length: 255 }),
     username: varchar("username", { length: 255 }).unique(),
@@ -42,6 +46,8 @@ export const users = pgTable(
     bannerUrl: text("banner_url"),
     bannerFocalY: integer("banner_focal_y"),
     bio: varchar("bio", { length: 200 }),
+    // Show linked accounts (Discord, Twitch, ...) on the public profile. Was Clerk publicMetadata.
+    showConnections: boolean("show_connections").notNull().default(false),
 
     // Supporter status
     discordHighestRole: jsonb("discord_highest_role"), // { id, name, color, position }
@@ -899,6 +905,7 @@ export const robloxVerifications = pgTable(
   "roblox_verifications",
   {
     id: serial("id").primaryKey(),
+    // Holds the WorkOS user id since the Clerk → WorkOS move (column name kept to avoid a migration).
     clerkId: varchar("clerk_id", { length: 255 }).notNull(),
     robloxUserId: varchar("roblox_user_id", { length: 255 }).notNull(),
     robloxUsername: varchar("roblox_username", { length: 255 }).notNull(),
@@ -1054,6 +1061,34 @@ export const tierClaimRecords = pgTable(
   (table) => [
     index("tier_claim_records_user_idx").on(table.userId),
     uniqueIndex("tier_claim_records_user_claimable_idx").on(table.userId, table.tierClaimableId),
+  ],
+);
+
+// ============================================
+// CONSULTANCY
+// ============================================
+
+export const consultancyInquiries = pgTable(
+  "consultancy_inquiries",
+  {
+    id: serial("id").primaryKey(),
+    name: varchar("name", { length: 120 }).notNull(),
+    email: varchar("email", { length: 254 }).notNull(),
+    // e.g. "website" | "web-app" | "mobile-app" | "discord-bot" | "game" | "other"
+    projectType: varchar("project_type", { length: 40 }).notNull(),
+    description: text("description").notNull(),
+    company: varchar("company", { length: 120 }),
+    // e.g. "under-5k" | "5k-15k" | "15k-50k" | "50k-plus" | "unsure"
+    budget: varchar("budget", { length: 20 }),
+    // true when the enquirer also booked a call through Cal.com
+    bookedCall: boolean("booked_call").notNull().default(false),
+    // new | contacted | quoted | accepted | declined | archived
+    status: varchar("status", { length: 20 }).notNull().default("new"),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (table) => [
+    index("consultancy_inquiries_status_idx").on(table.status, table.createdAt),
+    index("consultancy_inquiries_email_idx").on(table.email),
   ],
 );
 
@@ -1281,3 +1316,45 @@ export const tierClaimRecordsRelations = relations(tierClaimRecords, ({ one }) =
     references: [tierClaimables.id],
   }),
 }));
+
+// ============================================
+// STRIPE BILLING (direct Stripe, replaces Clerk Billing)
+// ============================================
+// One row per Stripe customer, rewritten wholesale by syncStripeDataToDb()
+// (src/lib/stripe/sync.ts). Never patch it from an event payload: it is a
+// cache of Stripe's state, and Stripe is the source of truth.
+
+export const stripeSubscriptions = pgTable(
+  "stripe_subscriptions",
+  {
+    id: serial("id").primaryKey(),
+    userId: integer("user_id")
+      .notNull()
+      .unique()
+      .references(() => users.id, { onDelete: "cascade" }),
+    // Null only for a manual-grant row on a user who never opened checkout
+    stripeCustomerId: varchar("stripe_customer_id", { length: 255 }).unique(),
+    // "none" when the customer has no subscription (Stripe statuses otherwise:
+    // active, trialing, past_due, canceled, unpaid, incomplete, incomplete_expired, paused)
+    status: varchar("status", { length: 30 }).notNull().default("none"),
+    subscriptionId: varchar("subscription_id", { length: 255 }),
+    priceId: varchar("price_id", { length: 255 }),
+    productId: varchar("product_id", { length: 255 }),
+    plan: varchar("plan", { length: 50 }), // super_legend, super_legend_2
+    interval: varchar("interval", { length: 20 }), // month, year
+    currentPeriodStart: timestamp("current_period_start"),
+    currentPeriodEnd: timestamp("current_period_end"),
+    cancelAtPeriodEnd: boolean("cancel_at_period_end").notNull().default(false),
+    paymentMethodBrand: varchar("payment_method_brand", { length: 50 }),
+    paymentMethodLast4: varchar("payment_method_last4", { length: 4 }),
+    // Lifetime (one-time payment) purchase, if any; highest plan wins
+    lifetimePlan: varchar("lifetime_plan", { length: 50 }),
+    lifetimePaymentIntentId: varchar("lifetime_payment_intent_id", { length: 255 }),
+    // Manual grant for payments made outside Stripe (PayPal, gifts). Set by hand
+    // in the DB; sync merges it with Stripe's state and never overwrites it.
+    manualPlan: varchar("manual_plan", { length: 50 }),
+    manualPlanUntil: timestamp("manual_plan_until"), // null = no expiry
+    updatedAt: timestamp("updated_at").notNull().defaultNow(),
+  },
+  (table) => [index("stripe_subscriptions_status_idx").on(table.status)],
+);

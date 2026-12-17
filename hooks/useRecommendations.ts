@@ -1,4 +1,4 @@
-import { useUser } from "@clerk/nextjs";
+import { useUser } from "@/src/lib/auth";
 import { useQuery as useRQ } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getWatchHistoryForUser } from "@/src/db/actions/blog";
@@ -23,16 +23,12 @@ interface UseRecommendationsOptions {
  * then does personalization sorting + pagination client-side.
  */
 export function useRecommendations(options: UseRecommendationsOptions = {}) {
-  const {
-    excludeNews = false,
-    excludeShorts = false,
-    postsPerPage = 20,
-    returnAllPosts = false,
-  } = options;
+  const { excludeNews = false, excludeShorts = false, postsPerPage = 20, returnAllPosts = false } = options;
   const { user: clerkUser, isSignedIn } = useUser();
 
   // Recommendation state
   const [recScores, setRecScores] = useState<RecommendationScore[]>([]);
+  const [refreshKey] = useState(() => Date.now());
 
   // Client-side pagination state
   const [visibleCount, setVisibleCount] = useState(postsPerPage);
@@ -56,8 +52,7 @@ export function useRecommendations(options: UseRecommendationsOptions = {}) {
     if (!rawPosts) return undefined;
     let filtered = rawPosts;
     if (excludeNews) filtered = filtered.filter((p) => p.contentType !== "news");
-    if (excludeShorts)
-      filtered = filtered.filter((p) => !(p.labels as string[] | null)?.includes("short"));
+    if (excludeShorts) filtered = filtered.filter((p) => !(p.labels as string[] | null)?.includes("short"));
     return filtered;
   }, [rawPosts, excludeNews, excludeShorts]);
 
@@ -99,7 +94,7 @@ export function useRecommendations(options: UseRecommendationsOptions = {}) {
     };
 
     fetchRecs();
-  }, [isSignedIn, clerkUser?.id, basePosts, watchHistory]);
+  }, [isSignedIn, clerkUser?.id, basePosts, watchHistory, refreshKey]);
 
   // Reset visible count when scores change (new personalization applied)
   const prevScoresLen = useRef(0);
@@ -173,11 +168,9 @@ export function useRecommendations(options: UseRecommendationsOptions = {}) {
 
   const hasPosts = posts.length > 0;
 
-  // Re-run when posts first appear so the sentinel (rendered after posts) gets observed.
-  // With no posts there is nothing more to load, so skip observing.
   useEffect(() => {
     const element = loadMoreRef.current;
-    if (!element || !hasPosts) return;
+    if (!element) return;
 
     const observer = new IntersectionObserver(
       (entries) => {

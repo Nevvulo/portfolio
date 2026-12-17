@@ -21,7 +21,7 @@ export function QuickAccessBar() {
           <ShortcutCard>
             <Image src={loungeIcon} alt="Lounge" width={18} height={18} style={{ flexShrink: 0 }} />
             <ShortcutInfo>
-              <LoungeLabel>nevulounge</LoungeLabel>
+              <ShortcutLabel>nevulounge</ShortcutLabel>
               <ShortcutDesc>Fediverse community</ShortcutDesc>
             </ShortcutInfo>
           </ShortcutCard>
@@ -31,17 +31,17 @@ export function QuickAccessBar() {
           <ShortcutCard>
             <Compass size={18} />
             <ShortcutInfo>
-              <ExploreLabel>explore</ExploreLabel>
+              <ShortcutLabel>explore</ShortcutLabel>
               <ShortcutDesc>Browse all content</ShortcutDesc>
             </ShortcutInfo>
           </ShortcutCard>
         </ShortcutLink>
 
-        <ShortcutLink href="/software">
+        <ShortcutLink href="/projects">
           <ShortcutCard>
             <Boxes size={18} />
             <ShortcutInfo>
-              <ShortcutLabel>Software</ShortcutLabel>
+              <ShortcutLabel>projects</ShortcutLabel>
               <ShortcutDesc>Apps & games</ShortcutDesc>
             </ShortcutInfo>
           </ShortcutCard>
@@ -51,7 +51,7 @@ export function QuickAccessBar() {
           <ShortcutCard>
             <Newspaper size={18} />
             <ShortcutInfo>
-              <ShortcutLabel>News</ShortcutLabel>
+              <ShortcutLabel>news</ShortcutLabel>
               <ShortcutDesc>Latest updates</ShortcutDesc>
             </ShortcutInfo>
           </ShortcutCard>
@@ -61,7 +61,7 @@ export function QuickAccessBar() {
           <ShortcutCard>
             <UserCircle size={18} />
             <ShortcutInfo>
-              <ShortcutLabel>Account</ShortcutLabel>
+              <ShortcutLabel>account</ShortcutLabel>
               <ShortcutDesc>Settings & profile</ShortcutDesc>
             </ShortcutInfo>
           </ShortcutCard>
@@ -72,14 +72,13 @@ export function QuickAccessBar() {
             <ShortcutCard>
               <Download size={18} />
               <ShortcutInfo>
-                <ExploreLabel>vault</ExploreLabel>
+                <ShortcutLabel>vault</ShortcutLabel>
                 <ShortcutDesc>Downloads & assets</ShortcutDesc>
               </ShortcutInfo>
             </ShortcutCard>
           </ShortcutLink>
         )}
       </ScrollContainer>
-      <FadeEdge />
     </Wrapper>
   );
 }
@@ -87,26 +86,6 @@ export function QuickAccessBar() {
 const Wrapper = styled.div`
   position: relative;
   overflow: hidden;
-`;
-
-const FadeEdge = styled.div`
-  position: absolute;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  width: 48px;
-  background: linear-gradient(
-    to right,
-    transparent,
-    ${(props) => props.theme.background}
-  );
-  pointer-events: none;
-  z-index: 1;
-  display: none;
-
-  @media (max-width: 800px) {
-    display: block;
-  }
 `;
 
 const ScrollContainer = styled.div`
@@ -121,26 +100,36 @@ const ScrollContainer = styled.div`
   &::-webkit-scrollbar {
     display: none;
   }
+
+  /* the row fades out at the right edge over whatever is behind it (the veil) */
+  @media (max-width: 800px) {
+    -webkit-mask-image: linear-gradient(to right, black calc(100% - 48px), transparent);
+    mask-image: linear-gradient(to right, black calc(100% - 48px), transparent);
+  }
 `;
 
 const ShortcutLink = styled(Link)`
   text-decoration: none;
   scroll-snap-align: start;
   flex-shrink: 0;
+  border-radius: 999px;
 `;
 
 const ShortcutCard = styled.div<{ $locked?: boolean }>`
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 8px 14px;
-  background: transparent;
-  border: 1px solid rgba(255, 255, 255, 0.06);
-  border-radius: 10px;
-  transition: all 0.2s ease;
+  padding: 10px 18px 10px 14px;
+  background: var(--glass-fill);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-inset);
+  border-radius: 999px;
+  transition:
+    background-color var(--dur-micro) var(--ease-silk),
+    border-color var(--dur-micro) var(--ease-silk);
   opacity: ${(props) => (props.$locked ? 0.5 : 1)};
   white-space: nowrap;
-  color: white;
+  color: var(--ink);
 
   svg {
     width: 18px;
@@ -149,9 +138,11 @@ const ShortcutCard = styled.div<{ $locked?: boolean }>`
     opacity: 0.85;
   }
 
-  &:hover {
-    background: rgba(255, 255, 255, 0.04);
-    border-color: rgba(144, 116, 242, 0.2);
+  @media (hover: hover) {
+    &:hover {
+      background: color-mix(in srgb, var(--rose-fill) 6%, transparent);
+      border-color: color-mix(in srgb, var(--rose) 40%, transparent);
+    }
   }
 
   @media (max-width: 480px) {
@@ -167,32 +158,23 @@ const ShortcutInfo = styled.div`
   min-width: 0;
 `;
 
+/* nav voice (spec §9.7): lowercase Fraunces italic, at label size */
 const ShortcutLabel = styled.span<{ $locked?: boolean }>`
-  font-size: 13px;
-  font-weight: 600;
+  font-family: var(--font-serif-display);
+  font-style: italic;
+  font-variation-settings: var(--fr-sub);
+  font-size: 16px;
+  font-weight: 480;
+  letter-spacing: -0.01em;
   line-height: 1;
-  color: ${(props) => (props.$locked ? "rgba(255, 255, 255, 0.4)" : props.theme.contrast)};
-`;
-
-const LoungeLabel = styled.span`
-  font-size: 12px;
-  font-family: "Sixtyfour", var(--font-mono);
-  color: ${(props) => props.theme.contrast};
-  line-height: 1;
-`;
-
-const ExploreLabel = styled.span`
-  font-size: 15px;
-  font-family: "Protest Revolution", sans-serif;
-  letter-spacing: 1.5px;
-  line-height: 1;
-  color: ${(props) => props.theme.contrast};
+  text-transform: lowercase;
+  color: ${(props) => (props.$locked ? "var(--ink-faint)" : "var(--ink)")};
 `;
 
 const ShortcutDesc = styled.span<{ $locked?: boolean }>`
+  font-family: var(--font-sans);
   font-size: 11px;
-  color: ${(props) => (props.$locked ? "rgba(255, 255, 255, 0.25)" : props.theme.textColor)};
-  opacity: ${(props) => (props.$locked ? 1 : 0.45)};
+  color: ${(props) => (props.$locked ? "var(--ink-faint)" : "var(--ink-muted)")};
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;

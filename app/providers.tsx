@@ -1,69 +1,16 @@
 "use client";
 
-import { ClerkProvider } from "@clerk/nextjs";
+import { MotionGate } from "@/components/motion/MotionGate";
+import { AuthProvider } from "@/src/lib/auth";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { LazyMotion } from "framer-motion";
 import React, { useEffect, useState } from "react";
 import { createGlobalStyle, ThemeProvider } from "styled-components";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
+import { SiteBackdrop } from "@/components/backgrounds/SiteBackdrop";
 import { DarkTheme, LightTheme } from "@/constants/theme";
+import { useDocumentTheme } from "@/hooks/useDocumentTheme";
 import { useTheme } from "@/hooks/useTheme";
-
-// Clerk appearance to match site theme
-const clerkAppearance = {
-  variables: {
-    colorPrimary: "#4f4dc1",
-    colorBackground: "#100d1b",
-    colorText: "#fff",
-    colorTextSecondary: "#fff",
-    colorTextOnPrimaryBackground: "#fff",
-    colorInputBackground: "rgba(50, 50, 50, 0.5)",
-    colorInputText: "#fff",
-    colorNeutral: "#fff",
-    borderRadius: "8px",
-  },
-  elements: {
-    card: {
-      backgroundColor: "rgba(30, 30, 40, 0.9)",
-      border: "1px solid rgba(79, 77, 193, 0.3)",
-      backdropFilter: "blur(10px)",
-    },
-    formButtonPrimary: {
-      background: "linear-gradient(135deg, #4f4dc1, #6b69d6)",
-      "&:hover": {
-        background: "linear-gradient(135deg, #5d5bcf, #7977e4)",
-      },
-    },
-    socialButtonsBlockButton: {
-      border: "1px solid rgba(79, 77, 193, 0.3)",
-      color: "#fff",
-    },
-    socialButtonsBlockButtonText: { color: "#fff" },
-    userButtonPopoverActionButton: {
-      color: "#fff",
-      "&:hover": { color: "#fff", backgroundColor: "rgba(79, 77, 193, 0.3)" },
-    },
-    userButtonPopoverActionButtonText: { color: "#fff" },
-    userButtonPopoverActionButtonIcon: { color: "#fff" },
-    userButtonPopoverCustomItemButton: {
-      color: "#fff",
-      "&:hover": { color: "#fff", backgroundColor: "rgba(79, 77, 193, 0.3)" },
-    },
-    userButtonPopoverCustomItemButtonText: { color: "#fff" },
-    userButtonPopoverCustomItemButtonIcon: { color: "#fff" },
-    userButtonPopoverFooter: { color: "#bdbdbd" },
-    navbarButton: { color: "#fff" },
-    navbarButtonIcon: { color: "#fff" },
-    tabsListTabButton: {
-      color: "#bdbdbd",
-      "&[data-active='true']": { color: "#fff" },
-    },
-    billingTabsListTab: { color: "#bdbdbd" },
-    billingTabsListTabActive: { color: "#fff" },
-    billingTabsListTab__selected: { color: "#fff" },
-    profileSectionContent: { color: "#fff" },
-  },
-};
 
 const loadMotionFeatures = () => import("@/utils/animation").then((res) => res.animationFeatures);
 
@@ -88,15 +35,18 @@ const GlobalStyle = createGlobalStyle`
     padding: 0;
   }
 
+  /* the veil's average tone: it is also what shows in the scrollbar gutter
+     (see styles/globals.css) */
   body {
-    background: ${(props) => props.theme.background};
-    color: ${(props) => props.theme.foreground};
+    background: var(--veil-floor, var(--bg));
+    color: var(--ink);
   }
 `;
 
 export default function Providers({ children }: { children: React.ReactNode }) {
-  const [userTheme] = useTheme();
+  const [userTheme, , themeMounted] = useTheme();
   const theme = userTheme === "light" ? LightTheme : DarkTheme;
+  useDocumentTheme(userTheme, themeMounted);
   const [queryClient] = useState(
     () =>
       new QueryClient({
@@ -126,14 +76,19 @@ export default function Providers({ children }: { children: React.ReactNode }) {
     <React.StrictMode>
       <ErrorBoundary>
         <QueryClientProvider client={queryClient}>
-          <ClerkProvider appearance={clerkAppearance}>
+          <AuthProvider>
             <ThemeProvider theme={theme}>
               <LazyMotion strict features={loadMotionFeatures}>
-                <GlobalStyle />
-                {children}
+                {/* every framer animation is skipped under prefers-reduced-motion */}
+                <MotionGate>
+                  <GlobalStyle />
+                  {/* fixed lava veil behind everything — outside #scroll-container and the intro stage */}
+                  <SiteBackdrop />
+                  {children}
+                </MotionGate>
               </LazyMotion>
             </ThemeProvider>
-          </ClerkProvider>
+          </AuthProvider>
         </QueryClientProvider>
       </ErrorBoundary>
     </React.StrictMode>

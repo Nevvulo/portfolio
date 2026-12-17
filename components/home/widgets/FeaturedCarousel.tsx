@@ -1,23 +1,13 @@
+import { reducedMotion } from "@/lib/motion";
 import { useQuery as useRQ } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight, ExternalLink } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import styled from "styled-components";
 import { getFeaturedContentBySlot } from "@/src/db/actions/dashboard";
-import { LOUNGE_COLORS } from "../../../constants/theme";
-
-export interface FeaturedCarouselItem {
-  id?: number;
-  title: string;
-  subtitle?: string | null;
-  description?: string | null;
-  linkUrl: string;
-  imageUrl?: string | null;
-  background?: string | null;
-}
 
 interface FeaturedCarouselProps {
-  items?: FeaturedCarouselItem[];
+  items?: any[];
 }
 
 /** Hero carousel for admin-configured featured content */
@@ -36,13 +26,12 @@ export function FeaturedCarousel({ items: externalItems }: FeaturedCarouselProps
   const slideCount = items?.length ?? 0;
 
   useEffect(() => {
-    if (slideCount <= 1 || isPaused) return;
+    // no auto-advance under reduced motion: the visitor moves it themselves
+    if (slideCount <= 1 || isPaused || reducedMotion()) return;
     intervalRef.current = setInterval(() => {
       setCurrentIndex((prev) => (prev + 1) % slideCount);
     }, 6000);
-    return () => {
-      if (intervalRef.current) clearInterval(intervalRef.current);
-    };
+    return () => { if (intervalRef.current) clearInterval(intervalRef.current); };
   }, [slideCount, isPaused]);
 
   const goTo = useCallback((index: number) => {
@@ -58,19 +47,17 @@ export function FeaturedCarousel({ items: externalItems }: FeaturedCarouselProps
     setCurrentIndex((prev) => (prev - 1 + slideCount) % slideCount);
   }, [slideCount]);
 
+  if (items.length === 0) return null;
+
   const current = items[currentIndex];
-  if (!current) return null;
   const isExternal = current.linkUrl.startsWith("http");
 
   return (
-    <Container onMouseEnter={() => setIsPaused(true)} onMouseLeave={() => setIsPaused(false)}>
-      <Slide
-        style={{
-          background:
-            current.background ||
-            "linear-gradient(135deg, rgba(144,116,242,0.2), rgba(144,116,242,0.05))",
-        }}
-      >
+    <Container
+      onMouseEnter={() => setIsPaused(true)}
+      onMouseLeave={() => setIsPaused(false)}
+    >
+      <Slide style={{ background: current.background || "linear-gradient(135deg, color-mix(in srgb, var(--lilac) 20%, transparent), color-mix(in srgb, var(--lilac) 5%, transparent))" }}>
         {current.imageUrl && <SlideImg src={current.imageUrl} alt={current.title} />}
         <SlideOverlay />
         <SlideContent>
@@ -82,25 +69,15 @@ export function FeaturedCarousel({ items: externalItems }: FeaturedCarouselProps
             target={isExternal ? "_blank" : undefined}
             rel={isExternal ? "noopener noreferrer" : undefined}
           >
-            {isExternal ? (
-              <>
-                Learn more <ExternalLink size={14} />
-              </>
-            ) : (
-              "Check it out"
-            )}
+            {isExternal ? (<>Learn more <ExternalLink size={14} /></>) : "Check it out"}
           </SlideCTA>
         </SlideContent>
       </Slide>
 
       {slideCount > 1 && (
         <>
-          <NavBtn $side="left" onClick={goPrev}>
-            <ChevronLeft size={20} />
-          </NavBtn>
-          <NavBtn $side="right" onClick={goNext}>
-            <ChevronRight size={20} />
-          </NavBtn>
+          <NavBtn $side="left" onClick={goPrev}><ChevronLeft size={20} /></NavBtn>
+          <NavBtn $side="right" onClick={goNext}><ChevronRight size={20} /></NavBtn>
           <Dots>
             {items.map((item, i) => (
               <Dot key={item.id ?? i} $active={i === currentIndex} onClick={() => goTo(i)} />
@@ -114,10 +91,10 @@ export function FeaturedCarousel({ items: externalItems }: FeaturedCarouselProps
 
 const Container = styled.div`
   position: relative;
-  border-radius: 14px;
+  border-radius: var(--r-lg);
   overflow: hidden;
-  margin: 0 48px;
-  @media (max-width: 900px) { margin: 0 16px; }
+  border: 1px solid var(--surface-border);
+  box-shadow: var(--surface-shadow);
 `;
 
 const Slide = styled.div`
@@ -152,11 +129,14 @@ const SlideContent = styled.div`
 
 const SlideTitle = styled.h3`
   margin: 0;
-  font-size: 22px;
-  font-weight: 700;
+  font-family: var(--font-serif-display);
+  font-variation-settings: "SOFT" 50;
+  font-size: 28px;
+  font-weight: 560;
+  letter-spacing: -0.015em;
   color: white;
-  line-height: 1.2;
-  @media (max-width: 600px) { font-size: 18px; }
+  line-height: 1.15;
+  @media (max-width: 600px) { font-size: 21px; }
 `;
 
 const SlideSubtitle = styled.p`
@@ -178,14 +158,15 @@ const SlideCTA = styled(Link)`
   align-items: center;
   gap: 6px;
   margin-top: 12px;
-  padding: 8px 16px;
-  background: ${LOUNGE_COLORS.tier1};
-  color: white;
-  border-radius: 8px;
+  padding: 9px 18px;
+  background: var(--grad-candy);
+  box-shadow: var(--candy-bevel);
+  color: var(--on-candy);
+  border-radius: 999px;
   font-size: 13px;
   font-weight: 600;
   text-decoration: none;
-  transition: all 0.2s ease;
+  transition: all 0.2s var(--ease-silk);
   &:hover { opacity: 0.9; transform: translateY(-1px); }
 `;
 
@@ -205,7 +186,7 @@ const NavBtn = styled.button<{ $side: "left" | "right" }>`
   color: white;
   cursor: pointer;
   opacity: 0;
-  transition: opacity 0.2s ease;
+  transition: opacity 0.2s var(--ease-silk);
   z-index: 2;
   ${Container}:hover & { opacity: 1; }
   &:hover { background: rgba(0,0,0,0.7); }
@@ -228,6 +209,6 @@ const Dot = styled.button<{ $active?: boolean }>`
   padding: 0;
   cursor: pointer;
   background: ${(p) => (p.$active ? "white" : "rgba(255,255,255,0.4)")};
-  transition: all 0.2s ease;
+  transition: all 0.2s var(--ease-silk);
   &:hover { background: rgba(255,255,255,0.7); }
 `;

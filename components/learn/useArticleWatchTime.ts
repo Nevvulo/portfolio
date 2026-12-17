@@ -1,4 +1,4 @@
-import { useUser } from "@clerk/nextjs";
+import { useUser } from "@/src/lib/auth";
 import { useEffect, useRef } from "react";
 
 // Heartbeat interval in milliseconds (30 seconds)

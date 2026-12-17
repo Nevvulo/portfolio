@@ -1,15 +1,15 @@
 "use client";
 
-import { useUser } from "@clerk/nextjs";
+import { PageFooter } from "@/components/editorial/Colophon";
+import { scrollBehavior } from "@/lib/motion";
+import { useUser } from "@/src/lib/auth";
 import { faDev, faHashnode, faMedium } from "@fortawesome/free-brands-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { useQuery as useRQ } from "@tanstack/react-query";
-import { m, useScroll, useSpring, useTransform } from "framer-motion";
-import { FileText, Share2 } from "lucide-react";
-import Link from "next/link";
-import { memo, useEffect, useRef, useState } from "react";
+import { useQuery as useRQ, useQueryClient } from "@tanstack/react-query";
+import { m, useReducedMotion, useScroll, useSpring, useTransform } from "framer-motion";
+import { FileText, Lock, Share2 } from "lucide-react";
+import { memo, useCallback, useEffect, useRef, useState } from "react";
 import styled, { createGlobalStyle } from "styled-components";
-import type { AIDisclosureStatus } from "@/components/badges/ai-disclosure-badge";
 import { CircleIndicator } from "@/components/blog/circle-indicator";
 import { Label, Labels } from "@/components/blog/labels";
 import { PostHeader } from "@/components/blog/post-header";
@@ -18,9 +18,21 @@ import { PostSubheader } from "@/components/blog/post-sub-header";
 import { Container } from "@/components/container";
 import { IconLink } from "@/components/generics";
 import { Avatar } from "@/components/generics/avatar";
+import { Annotation } from "@/components/decor/Annotation";
+import { Divider } from "@/components/decor/Divider";
 import { BlogView } from "@/components/layout/blog";
 import { BentoCard } from "@/components/learn/BentoCard";
 import { CommentSection } from "@/components/learn/CommentSection";
+import {
+  HighlightCount,
+  HighlightModal,
+  HighlightOverlay,
+  InlineCommentBubble,
+  SelectionCommentInput,
+  SelectionToolbar,
+  type TextAnchor,
+  useTextSelection,
+} from "@/components/learn/highlights";
 import { MobileTOCBar } from "@/components/learn/MobileTOCBar";
 import { CreditsModal, ShareModal } from "@/components/learn/modals";
 import { ReactionBar } from "@/components/learn/ReactionBar";
@@ -28,16 +40,30 @@ import { TableOfContents, type TOCItem } from "@/components/learn/TableOfContent
 import { FloatingToolbar, MobileToolbarContent, ReportModal } from "@/components/learn/toolbar";
 import { useArticleWatchTime } from "@/components/learn/useArticleWatchTime";
 import { useTimeTracking } from "@/components/learn/useTimeTracking";
-import { SimpleNavbar } from "@/components/navbar/simple";
-import { UserPopout, UserPopoutProvider, UserPopoutTrigger } from "@/components/shared/UserPopout";
+import { FadeUp, FadeUpGroup } from "@/components/motion/FadeUp";
 import {
-  getHighlightCommentCountsForPost,
-  getHighlightCountsForPost,
-  getHighlightReactionsForPost,
-  getHighlightsForPostAction,
-  getHighlightsWithDetailsForPost,
+  UserPopout,
+  UserPopoutProvider,
+  UserPopoutTrigger,
+} from "@/components/shared/UserPopout";
+import { SimpleNavbar } from "@/components/navbar/simple";
+import { Button } from "@/components/ui/Button";
+import { TextLink } from "@/components/ui/TextLink";
+import { useVeil } from "@/lib/veil-store";
+import { avatarFor } from "@/lib/brand";
+import {
   getMe,
   getPostsBySlugs,
+  getHighlightsForPostAction,
+  getHighlightCountsForPost,
+  getHighlightsWithDetailsForPost,
+  getHighlightReactionsForPost,
+  getHighlightCommentCountsForPost,
+  getCommentsForHighlight,
+  createHighlight,
+  deleteHighlight,
+  createContentComment,
+  reactToHighlight,
   recordView,
 } from "@/src/db/actions/blog";
 import { grantPostViewXp } from "@/src/db/actions/experience";
@@ -79,6 +105,28 @@ interface PostData {
   requiredTier?: string;
 }
 
+/**
+ * Article-only faces (spec §3.1): Playfair Display (opinion titles, drop cap)
+ * and Stack Sans Text (article body). React hoists the link into <head>.
+ */
+const ARTICLE_FONTS_URL =
+  "https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;800;900&family=Stack+Sans+Text:wght@200..700&display=swap";
+
+/**
+ * The reading face: set as `--font-sans` on the reading surface only (the
+ * masthead and the article body), so the site chrome around it — buttons,
+ * meta, TOC, toolbar, modals, comments — keeps Figtree (spec §3.1, §3.3)
+ */
+const ARTICLE_SANS = `"Stack Sans Text", -apple-system, BlinkMacSystemFont, "Segoe UI", "Oxygen", "Ubuntu",
+  "Cantarell", "Helvetica Neue", sans-serif`;
+
+/**
+ * Masthead entrance (spec §5.4): the eyebrow/byline at 0, the title at 80, the
+ * description (or date and author) at 260, the actions at 340, then the first
+ * content block at 420
+ */
+const MASTHEAD_MS = { title: 80, lede: 260, actions: 340, firstBlock: 420 } as const;
+
 type LearnPostProps = {
   post: PostData | null;
   contentHtml: string | null;
@@ -91,11 +139,15 @@ type LearnPostProps = {
 export default function LearnPost({
   post,
   contentHtml,
+  discordWidget,
   enableTitleAnimation,
   hasDuplicateTitle,
   hasDuplicateDescription,
 }: LearnPostProps) {
   const [, setCompleted] = useState(false);
+
+  // Background: calm and still while reading (spec §10.2 "/learn/[slug]")
+  useVeil({ intensity: 0.4, dimTo: 1, motion: "still", warm: 0, heroBoost: false });
 
   // Track time on site for XP
   useTimeTracking();
@@ -106,16 +158,10 @@ export default function LearnPost({
   // Get similar articles via vector search (with session-based exclusion to avoid loops)
   const [similarSlugs, setSimilarSlugs] = useState<string[]>([]);
 
-  const postSlug = post?.slug;
-  const postTitle = post?.title;
-  const postDescription = post?.description;
-  const postContentType = post?.contentType;
-  const rawPostLabels = post?.labels;
+  const postLabels = (post?.labels ?? []) as string[];
 
   useEffect(() => {
-    if (postSlug === undefined || (postContentType !== "article" && postContentType !== "opinion"))
-      return;
-    const labels = (rawPostLabels ?? []) as string[];
+    if (!post || (post.contentType !== "article" && post.contentType !== "opinion")) return;
 
     // Track viewed articles in sessionStorage to break recommendation loops
     let viewed: string[] = [];
@@ -125,24 +171,24 @@ export default function LearnPost({
       viewed = viewedRaw ? JSON.parse(viewedRaw) : [];
 
       // Add current article to viewed list (keep last 20 to avoid unbounded growth)
-      if (!viewed.includes(postSlug)) {
-        viewed.push(postSlug);
+      if (!viewed.includes(post.slug)) {
+        viewed.push(post.slug);
         if (viewed.length > 20) viewed.shift();
         sessionStorage.setItem(VIEWED_KEY, JSON.stringify(viewed));
       }
     } catch {
       // sessionStorage not available (SSR, incognito, etc.)
-      viewed = [postSlug];
+      viewed = [post.slug];
     }
 
     fetch("/api/recommendations/similar", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        title: postTitle,
-        description: postDescription,
-        labels,
-        currentSlug: postSlug,
+        title: post.title,
+        description: post.description,
+        labels: postLabels,
+        currentSlug: post.slug,
         excludeSlugs: viewed, // Exclude previously viewed articles
       }),
     })
@@ -153,7 +199,7 @@ export default function LearnPost({
         }
       })
       .catch(() => {});
-  }, [postSlug, postTitle, postDescription, rawPostLabels, postContentType]);
+  }, [post?.slug, post?.title, post?.description, post?.labels, post?.contentType]);
 
   const { data: similarArticles } = useRQ({
     queryKey: ["similar-articles", similarSlugs],
@@ -175,7 +221,7 @@ export default function LearnPost({
     return (
       <BlogView>
         <SimpleNavbar backRoute="/learn" />
-        <NotFoundContainer>
+        <NotFoundContainer size="sm" immediate>
           <h1>Post not found</h1>
           <p>The post you&apos;re looking for doesn&apos;t exist or has been removed.</p>
         </NotFoundContainer>
@@ -194,14 +240,20 @@ export default function LearnPost({
     return (
       <BlogView>
         <SimpleNavbar backRoute="/learn" />
-        <GatedContainer>
-          <GatedIcon>🔒</GatedIcon>
+        <GatedContainer immediate stagger={70} size="sm">
+          <GatedIcon aria-hidden>
+            <Lock strokeWidth={1.5} />
+          </GatedIcon>
           <GatedTitle>{post.title}</GatedTitle>
           <GatedDescription>{post.description}</GatedDescription>
           <GatedMessage>
             This content is exclusive to <strong>{tierLabel}</strong> supporters.
           </GatedMessage>
-          <GatedCTA href="/support">Become a Super Legend</GatedCTA>
+          <div>
+            <Button variant="primary" href="/support">
+              become a super legend
+            </Button>
+          </div>
         </GatedContainer>
       </BlogView>
     );
@@ -209,6 +261,7 @@ export default function LearnPost({
 
   return (
     <UserPopoutProvider>
+      <link rel="stylesheet" precedence="default" href={ARTICLE_FONTS_URL} />
       <CircleIndicator onComplete={() => setCompleted(true)} />
       <PostBody
         post={post}
@@ -232,7 +285,7 @@ interface SimilarArticle {
   contentType: string;
   coverImage?: string | null;
   labels: unknown;
-  difficulty?: string | null;
+  difficulty?: "beginner" | "intermediate" | "advanced" | null;
   readTimeMins?: number | null;
   viewCount: number | null;
   publishedAt?: Date | null;
@@ -243,7 +296,7 @@ function PostBody({
   post,
   contentHtml,
   similarArticles,
-  enableTitleAnimation,
+  enableTitleAnimation: titleAnimationWanted,
   hasDuplicateTitle,
   hasDuplicateDescription,
 }: {
@@ -254,18 +307,28 @@ function PostBody({
   hasDuplicateTitle: boolean;
   hasDuplicateDescription: boolean;
 }) {
+  // The scroll-linked hero morph is motion: off under prefers-reduced-motion
+  const enableTitleAnimation = titleAnimationWanted && !useReducedMotion();
   const postLabels = (post.labels ?? []) as string[];
   const creationDate = post.publishedAt ? new Date(post.publishedAt) : new Date();
   const isOpinion = post.contentType === "opinion";
   const isLongForm = post.contentType === "article" || isOpinion;
 
   // Auth state
-  const { isSignedIn } = useUser();
+  const { isSignedIn, user } = useUser();
+
+  // React Query client for invalidation
+  const queryClient = useQueryClient();
 
   // Refs for measuring positions
   const heroContainerRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   const thanksSectionRef = useRef<HTMLDivElement>(null);
+
+  // Highlights state
+  const [highlightModalOpen, setHighlightModalOpen] = useState(false);
+  const [newHighlightIds, setNewHighlightIds] = useState<Set<string>>(new Set());
+  const [isHighlighting, setIsHighlighting] = useState(false);
 
   // Toolbar state
   const [tocHeadings, setTocHeadings] = useState<TOCItem[]>([]);
@@ -329,8 +392,16 @@ function PostBody({
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
+  // Comment input state
+  const [pendingComment, setPendingComment] = useState<{
+    anchor: TextAnchor;
+    position: { top: number; left: number };
+    selectedText: string;
+  } | null>(null);
+  const [isSubmittingComment, setIsSubmittingComment] = useState(false);
+
   // Get current user for highlight ownership checks (only when signed in)
-  useRQ({
+  const { data: currentUser } = useRQ({
     queryKey: ["me"],
     queryFn: () => getMe(),
     enabled: !!isSignedIn,
@@ -338,37 +409,348 @@ function PostBody({
   });
 
   // Highlight queries
-  useRQ({
+  const { data: highlights } = useRQ({
     queryKey: ["highlights", post.id],
     queryFn: () => getHighlightsForPostAction(post.id),
     staleTime: 10_000,
   });
 
-  useRQ({
+  const { data: highlightCounts } = useRQ({
     queryKey: ["highlight-counts", post.id],
     queryFn: () => getHighlightCountsForPost(post.id),
     staleTime: 10_000,
   });
 
-  useRQ({
+  const { data: highlightsWithDetails } = useRQ({
     queryKey: ["highlights-details", post.id],
     queryFn: () => getHighlightsWithDetailsForPost(post.id),
     staleTime: 10_000,
   });
 
   // Reactions query - for showing in modal
-  useRQ({
+  const { data: highlightReactions } = useRQ({
     queryKey: ["highlight-reactions", post.id],
     queryFn: () => getHighlightReactionsForPost(post.id),
     staleTime: 10_000,
   });
 
   // Comment counts for highlights
-  useRQ({
+  const { data: highlightCommentCounts } = useRQ({
     queryKey: ["highlight-comment-counts", post.id],
     queryFn: () => getHighlightCommentCountsForPost(post.id),
     staleTime: 10_000,
   });
+
+  // State for viewing comments on a highlight
+  const [activeHighlightId, setActiveHighlightId] = useState<string | null>(null);
+  const [activeHighlightElement, setActiveHighlightElement] = useState<Element | null>(null);
+  const [activeHighlightRect, setActiveHighlightRect] = useState<DOMRect | null>(null);
+
+  // Keep bubble position synced with element during scroll
+  useEffect(() => {
+    if (!activeHighlightElement) {
+      setActiveHighlightRect(null);
+      return;
+    }
+
+    // Initial position
+    setActiveHighlightRect(activeHighlightElement.getBoundingClientRect());
+
+    // Update on scroll/resize using passive listener + RAF
+    let rafId: number;
+    const updatePosition = () => {
+      cancelAnimationFrame(rafId);
+      rafId = requestAnimationFrame(() => {
+        if (activeHighlightElement) {
+          setActiveHighlightRect(activeHighlightElement.getBoundingClientRect());
+        }
+      });
+    };
+
+    window.addEventListener("scroll", updatePosition, { passive: true });
+    window.addEventListener("resize", updatePosition, { passive: true });
+
+    return () => {
+      window.removeEventListener("scroll", updatePosition);
+      window.removeEventListener("resize", updatePosition);
+      cancelAnimationFrame(rafId);
+    };
+  }, [activeHighlightElement]);
+
+  // Query comments for active highlight
+  const { data: activeHighlightComments } = useRQ({
+    queryKey: ["highlight-comments", activeHighlightId],
+    queryFn: () => getCommentsForHighlight(Number(activeHighlightId)),
+    enabled: !!activeHighlightId,
+    staleTime: 5_000,
+  });
+
+  // Get highlighted text for the active highlight (with user details)
+  const activeHighlight = highlightsWithDetails?.highlights?.find(
+    (h) => String(h.id) === activeHighlightId,
+  );
+
+  // Invalidate all highlight-related queries
+  const invalidateHighlights = useCallback(() => {
+    queryClient.invalidateQueries({ queryKey: ["highlights", post.id] });
+    queryClient.invalidateQueries({ queryKey: ["highlight-counts", post.id] });
+    queryClient.invalidateQueries({ queryKey: ["highlights-details", post.id] });
+    queryClient.invalidateQueries({ queryKey: ["highlight-reactions", post.id] });
+    queryClient.invalidateQueries({ queryKey: ["highlight-comment-counts", post.id] });
+  }, [queryClient, post.id]);
+
+  // Text selection hook
+  // TODO: Highlights disabled — interfering with text selection
+  const selection = { isActive: false, rect: null, anchor: null, clear: () => {} } as ReturnType<typeof useTextSelection>;
+
+  // Handle creating a highlight
+  const handleHighlight = useCallback(
+    async (anchor: TextAnchor) => {
+      if (!isSignedIn) return;
+      setIsHighlighting(true);
+      try {
+        const result = await createHighlight(
+          post.id,
+          anchor.highlightedText,
+          anchor.prefix,
+          anchor.suffix,
+        );
+        const newId = String(result!.id);
+        // Mark as new for animation
+        setNewHighlightIds((prev) => new Set([...prev, newId]));
+        // Clear after animation
+        setTimeout(() => {
+          setNewHighlightIds((prev) => {
+            const next = new Set(prev);
+            next.delete(newId);
+            return next;
+          });
+        }, 1000);
+        invalidateHighlights();
+        selection.clearSelection();
+      } catch (error) {
+        console.error("Failed to create highlight:", error);
+      } finally {
+        setIsHighlighting(false);
+      }
+    },
+    [isSignedIn, post.id, selection, invalidateHighlights],
+  );
+
+  // Handle comment button click - shows comment input
+  const handleComment = useCallback(
+    (anchor: TextAnchor) => {
+      if (!isSignedIn) return;
+
+      // Use selection.rect if available, otherwise calculate from anchor text position
+      const scrollY = window.scrollY;
+      let position: { top: number; left: number };
+
+      if (selection.rect) {
+        position = {
+          top: selection.rect.bottom + scrollY + 12,
+          left: selection.rect.left + selection.rect.width / 2,
+        };
+      } else {
+        // Fallback: center of viewport
+        position = {
+          top: scrollY + window.innerHeight / 3,
+          left: window.innerWidth / 2,
+        };
+      }
+
+      setPendingComment({
+        anchor,
+        position,
+        selectedText: anchor.highlightedText,
+      });
+
+      // Clear the text selection so toolbar hides
+      selection.clearSelection();
+    },
+    [isSignedIn, selection],
+  );
+
+  // Handle comment submission - creates highlight + comment
+  const handleCommentSubmit = useCallback(
+    async (content: string) => {
+      if (!pendingComment || !isSignedIn) return;
+
+      setIsSubmittingComment(true);
+      try {
+        // First create the highlight
+        const result = await createHighlight(
+          post.id,
+          pendingComment.anchor.highlightedText,
+          pendingComment.anchor.prefix,
+          pendingComment.anchor.suffix,
+        );
+
+        const newId = String(result!.id);
+
+        // Then create the comment on that highlight
+        await createContentComment(result!.id, content);
+
+        // Mark as new for animation
+        setNewHighlightIds((prev) => new Set([...prev, newId]));
+        setTimeout(() => {
+          setNewHighlightIds((prev) => {
+            const next = new Set(prev);
+            next.delete(newId);
+            return next;
+          });
+        }, 1000);
+
+        invalidateHighlights();
+
+        // Close the comment input
+        setPendingComment(null);
+      } catch (error) {
+        console.error("Failed to create comment:", error);
+      } finally {
+        setIsSubmittingComment(false);
+      }
+    },
+    [pendingComment, isSignedIn, post.id, invalidateHighlights],
+  );
+
+  // Handle canceling comment
+  const handleCommentCancel = useCallback(() => {
+    setPendingComment(null);
+  }, []);
+
+  // Handle deleting a highlight
+  const handleDeleteHighlight = useCallback(
+    async (highlightId: string) => {
+      if (!isSignedIn) return;
+      await deleteHighlight(Number(highlightId));
+      invalidateHighlights();
+    },
+    [isSignedIn, invalidateHighlights],
+  );
+
+  // Handle reaction on highlight - creates reaction-only anchor then adds reaction
+  const handleReact = useCallback(
+    async (anchor: TextAnchor, type: string) => {
+      if (!isSignedIn) return;
+
+      try {
+        // Create a reaction-only anchor (no visible highlight mark)
+        const result = await createHighlight(
+          post.id,
+          anchor.highlightedText,
+          anchor.prefix,
+          anchor.suffix,
+          true, // isReactionOnly
+        );
+
+        // Then add the reaction
+        await reactToHighlight(
+          result!.id,
+          type as "fire" | "heart" | "plus1" | "eyes" | "question",
+        );
+
+        invalidateHighlights();
+        selection.clearSelection();
+      } catch (error) {
+        console.error("Failed to create reaction:", error);
+      }
+    },
+    [isSignedIn, post.id, selection, invalidateHighlights],
+  );
+
+  // Scroll to highlight - find the text in content and scroll to it
+  const scrollToHighlight = useCallback(
+    (highlightId: string) => {
+      // Small delay to allow modal to close and body overflow to reset
+      setTimeout(() => {
+        // First try to find the highlight mark overlay
+        const mark = document.querySelector(`[data-highlight-id="${highlightId}"]`);
+        if (mark) {
+          // Get the mark's position relative to the viewport
+          const markRect = mark.getBoundingClientRect();
+          const scrollTarget = window.scrollY + markRect.top - window.innerHeight / 2;
+
+          // Scroll to center the highlight in the viewport
+          window.scrollTo({
+            top: Math.max(0, scrollTarget),
+            behavior: scrollBehavior(),
+          });
+
+          // Flash the highlight to make it more visible
+          mark.classList.add("highlight-flash");
+          setTimeout(() => mark.classList.remove("highlight-flash"), 2000);
+          return;
+        }
+
+        // Fallback: find by searching in the content using the highlight data
+        const mappedH = mappedHighlights?.find((h) => h.id === highlightId);
+        if (mappedH && contentRef.current) {
+          const container = contentRef.current;
+          const fullText = container.textContent || "";
+          const index = fullText.indexOf(mappedH.highlightedText);
+
+          if (index !== -1) {
+            // Find the text node containing this text
+            const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT, null);
+            let currentPos = 0;
+            let node: Text | null;
+
+            while ((node = walker.nextNode() as Text | null)) {
+              const nodeLength = node.textContent?.length || 0;
+              if (currentPos + nodeLength > index) {
+                // Found the node, scroll to its parent element
+                const parentEl = node.parentElement;
+                if (parentEl) {
+                  parentEl.scrollIntoView({ behavior: scrollBehavior(), block: "center" });
+                }
+                break;
+              }
+              currentPos += nodeLength;
+            }
+          }
+        }
+      }, 150);
+    },
+    [highlights],
+  );
+
+  // Handle clicking on a highlight to view/add comments
+  const handleHighlightClick = useCallback((highlightId: string) => {
+    // Find the highlight element to position the bubble
+    const marks = document.querySelectorAll(`[data-highlight-ids*="${highlightId}"]`);
+    if (marks.length > 0) {
+      setActiveHighlightId(highlightId);
+      setActiveHighlightElement(marks[0]); // Store element, rect is computed by scroll effect
+    } else {
+      // Fallback if no mark found
+      setActiveHighlightId(highlightId);
+      setActiveHighlightElement(null);
+    }
+  }, []);
+
+  // Handle submitting a comment on an existing highlight
+  const handleInlineCommentSubmit = useCallback(
+    async (content: string) => {
+      if (!activeHighlightId || !isSignedIn) return;
+
+      try {
+        await createContentComment(Number(activeHighlightId), content);
+        invalidateHighlights();
+        queryClient.invalidateQueries({ queryKey: ["highlight-comments", activeHighlightId] });
+      } catch (error) {
+        console.error("Failed to add comment:", error);
+        alert(`Failed to add comment: ${error instanceof Error ? error.message : "Unknown error"}`);
+      }
+    },
+    [activeHighlightId, isSignedIn, invalidateHighlights, queryClient],
+  );
+
+  // Close inline comment bubble
+  const handleCloseInlineComment = useCallback(() => {
+    setActiveHighlightId(null);
+    setActiveHighlightElement(null);
+  }, []);
 
   // Track scroll and create smooth spring-based progress
   const { scrollY } = useScroll();
@@ -454,18 +836,78 @@ function PostBody({
   const heroExtraPadding = enableTitleAnimation ? heroExtraPaddingAnimated : isMobile ? 100 : 70;
   const contentPullUp = enableTitleAnimation ? contentPullUpAnimated : 0;
 
+  // Map highlights for overlay (Drizzle shape -> component expected shape)
+  const mappedHighlights = highlights?.map((h) => ({
+    id: String(h.id),
+    highlightedText: h.highlightedText,
+    prefix: h.prefix,
+    suffix: h.suffix,
+    userId: String(h.userId),
+    isReactionOnly: h.isReactionOnly,
+    user: h.user
+      ? {
+          id: String(h.user.id),
+          displayName: h.user.displayName ?? "",
+          avatarUrl: avatarFor(h.user) ?? undefined,
+        }
+      : null,
+  }));
+
+  // Map highlights for modal (byUser groups)
+  const mappedByUser = highlightsWithDetails?.byUser?.map((group) => ({
+    user: {
+      id: String(group.user.id),
+      displayName: group.user.displayName ?? "",
+      username: group.user.username ?? undefined,
+      avatarUrl: avatarFor(group.user) ?? undefined,
+    },
+    highlights: group.highlights.map((h) => ({
+      id: String(h.id),
+      highlightedText: h.highlightedText,
+      prefix: h.prefix,
+      suffix: h.suffix,
+      createdAt: new Date(h.createdAt).getTime(),
+      user: h.user
+        ? {
+            id: String(h.user.id),
+            displayName: h.user.displayName ?? "",
+            username: h.user.username ?? undefined,
+            avatarUrl: avatarFor(h.user) ?? undefined,
+          }
+        : null,
+    })),
+  }));
+
+  // Map comments for inline bubble
+  const mappedComments = activeHighlightComments?.map((c) => ({
+    id: String(c.id),
+    content: c.content,
+    createdAt: new Date(c.createdAt).getTime(),
+    isEdited: c.isEdited,
+    author: c.author
+      ? {
+          id: String(c.author.id),
+          displayName: c.author.displayName ?? "",
+          username: c.author.username ?? undefined,
+          avatarUrl: avatarFor(c.author) ?? undefined,
+          tier: c.author.tier ?? "",
+          isCreator: c.author.isCreator ?? false,
+        }
+      : null,
+  }));
+
+  // Map highlight reactions keys from numeric IDs to string IDs
+  const mappedHighlightReactions = highlightReactions ?? {};
+
+  // Map highlight comment counts keys
+  const mappedHighlightCommentCounts = highlightCommentCounts ?? {};
+
   return (
     <BlogView data-content-type={isOpinion ? "opinion" : undefined}>
       <BlogStyle />
       {isOpinion && <OpinionBlogStyle />}
       {!isOpinion && <ReadingFocusOverlay />}
-      {isOpinion ? (
-        <OpinionNavbarWrapper>
-          <SimpleNavbar backRoute="/learn" />
-        </OpinionNavbarWrapper>
-      ) : (
-        <SimpleNavbar backRoute="/learn" />
-      )}
+      <SimpleNavbar backRoute="/learn" />
 
       {/* Table of Contents - only for long-form content */}
       {isLongForm && (
@@ -527,159 +969,192 @@ function PostBody({
 
       {isOpinion ? (
         <OpinionHeroContainer ref={heroContainerRef}>
-          <OpinionLabel>Opinion</OpinionLabel>
-          <OpinionDivider />
-          <OpinionTitle>{post.title}</OpinionTitle>
-          <OpinionDate>
-            {creationDate.toLocaleDateString("en-US", {
-              year: "numeric",
-              month: "long",
-              day: "numeric",
-            })}
-          </OpinionDate>
-          {post.author && (
-            <OpinionAuthor>
-              {post.author.avatarUrl && (
-                <OpinionAuthorAvatar
-                  src={post.author.avatarUrl}
-                  alt={post.author.displayName ?? "Author"}
-                />
-              )}
-              By {post.author.displayName ?? "Nevulo"}
-            </OpinionAuthor>
-          )}
-          <OpinionHeroActions className="opinion-actions">
-            <ReactionBar postId={post.id} variant="hero" />
-            <OpinionActionButton onClick={() => setShareModalOpen(true)} title="Share">
-              <Share2 size={18} />
-            </OpinionActionButton>
-            <OpinionActionButton onClick={() => setCreditsModalOpen(true)} title="Credits">
-              <FileText size={18} />
-            </OpinionActionButton>
-          </OpinionHeroActions>
+          <Annotation immediate rotate={-4}>
+            opinion
+          </Annotation>
+          <MastheadBlock size="sm" immediate delay={MASTHEAD_MS.title / 2} blur={false}>
+            <OpinionDivider />
+          </MastheadBlock>
+          <MastheadBlock immediate delay={MASTHEAD_MS.title} blur={false}>
+            <OpinionTitle>{post.title}</OpinionTitle>
+          </MastheadBlock>
+          <MastheadBlock immediate delay={MASTHEAD_MS.lede}>
+            <OpinionDate>
+              {creationDate.toLocaleDateString("en-US", {
+                year: "numeric",
+                month: "long",
+                day: "numeric",
+              })}
+            </OpinionDate>
+            {post.author && (
+              <OpinionAuthor>
+                {avatarFor(post.author) && (
+                  <OpinionAuthorAvatar
+                    src={avatarFor(post.author) ?? undefined}
+                    alt={post.author.displayName ?? "Author"}
+                  />
+                )}
+                By {post.author.displayName ?? "Nevulo"}
+              </OpinionAuthor>
+            )}
+          </MastheadBlock>
+          <MastheadBlock size="sm" immediate delay={MASTHEAD_MS.actions} blur={false}>
+            <OpinionHeroActions className="opinion-actions">
+              <ReactionBar postId={post.id} variant="hero" />
+              <OpinionActionButton
+                onClick={() => setShareModalOpen(true)}
+                title="Share"
+                aria-label="Share"
+              >
+                <Share2 size={18} aria-hidden />
+              </OpinionActionButton>
+              <OpinionActionButton
+                onClick={() => setCreditsModalOpen(true)}
+                title="Credits"
+                aria-label="Credits"
+              >
+                <FileText size={18} aria-hidden />
+              </OpinionActionButton>
+            </OpinionHeroActions>
+          </MastheadBlock>
         </OpinionHeroContainer>
       ) : (
         <PostHeroImg
-          coverAuthor={post.coverAuthor ?? undefined}
-          coverAuthorUrl={post.coverAuthorUrl ?? undefined}
+          coverAuthor={post.coverAuthor}
+          coverAuthorUrl={post.coverAuthorUrl}
           src={post.coverImage || ""}
-          gradientIntensity={post.coverGradientIntensity ?? undefined}
+          gradientIntensity={post.coverGradientIntensity}
           style={{ paddingBottom: heroExtraPadding }}
         >
-          <PostHeader ref={heroContainerRef}>
-            <PostSubheader>
-              <p>
-                Published on{" "}
-                {creationDate.toLocaleDateString("en-US", {
-                  year: "numeric",
-                  month: "2-digit",
-                  day: "2-digit",
-                })}{" "}
-                by{" "}
-                <AuthorList>
-                  {post.author?.id ? (
-                    <AuthorTrigger userId={post.author.id}>
-                      {post.author.avatarUrl ? (
-                        <AuthorAvatarInline
-                          src={post.author.avatarUrl}
-                          alt={post.author.displayName ?? "Author"}
-                        />
-                      ) : (
+          <ArticleHeader ref={heroContainerRef}>
+            <FadeUp size="sm" immediate>
+              <PostSubheader>
+                <p>
+                  Published on{" "}
+                  {creationDate.toLocaleDateString("en-US", {
+                    year: "numeric",
+                    month: "2-digit",
+                    day: "2-digit",
+                  })}{" "}
+                  by{" "}
+                  <AuthorList>
+                    {post.author?.id ? (
+                      <AuthorTrigger userId={post.author.id}>
+                        {avatarFor(post.author) ? (
+                          <AuthorAvatarInline
+                            src={avatarFor(post.author) ?? undefined}
+                            alt={post.author.displayName ?? "Author"}
+                          />
+                        ) : (
+                          <Avatar width="18" height="18" />
+                        )}
+                        <strong>{post.author.displayName ?? "Unknown"}</strong>
+                      </AuthorTrigger>
+                    ) : (
+                      <AuthorChip>
                         <Avatar width="18" height="18" />
-                      )}
-                      <strong>{post.author.displayName ?? "Unknown"}</strong>
-                    </AuthorTrigger>
-                  ) : (
-                    <AuthorChip>
-                      <Avatar width="18" height="18" />
-                      <strong>Nevulo</strong>
-                    </AuthorChip>
-                  )}
-                </AuthorList>
-              </p>
-            </PostSubheader>
+                        <strong>Nevulo</strong>
+                      </AuthorChip>
+                    )}
+                  </AuthorList>
+                </p>
+              </PostSubheader>
+            </FadeUp>
 
-            {/* Hero Title - fades based on scroll if there's duplicate content */}
-            <HeroTitleWrapper
-              style={{
-                opacity: hasDuplicateTitle ? heroTitleOpacity : 1,
-                scale: hasDuplicateTitle ? heroScale : 1,
-              }}
-            >
-              <h1>{post.title}</h1>
-            </HeroTitleWrapper>
+            {/* Hero Title - fades based on scroll if there's duplicate content.
+                The entrance sits on a parent, so the scroll-linked style keeps
+                the element itself */}
+            <FadeUp immediate delay={MASTHEAD_MS.title} blur={false}>
+              <HeroTitleWrapper
+                style={{
+                  opacity: hasDuplicateTitle ? heroTitleOpacity : 1,
+                  scale: hasDuplicateTitle ? heroScale : 1,
+                }}
+              >
+                <h1>{post.title}</h1>
+              </HeroTitleWrapper>
+            </FadeUp>
             {/* Hero Description - only fades if description also matches */}
-            <HeroDescriptionWrapper
-              style={{
-                opacity: hasDuplicateDescription ? heroTitleOpacity : 1,
-              }}
-            >
-              <h3>{post.description}</h3>
-            </HeroDescriptionWrapper>
+            <FadeUp immediate delay={MASTHEAD_MS.lede}>
+              <HeroDescriptionWrapper
+                style={{
+                  opacity: hasDuplicateDescription ? heroTitleOpacity : 1,
+                }}
+              >
+                <h3>{post.description}</h3>
+              </HeroDescriptionWrapper>
+            </FadeUp>
 
-            <HeroBottomSection>
-              {postLabels.length ? (
-                <Labels>
-                  {postLabels
-                    .map((labelText) => labelText.replace(/-/g, " "))
-                    .slice(0, 3)
-                    .map((label) => (
-                      <Label key={label}>{label}</Label>
-                    ))}
-                </Labels>
-              ) : null}
+            <FadeUp size="sm" immediate delay={MASTHEAD_MS.actions} blur={false}>
+              <HeroBottomSection>
+                {postLabels.length ? (
+                  <Labels>
+                    {postLabels
+                      .map((labelText) => labelText.replace(/-/g, " "))
+                      .slice(0, 3)
+                      .map((label) => (
+                        <Label key={label}>{label}</Label>
+                      ))}
+                  </Labels>
+                ) : null}
 
-              {/* Reactions */}
-              <HeroActionsRow>
-                <ReactionBar postId={post.id} variant="hero" />
-              </HeroActionsRow>
+                {/* Reactions */}
+                <HeroActionsRow>
+                  <ReactionBar postId={post.id} variant="hero" />
+                </HeroActionsRow>
 
-              <IconContainer direction="row">
-                <HeroActionButton
-                  onClick={() => setShareModalOpen(true)}
-                  title="Share this article"
-                >
-                  <Share2 />
-                </HeroActionButton>
-                <HeroActionButton onClick={() => setCreditsModalOpen(true)} title="View credits">
-                  <FileText />
-                </HeroActionButton>
-                {post.mediumUrl && (
-                  <IconLink
-                    icon={faMedium}
-                    target="_blank"
-                    href={post.mediumUrl}
-                    width="24"
-                    height="24"
-                  />
-                )}
-                {post.hashnodeUrl && (
-                  <IconLink
-                    icon={faHashnode}
-                    target="_blank"
-                    href={post.hashnodeUrl}
-                    width="24"
-                    height="24"
-                  />
-                )}
-                {post.devToUrl && (
-                  <IconLink
-                    icon={faDev}
-                    target="_blank"
-                    href={post.devToUrl}
-                    width="24"
-                    height="24"
-                  />
-                )}
-              </IconContainer>
-            </HeroBottomSection>
-          </PostHeader>
+                <IconContainer direction="row">
+                  <HeroActionButton
+                    onClick={() => setShareModalOpen(true)}
+                    title="Share this article"
+                    aria-label="Share this article"
+                  >
+                    <Share2 aria-hidden />
+                  </HeroActionButton>
+                  <HeroActionButton
+                    onClick={() => setCreditsModalOpen(true)}
+                    title="View credits"
+                    aria-label="View credits"
+                  >
+                    <FileText aria-hidden />
+                  </HeroActionButton>
+                  {post.mediumUrl && (
+                    <IconLink
+                      icon={faMedium}
+                      target="_blank"
+                      href={post.mediumUrl}
+                      width="24"
+                      height="24"
+                    />
+                  )}
+                  {post.hashnodeUrl && (
+                    <IconLink
+                      icon={faHashnode}
+                      target="_blank"
+                      href={post.hashnodeUrl}
+                      width="24"
+                      height="24"
+                    />
+                  )}
+                  {post.devToUrl && (
+                    <IconLink
+                      icon={faDev}
+                      target="_blank"
+                      href={post.devToUrl}
+                      width="24"
+                      height="24"
+                    />
+                  )}
+                </IconContainer>
+              </HeroBottomSection>
+            </FadeUp>
+          </ArticleHeader>
         </PostHeroImg>
       )}
 
       {/* Video embed for video posts */}
       {post.contentType === "video" && post.youtubeId && (
-        <VideoContainer>
+        <VideoContainer variant="lift" immediate delay={MASTHEAD_MS.firstBlock}>
           <VideoWrapper>
             <iframe
               src={`https://www.youtube.com/embed/${post.youtubeId}`}
@@ -720,82 +1195,110 @@ function PostBody({
       {/* Highlight modal disabled — highlights temporarily off */}
 
       {isLongForm && (
-        <InfoBanner>
-          <InfoLabel>INFO</InfoLabel>
+        <InfoBanner size="sm">
+          <InfoLabel>info</InfoLabel>
           <InfoText>
             Nevulo articles will always be ad-free, thanks to supporters and{" "}
             <SuperLegendText>Super Legends</SuperLegendText>. If you enjoy this work, you can become
-            a supporter today and get benefits. <InfoLink href="/support">Learn more</InfoLink>
+            a supporter today and get benefits.{" "}
+            <TextLink href="/support" variant="prose">
+              Learn more
+            </TextLink>
           </InfoText>
         </InfoBanner>
       )}
 
       {isLongForm && (
         <ThanksSection ref={thanksSectionRef}>
-          <ThanksTitle>thanks for reading</ThanksTitle>
-          <ThanksSubtitle>
-            If you found this helpful, share it with others or leave a reaction above.
-          </ThanksSubtitle>
+          <Divider />
+          <ThanksBody size="sm" stagger={70}>
+            <ThanksTitle>thanks for reading</ThanksTitle>
+            <ThanksSubtitle>
+              If you found this helpful, share it with others or leave a reaction above.
+            </ThanksSubtitle>
 
-          <ShareLinks>
-            <ThanksShareButton onClick={() => setShareModalOpen(true)}>
-              <Share2 size={16} />
-              Share this article
-            </ThanksShareButton>
-            {post.mediumUrl && (
-              <ShareButton href={post.mediumUrl} target="_blank" rel="noopener noreferrer">
-                <FontAwesomeIcon icon={faMedium} />
-                View on Medium
-              </ShareButton>
-            )}
-            {post.hashnodeUrl && (
-              <ShareButton href={post.hashnodeUrl} target="_blank" rel="noopener noreferrer">
-                <FontAwesomeIcon icon={faHashnode} />
-                View on Hashnode
-              </ShareButton>
-            )}
-            {post.devToUrl && (
-              <ShareButton href={post.devToUrl} target="_blank" rel="noopener noreferrer">
-                <FontAwesomeIcon icon={faDev} />
-                View on dev.to
-              </ShareButton>
-            )}
-          </ShareLinks>
-          <ReportLink onClick={() => setReportModalOpen(true)}>Report an issue</ReportLink>
+            <ShareLinks>
+              <Button
+                variant="ghost"
+                size="sm"
+                icon={<Share2 aria-hidden />}
+                onClick={() => setShareModalOpen(true)}
+              >
+                share this article
+              </Button>
+              {post.mediumUrl && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  href={post.mediumUrl}
+                  external
+                  rel="noopener noreferrer"
+                  icon={<FontAwesomeIcon icon={faMedium} />}
+                >
+                  view on medium
+                </Button>
+              )}
+              {post.hashnodeUrl && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  href={post.hashnodeUrl}
+                  external
+                  rel="noopener noreferrer"
+                  icon={<FontAwesomeIcon icon={faHashnode} />}
+                >
+                  view on hashnode
+                </Button>
+              )}
+              {post.devToUrl && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  href={post.devToUrl}
+                  external
+                  rel="noopener noreferrer"
+                  icon={<FontAwesomeIcon icon={faDev} />}
+                >
+                  view on dev.to
+                </Button>
+              )}
+            </ShareLinks>
+            <div>
+              <ReportLink type="button" onClick={() => setReportModalOpen(true)}>
+                report an issue
+              </ReportLink>
+            </div>
+          </ThanksBody>
         </ThanksSection>
       )}
 
       {/* Recommended Articles */}
       {isLongForm && similarArticles && similarArticles.length > 0 && (
         <RecommendedSection>
-          <RecommendedTitle>Recommended for you</RecommendedTitle>
-          <RecommendedGrid>
+          <FadeUp size="sm">
+            <RecommendedTitle>recommended for you</RecommendedTitle>
+          </FadeUp>
+          <RecommendedGrid variant="lift" pattern="diagonal" columns="auto">
             {similarArticles.map((article) => (
               <BentoCard
                 key={article.id}
-                id={article.id}
+                _id={article.id}
                 slug={article.slug}
                 title={article.title}
                 description={article.description}
                 contentType={article.contentType as "article" | "video" | "news" | "opinion"}
                 coverImage={article.coverImage ?? undefined}
                 labels={(article.labels ?? []) as string[]}
-                difficulty={
-                  (article.difficulty ?? undefined) as
-                    | "beginner"
-                    | "intermediate"
-                    | "advanced"
-                    | undefined
-                }
+                difficulty={article.difficulty ?? undefined}
                 readTimeMins={article.readTimeMins ?? undefined}
                 bentoSize="medium"
                 viewCount={article.viewCount ?? 0}
-                publishedAt={article.publishedAt}
+                publishedAt={article.publishedAt ? article.publishedAt.getTime() : undefined}
                 author={
                   article.author
                     ? {
                         displayName: article.author.displayName ?? "",
-                        avatarUrl: article.author.avatarUrl ?? undefined,
+                        avatarUrl: avatarFor(article.author) ?? undefined,
                       }
                     : undefined
                 }
@@ -807,8 +1310,12 @@ function PostBody({
 
       {/* Comments Section */}
       <CommentSectionWrapper ref={commentSectionRef}>
-        <CommentSection postId={post.id} />
+        <FadeUp size="sm" blur={false}>
+          <CommentSection postId={post.id} />
+        </FadeUp>
       </CommentSectionWrapper>
+
+      <PageFooter />
 
       {/* Report Modal */}
       <ReportModal
@@ -836,17 +1343,17 @@ function PostBody({
           content: post.body ?? "",
           author: post.author
             ? {
-                id: post.author.id,
+                _id: post.author.id,
                 displayName: post.author.displayName ?? "",
                 username: post.author.username ?? undefined,
-                avatarUrl: post.author.avatarUrl ?? undefined,
+                avatarUrl: avatarFor(post.author) ?? undefined,
               }
             : undefined,
           readTimeMins: post.readTimeMins ?? undefined,
           coverAuthor: post.coverAuthor ?? undefined,
           coverAuthorUrl: post.coverAuthorUrl ?? undefined,
           labels: postLabels,
-          aiDisclosureStatus: post.aiDisclosureStatus as AIDisclosureStatus | undefined,
+          aiDisclosureStatus: post.aiDisclosureStatus as any,
           publishedAt: post.publishedAt ? post.publishedAt.getTime() : undefined,
           createdAt: post.createdAt ? post.createdAt.getTime() : undefined,
         }}
@@ -854,6 +1361,20 @@ function PostBody({
     </BlogView>
   );
 }
+
+/* The standard masthead reads in the article face, like the body */
+const ArticleHeader = styled(PostHeader)`
+  --font-sans: ${ARTICLE_SANS};
+`;
+
+/* A masthead reveal step in the centred opinion masthead: it lays its
+   children out exactly as the masthead column does */
+const MastheadBlock = styled(FadeUp)`
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+`;
 
 // Styled components for shared element transitions
 const HeroTitleWrapper = styled(m.div)`
@@ -863,13 +1384,16 @@ const HeroTitleWrapper = styled(m.div)`
     margin-top: 0;
     margin-bottom: 2px;
     font-size: clamp(28px, 5vw, 42px);
-    font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
-    font-weight: 700;
-    letter-spacing: -0.5px;
+    /* the site's display face (Fraunces), like every other page title */
+    font-family: var(--font-serif-display);
+    font-variation-settings: var(--fr-title);
+    font-weight: 520;
+    letter-spacing: -0.02em;
     line-height: 1.2;
     max-width: 100%;
     width: 100%;
-    color: white;
+    color: var(--ink);
+    text-wrap: balance;
 
     @media (min-width: 676px) {
       font-size: clamp(36px, 4.5vw, 52px);
@@ -877,7 +1401,7 @@ const HeroTitleWrapper = styled(m.div)`
 
     @media (min-width: 1024px) {
       font-size: clamp(42px, 4vw, 58px);
-      letter-spacing: -1px;
+      letter-spacing: -0.025em;
     }
 
     @media (min-width: 1400px) {
@@ -891,8 +1415,8 @@ const HeroDescriptionWrapper = styled(m.div)`
 
   h3 {
     font-size: 16px;
-    color: #b5b5b5;
-    font-family: "Roboto", sans-serif;
+    color: var(--ink-muted);
+    font-family: "Stack Sans Text", var(--font-sans);
     letter-spacing: 0px;
     font-weight: 400;
     margin-top: 0.2em;
@@ -910,7 +1434,7 @@ const ContentTitle = styled.h1`
   letter-spacing: -1.25px;
   margin-bottom: 0.5em;
   font-size: 1.9em;
-  color: ${(props) => props.theme.contrast};
+  color: var(--ink);
 
   @media (max-width: 768px) {
     font-size: 1.5em;
@@ -922,7 +1446,7 @@ const ContentTitle = styled.h1`
 `;
 
 const ContentDescription = styled.p`
-  color: ${(props) => props.theme.textColor};
+  color: var(--ink-muted);
   line-height: 1.85;
   font-size: 1.1em;
   font-weight: 400;
@@ -942,146 +1466,71 @@ const ContentDescription = styled.p`
 `;
 
 // ---------------------------------------------------------------------------
-// Opinion Navbar Wrapper — forces dark text/icons on cream background
-// ---------------------------------------------------------------------------
-
-const OpinionNavbarWrapper = styled.div`
-  width: 100%;
-
-  /* Override NevuloTitle color */
-  h1 {
-    color: #1a1a1a !important;
-  }
-
-  /* Override back arrow and all SVG icons */
-  svg {
-    color: #1a1a1a !important;
-  }
-
-  /* Invert the Nevulo logo for light background */
-  img[alt="Nevulo Logo"] {
-    filter: invert(1) !important;
-  }
-
-  @media (prefers-color-scheme: dark) {
-    h1 {
-      color: #e8e4dc !important;
-    }
-
-    svg {
-      color: #e8e4dc !important;
-    }
-
-    img[alt="Nevulo Logo"] {
-      filter: none !important;
-    }
-  }
-`;
-
-// ---------------------------------------------------------------------------
 // Opinion Hero Styled Components
 // ---------------------------------------------------------------------------
 
+/* No painted paper: the opinion masthead sits on the page (and its lava) and
+   keeps its newspaper voice through type alone */
 const OpinionHeroContainer = styled.div`
+  --font-sans: ${ARTICLE_SANS};
   width: 100vw;
   margin-left: calc(50% - 50vw);
   margin-right: calc(50% - 50vw);
   margin-top: 1rem;
   margin-bottom: 12px;
-  background: linear-gradient(
-    180deg,
-    #e8e4dc 0%,
-    #f0ece4 30%,
-    #f7f5f0 70%,
-    #f7f5f0 100%
-  );
-  border-bottom: 1px solid #d5d0c6;
+  border-bottom: 1px solid var(--hairline);
   display: flex;
   flex-direction: column;
   align-items: center;
   text-align: center;
-  padding: 80px clamp(24px, 8vw, 120px) 48px;
+  padding: 64px clamp(24px, 8vw, 120px) 48px;
 
   @media (max-width: 675px) {
-    padding: 60px 20px 36px;
+    padding: 48px 20px 36px;
   }
-
-  @media (prefers-color-scheme: dark) {
-    background: linear-gradient(
-      180deg,
-      #0e0b16 0%,
-      #110e1c 30%,
-      #13101f 70%,
-      #13101f 100%
-    );
-    border-bottom-color: rgba(144, 116, 242, 0.15);
-  }
-`;
-
-const OpinionLabel = styled.span`
-  color: #a8131d;
-  font-family: var(--font-sans);
-  font-size: 14px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 5px;
-  margin-bottom: 24px;
 `;
 
 const OpinionDivider = styled.hr`
-  width: 50px;
+  width: 48px;
   border: none;
-  border-top: 2px solid #1a1a1a;
-  margin: 0 auto 32px;
-
-  @media (prefers-color-scheme: dark) {
-    border-top-color: #e8e4dc;
-  }
+  border-top: 2px solid var(--ink);
+  margin: 20px auto 32px;
 `;
 
 const OpinionTitle = styled.h1`
   font-family: var(--font-serif);
   font-size: clamp(32px, 5vw, 56px);
   font-weight: 900;
-  color: #1a1a1a;
+  color: var(--ink);
   line-height: 1.1;
   letter-spacing: -0.5px;
   max-width: 800px;
   margin: 0 auto 24px;
+  text-wrap: balance;
 
   @media (max-width: 675px) {
     font-size: clamp(28px, 7vw, 40px);
-  }
-
-  @media (prefers-color-scheme: dark) {
-    color: #f0ece4;
   }
 `;
 
 const OpinionDate = styled.span`
   font-family: var(--font-sans);
-  font-size: 14px;
-  color: #666;
-  letter-spacing: 0.5px;
-
-  @media (prefers-color-scheme: dark) {
-    color: #9a9590;
-  }
+  font-size: 13.5px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-faint);
+  letter-spacing: 0.005em;
 `;
 
 const OpinionAuthor = styled.div`
   font-family: var(--font-sans);
   font-size: 15px;
-  color: #1a1a1a;
+  color: var(--ink);
   font-weight: 600;
   margin-top: 8px;
   display: flex;
   align-items: center;
   gap: 8px;
-
-  @media (prefers-color-scheme: dark) {
-    color: #e8e4dc;
-  }
 `;
 
 const OpinionAuthorAvatar = styled.img`
@@ -1106,27 +1555,30 @@ const OpinionActionButton = styled.button`
   width: 36px;
   height: 36px;
   border-radius: 50%;
-  border: 1px solid #d5d0c6;
-  background: rgba(255, 255, 255, 0.6);
-  color: #555;
+  border: 1px solid var(--hairline-strong);
+  background: transparent;
+  color: var(--ink-muted);
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition:
+    color var(--dur-micro) var(--ease-silk),
+    border-color var(--dur-micro) var(--ease-silk),
+    transform var(--dur-hover) var(--ease-silk);
 
-  &:hover {
-    background: rgba(255, 255, 255, 0.9);
-    border-color: #a8131d;
-    color: #a8131d;
+  @media (hover: hover) {
+    &:hover {
+      border-color: color-mix(in srgb, var(--rose) 60%, transparent);
+      color: var(--rose);
+    }
   }
 
-  @media (prefers-color-scheme: dark) {
-    border-color: rgba(144, 116, 242, 0.2);
-    background: rgba(255, 255, 255, 0.06);
-    color: rgba(255, 255, 255, 0.6);
+  &:active {
+    transform: scale(0.97);
+    transition-duration: var(--dur-press);
+  }
 
-    &:hover {
-      background: rgba(255, 255, 255, 0.12);
-      border-color: #a8131d;
-      color: #c9434d;
+  @media (prefers-reduced-motion: reduce) {
+    &:active {
+      transform: none;
     }
   }
 `;
@@ -1166,81 +1618,95 @@ const AuthorTrigger = styled(UserPopoutTrigger)`
   }
 `;
 
-const NotFoundContainer = styled.div`
-  text-align: center;
-  padding: 60px 20px;
-  color: ${(props) => props.theme.contrast};
+const AuthorSeparator = styled.span`
+  display: inline;
+  position: relative;
+  top: -2px;
+  color: var(--ink-muted);
+  margin: 0 2px;
+`;
+
+const NotFoundContainer = styled(FadeUp)`
+  width: min(100% - 2 * var(--gutter), var(--col-wide));
+  margin: 0 auto;
+  padding: clamp(48px, 9vh, 96px) 0;
+  color: var(--ink);
 
   h1 {
-    font-size: 28px;
-    margin-bottom: 16px;
+    margin: 0 0 16px;
+    font-family: var(--font-serif-display);
+    font-style: italic;
+    font-variation-settings: var(--fr-title);
+    font-size: clamp(40px, 4vw + 20px, 72px);
+    font-weight: 360;
+    letter-spacing: -0.03em;
+    line-height: 0.95;
+    text-transform: lowercase;
   }
 
   p {
-    color: ${(props) => props.theme.textColor};
+    margin: 0;
+    max-width: 52ch;
+    font-size: 17px;
+    line-height: 1.65;
+    color: var(--ink-muted);
   }
 `;
 
-const GatedContainer = styled.div`
+const GatedContainer = styled(FadeUpGroup)`
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   text-align: center;
-  padding: 80px 20px;
+  padding: clamp(56px, 10vh, 96px) var(--gutter);
   max-width: 600px;
   margin: 0 auto;
 `;
 
 const GatedIcon = styled.div`
-  font-size: 64px;
+  display: flex;
   margin-bottom: 24px;
+  color: var(--rose-fill);
+
+  svg {
+    width: 44px;
+    height: 44px;
+  }
 `;
 
 const GatedTitle = styled.h1`
-  font-size: 28px;
-  font-weight: 700;
-  color: ${(props) => props.theme.contrast};
   margin: 0 0 12px;
+  font-family: var(--font-serif-display);
+  font-style: italic;
+  font-variation-settings: var(--fr-title);
+  font-size: clamp(34px, 2.4vw + 22px, 52px);
+  font-weight: 380;
+  letter-spacing: -0.02em;
+  line-height: 1.02;
+  color: var(--ink);
+  text-wrap: balance;
 `;
 
 const GatedDescription = styled.p`
-  font-size: 16px;
-  color: ${(props) => props.theme.textColor};
-  margin: 0 0 32px;
-  line-height: 1.6;
+  font-size: 17px;
+  color: var(--ink-muted);
+  margin: 0 0 24px;
+  line-height: 1.65;
 `;
 
 const GatedMessage = styled.p`
   font-size: 15px;
-  color: ${(props) => props.theme.textColor};
-  margin: 0 0 24px;
-  padding: 16px 24px;
-  background: rgba(147, 51, 234, 0.1);
-  border: 1px solid rgba(147, 51, 234, 0.2);
-  border-radius: 12px;
+  color: var(--ink-muted);
+  margin: 0 0 28px;
+  line-height: 1.6;
 
   strong {
-    color: #a855f7;
+    color: var(--honey);
+    font-weight: 600;
   }
 `;
 
-const GatedCTA = styled(Link)`
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 14px 28px;
-  background: linear-gradient(135deg, #9333ea, #7c3aed);
-  color: white;
-  font-size: 15px;
-  font-weight: 600;
-  border-radius: 10px;
-  text-decoration: none;
-  transition: all 0.2s ease;
-
-  &:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 8px 24px rgba(147, 51, 234, 0.3);
-  }
-`;
-
-const VideoContainer = styled.div`
+const VideoContainer = styled(FadeUp)`
   max-width: 1100px;
   margin: 0 auto 40px;
   padding: 0 24px;
@@ -1251,9 +1717,9 @@ const VideoWrapper = styled.div`
   padding-bottom: 56.25%; /* 16:9 */
   height: 0;
   overflow: hidden;
-  border-radius: 16px;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: var(--r-lg);
+  box-shadow: var(--surface-shadow);
+  border: 1px solid var(--surface-border);
 
   iframe {
     position: absolute;
@@ -1268,7 +1734,7 @@ const VideoWrapper = styled.div`
 const FallbackContent = styled.div`
   white-space: pre-wrap;
   font-family: var(--font-sans);
-  color: ${(props) => props.theme.textColor};
+  color: var(--ink-muted);
   line-height: 1.8;
 `;
 
@@ -1355,22 +1821,21 @@ const ReadingFocusOverlayStyled = styled.div<{ $showTopShadow: boolean }>`
     pointer-events: none;
   }
 
+  /* Soft fades into the page colour at the viewport edges; opacity-only toggle */
   &::before {
     top: 0;
     background: linear-gradient(
       to bottom,
-      ${(props) => props.theme.background} 0%,
-      ${(props) => props.theme.background}ee 25%,
-      ${(props) => props.theme.background}99 50%,
-      ${(props) => props.theme.background}44 75%,
+      var(--bg) 0%,
+      color-mix(in srgb, var(--bg) 93%, transparent) 25%,
+      color-mix(in srgb, var(--bg) 60%, transparent) 50%,
+      color-mix(in srgb, var(--bg) 27%, transparent) 75%,
       transparent 100%
     );
-    backdrop-filter: blur(1px);
-    -webkit-backdrop-filter: blur(1px);
     mask-image: linear-gradient(to bottom, black 0%, transparent 100%);
     -webkit-mask-image: linear-gradient(to bottom, black 0%, transparent 100%);
     opacity: ${(props) => (props.$showTopShadow ? 1 : 0)};
-    transition: opacity 0.2s ease;
+    transition: opacity var(--dur-micro) var(--ease-silk);
 
     /* Hide top gradient on mobile - the mobile TOC bar provides the visual boundary */
     @media (max-width: 1200px) {
@@ -1383,13 +1848,11 @@ const ReadingFocusOverlayStyled = styled.div<{ $showTopShadow: boolean }>`
     height: 12vh;
     background: linear-gradient(
       to top,
-      ${(props) => props.theme.background} 0%,
-      ${(props) => props.theme.background}cc 30%,
-      ${(props) => props.theme.background}66 60%,
+      var(--bg) 0%,
+      color-mix(in srgb, var(--bg) 80%, transparent) 30%,
+      color-mix(in srgb, var(--bg) 40%, transparent) 60%,
       transparent 100%
     );
-    backdrop-filter: blur(0.5px);
-    -webkit-backdrop-filter: blur(0.5px);
     mask-image: linear-gradient(to top, black 0%, transparent 100%);
     -webkit-mask-image: linear-gradient(to top, black 0%, transparent 100%);
   }
@@ -1415,12 +1878,12 @@ const BlogStyle = createGlobalStyle`
 
   h1, h2, h3, h4, h5, h6, p, span, li, ul {
     code {
-      background: rgba(144, 116, 242, 0.12);
+      background: color-mix(in srgb, var(--lilac) 12%, transparent);
       padding: 0.15em 0.45em;
-      border-radius: 5px;
+      border-radius: var(--r-xs);
       font-weight: 500;
-      color: #e0def4;
-      border: 1px solid rgba(144, 116, 242, 0.1);
+      color: var(--ink);
+      border: 1px solid color-mix(in srgb, var(--lilac) 22%, transparent);
       font-size: 0.9em;
     }
   }
@@ -1433,7 +1896,7 @@ const BlogStyle = createGlobalStyle`
 
   a > code {
     text-decoration-thickness: 0.1em;
-    color: #c4a7e7;
+    color: var(--rose);
   }
 
   a {
@@ -1442,20 +1905,20 @@ const BlogStyle = createGlobalStyle`
   }
 
   blockquote {
-    border-left: 3px solid rgba(144, 116, 242, 0.4);
+    border-left: 2px solid var(--rose-fill);
     margin: 1.5em 0;
     padding: 0.5em 0 0.5em 1.5em;
     font-style: italic;
     font-size: 1em;
-    opacity: 0.9;
-    background: rgba(144, 116, 242, 0.05);
-    border-radius: 0 8px 8px 0;
+    color: var(--ink-muted);
+    background: color-mix(in srgb, var(--rose-fill) 6%, transparent);
+    border-radius: 0 var(--r-sm) var(--r-sm) 0;
   }
 
   /* Article content styles for server-rendered HTML */
   .article-content {
     p {
-      color: ${(props) => props.theme.textColor};
+      color: var(--ink-muted);
       line-height: 1.85;
       font-size: 1.1em;
       font-weight: 400;
@@ -1475,7 +1938,7 @@ const BlogStyle = createGlobalStyle`
     }
 
     strong {
-      color: ${(props) => props.theme.contrast};
+      color: var(--ink);
       line-height: 1.8;
       font-size: 1em;
       font-weight: 600;
@@ -1483,9 +1946,15 @@ const BlogStyle = createGlobalStyle`
       font-family: var(--font-sans);
     }
 
+    h1, h2, h3, h4 {
+      color: var(--ink);
+    }
+
     h1 {
       margin-top: 1.5em;
-      letter-spacing: -1.25px;
+      font-family: var(--font-serif-display);
+      font-variation-settings: var(--fr-title);
+      letter-spacing: -0.02em;
       margin-bottom: 0.5em;
       font-size: 1.9em;
 
@@ -1514,8 +1983,10 @@ const BlogStyle = createGlobalStyle`
     h2 {
       margin-top: 2em;
       margin-bottom: 0.75em;
-      font-family: var(--font-mono);
-      letter-spacing: -1.25px;
+      /* headings speak in the site's heading face, not the code face */
+      font-family: var(--font-serif-display);
+      font-variation-settings: var(--fr-sub);
+      letter-spacing: -0.015em;
       font-size: 1.5em;
       font-weight: 600;
 
@@ -1553,8 +2024,9 @@ const BlogStyle = createGlobalStyle`
     h3 {
       margin-top: 1.75em;
       margin-bottom: 0.5em;
-      font-family: var(--font-mono);
-      letter-spacing: -1px;
+      font-family: var(--font-serif-display);
+      font-variation-settings: var(--fr-sub);
+      letter-spacing: -0.012em;
       font-weight: 500;
       font-size: 1.25em;
 
@@ -1592,8 +2064,9 @@ const BlogStyle = createGlobalStyle`
     h4 {
       margin-top: 1.5em;
       margin-bottom: 0.5em;
-      font-family: var(--font-mono);
-      letter-spacing: -0.35px;
+      font-family: var(--font-serif-display);
+      font-variation-settings: var(--fr-sub);
+      letter-spacing: -0.012em;
       font-weight: 500;
       font-size: 1.05em;
 
@@ -1621,28 +2094,30 @@ const BlogStyle = createGlobalStyle`
       @media (max-width: 480px) { font-size: 0.95em; }
     }
 
+    /* Prose links (spec §5.3): ink text, wavy rose underline that firms up on hover */
     a {
-      color: #9074f2;
-      font-family: var(--font-mono);
-      font-weight: 600;
-      text-decoration: underline;
-      text-underline-offset: 2px;
-      text-decoration-thickness: 0.125em;
-      font-size: 0.975em;
+      color: var(--ink);
+      font-weight: 500;
+      text-decoration-line: underline;
+      text-decoration-style: wavy;
+      text-decoration-thickness: 1.5px;
+      text-decoration-color: color-mix(in srgb, var(--rose-fill) 50%, transparent);
+      text-underline-offset: 4px;
       cursor: pointer;
+      transition: text-decoration-color var(--dur-micro) var(--ease-silk);
 
-      &:hover { opacity: 0.8; }
+      &:hover { text-decoration-color: var(--rose-fill); }
     }
 
     img {
       max-width: 100%;
       height: auto;
-      border-radius: 12px;
+      border-radius: var(--r-md);
       margin: 1.5em 0;
     }
 
     ul {
-      color: ${(props) => props.theme.textColor};
+      color: var(--ink-muted);
       line-height: 1.75;
       font-size: 1em;
       margin: 0 0 1em 0;
@@ -1658,7 +2133,7 @@ const BlogStyle = createGlobalStyle`
           content: "•";
           position: absolute;
           left: 0;
-          color: #a5a3f5;
+          color: var(--rose-fill);
           font-weight: bold;
           font-size: 1.2em;
         }
@@ -1666,7 +2141,7 @@ const BlogStyle = createGlobalStyle`
     }
 
     ol {
-      color: ${(props) => props.theme.textColor};
+      color: var(--ink-muted);
       line-height: 1.75;
       font-size: 1em;
       margin: 1.5em 0;
@@ -1687,12 +2162,12 @@ const BlogStyle = createGlobalStyle`
           top: 0;
           width: 1.6em;
           height: 1.6em;
-          background: linear-gradient(135deg, rgba(79, 77, 193, 0.3), rgba(79, 77, 193, 0.15));
-          border: 1px solid rgba(79, 77, 193, 0.5);
+          background: color-mix(in srgb, var(--rose-fill) 14%, transparent);
+          border: 1px solid color-mix(in srgb, var(--rose) 40%, transparent);
           border-radius: 50%;
           font-size: 0.85em;
           font-weight: 600;
-          color: #a5a3f5;
+          color: var(--rose);
           font-family: var(--font-mono);
           text-align: center;
           line-height: 1.6em;
@@ -1701,7 +2176,7 @@ const BlogStyle = createGlobalStyle`
     }
 
     li {
-      color: ${(props) => props.theme.textColor};
+      color: var(--ink-muted);
       font-size: 1em;
       line-height: 1.75;
       margin-bottom: 0.35em;
@@ -1719,9 +2194,9 @@ const BlogStyle = createGlobalStyle`
     }
 
     pre {
-      background: rgba(0, 0, 0, 0.3);
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      border-radius: 12px;
+      background: color-mix(in srgb, var(--bg-raised) 90%, transparent);
+      border: 1px solid var(--hairline);
+      border-radius: var(--r-md);
       padding: 1.25em;
       overflow-x: auto;
 
@@ -1730,13 +2205,13 @@ const BlogStyle = createGlobalStyle`
         border: none;
         padding: 0;
         font-size: 0.9em;
-        color: #e0def4;
+        color: var(--ink);
       }
     }
 
     hr {
       border: none;
-      border-top: 1px solid rgba(255, 255, 255, 0.1);
+      border-top: 1px solid var(--hairline);
       margin: 2em 0;
     }
 
@@ -1748,17 +2223,18 @@ const BlogStyle = createGlobalStyle`
 
       th, td {
         padding: 0.75em 1em;
-        border: 1px solid rgba(255, 255, 255, 0.1);
+        border: 1px solid var(--hairline);
         text-align: left;
       }
 
       th {
-        background: rgba(144, 116, 242, 0.1);
+        background: color-mix(in srgb, var(--lilac) 10%, transparent);
+        color: var(--ink);
         font-weight: 600;
       }
 
       tr:nth-child(even) {
-        background: rgba(255, 255, 255, 0.02);
+        background: color-mix(in srgb, var(--ink) 3%, transparent);
       }
     }
   }
@@ -1769,17 +2245,13 @@ const BlogStyle = createGlobalStyle`
 // ---------------------------------------------------------------------------
 
 const OpinionBlogStyle = createGlobalStyle`
-  /* ====== LIGHT MODE (default) ====== */
-  body {
-    background: #faf8f3 !important;
-  }
-
+  /* Newspaper voice through type: serif body, Playfair heads, an ink drop cap */
   .article-content {
     p {
       font-family: var(--font-serif-body) !important;
       font-size: 1.2em !important;
       line-height: 2.05 !important;
-      color: #333 !important;
+      color: var(--ink-muted) !important;
       letter-spacing: 0.1px !important;
 
       @media (max-width: 768px) {
@@ -1801,7 +2273,7 @@ const OpinionBlogStyle = createGlobalStyle`
       line-height: 0.8;
       padding-right: 10px;
       padding-top: 6px;
-      color: #1a1a1a;
+      color: var(--ink);
       font-weight: 700;
 
       @media (max-width: 480px) {
@@ -1812,259 +2284,66 @@ const OpinionBlogStyle = createGlobalStyle`
     }
 
     strong {
-      color: #1a1a1a !important;
+      color: var(--ink) !important;
       font-family: var(--font-serif-body) !important;
     }
 
     h1, h2 {
       font-family: var(--font-serif) !important;
-      color: #1a1a1a !important;
+      color: var(--ink) !important;
       letter-spacing: -0.5px !important;
     }
 
     h3, h4, h5, h6 {
       font-family: var(--font-serif) !important;
-      color: #1a1a1a !important;
+      color: var(--ink) !important;
     }
 
     a {
-      color: #326891 !important;
       font-family: var(--font-serif-body) !important;
-      text-decoration-color: rgba(50, 104, 145, 0.4) !important;
-
-      &:hover {
-        color: #1a4a6e !important;
-        opacity: 1 !important;
-      }
-    }
-
-    a > code {
-      color: #326891 !important;
     }
 
     blockquote {
-      border-left-color: #a8131d !important;
-      background: rgba(168, 19, 29, 0.03) !important;
+      border-left-color: var(--rose) !important;
+      background: color-mix(in srgb, var(--rose-fill) 5%, transparent) !important;
       font-family: var(--font-serif-body) !important;
-      color: #444 !important;
+      color: var(--ink-muted) !important;
     }
 
-    ul > li {
-      color: #333 !important;
-
-      &::before {
-        color: #a8131d !important;
-      }
-    }
-
-    ol > li {
-      color: #333 !important;
-
-      &::before {
-        background: linear-gradient(135deg, rgba(168, 19, 29, 0.15), rgba(168, 19, 29, 0.08)) !important;
-        border-color: rgba(168, 19, 29, 0.3) !important;
-        color: #a8131d !important;
-      }
-    }
-
+    ul > li,
+    ol > li,
     li {
-      color: #333 !important;
+      color: var(--ink-muted) !important;
+    }
+
+    ul > li::before {
+      color: var(--rose) !important;
     }
 
     hr {
-      border-top-color: #d5d0c6 !important;
-    }
-
-    pre {
-      background: #f0ede6 !important;
-      border-color: #d5d0c6 !important;
-
-      code {
-        color: #1a1a1a !important;
-      }
-    }
-
-    code {
-      background: rgba(168, 19, 29, 0.06) !important;
-      border-color: rgba(168, 19, 29, 0.12) !important;
-      color: #5a2d2d !important;
+      border-top-color: var(--hairline-strong) !important;
     }
 
     table {
       th, td {
-        border-color: #d5d0c6 !important;
-        color: #333 !important;
+        border-color: var(--hairline-strong) !important;
       }
 
       th {
-        background: rgba(168, 19, 29, 0.06) !important;
-      }
-
-      tr:nth-child(even) {
-        background: rgba(0, 0, 0, 0.02) !important;
+        background: color-mix(in srgb, var(--rose-fill) 6%, transparent) !important;
       }
     }
 
     img {
-      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
-    }
-  }
-
-  [data-content-type="opinion"] {
-    color: #333;
-  }
-
-  /* Reaction buttons in opinion hero — dark on cream */
-  .opinion-actions button > div {
-    background: rgba(0, 0, 0, 0.05) !important;
-    border-color: rgba(0, 0, 0, 0.12) !important;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05), inset 0 1px 0 rgba(255, 255, 255, 0.5) !important;
-  }
-
-  .opinion-actions button > div > span {
-    color: rgba(0, 0, 0, 0.5) !important;
-  }
-
-  .opinion-actions button:hover > div {
-    background: rgba(0, 0, 0, 0.1) !important;
-    border-color: rgba(0, 0, 0, 0.2) !important;
-  }
-
-  .opinion-actions button:hover > div > span {
-    color: rgba(0, 0, 0, 0.75) !important;
-  }
-
-  .opinion-actions span {
-    color: rgba(0, 0, 0, 0.45) !important;
-    text-shadow: none !important;
-  }
-
-  /* ====== DARK MODE — AMOLED with purple tinge ====== */
-  @media (prefers-color-scheme: dark) {
-    body {
-      background: #0d0a14 !important;
-    }
-
-    .article-content {
-      p {
-        color: #c8c3b8 !important;
-      }
-
-      > p:first-of-type::first-letter {
-        color: #f0ece4 !important;
-      }
-
-      strong {
-        color: #f0ece4 !important;
-      }
-
-      h1, h2 {
-        color: #f0ece4 !important;
-      }
-
-      h3, h4, h5, h6 {
-        color: #e0dbd0 !important;
-      }
-
-      a {
-        color: #7db8e0 !important;
-        text-decoration-color: rgba(125, 184, 224, 0.3) !important;
-
-        &:hover {
-          color: #a5d0f0 !important;
-        }
-      }
-
-      a > code {
-        color: #7db8e0 !important;
-      }
-
-      blockquote {
-        background: rgba(168, 19, 29, 0.08) !important;
-        color: #b0a99e !important;
-      }
-
-      ul > li, ol > li, li {
-        color: #c8c3b8 !important;
-      }
-
-      ol > li::before {
-        background: linear-gradient(135deg, rgba(168, 19, 29, 0.25), rgba(168, 19, 29, 0.12)) !important;
-        border-color: rgba(168, 19, 29, 0.4) !important;
-      }
-
-      hr {
-        border-top-color: rgba(144, 116, 242, 0.15) !important;
-      }
-
-      pre {
-        background: rgba(16, 13, 27, 0.8) !important;
-        border-color: rgba(144, 116, 242, 0.15) !important;
-
-        code {
-          color: #e0def4 !important;
-        }
-      }
-
-      code {
-        background: rgba(144, 116, 242, 0.1) !important;
-        border-color: rgba(144, 116, 242, 0.15) !important;
-        color: #d4c4f0 !important;
-      }
-
-      table {
-        th, td {
-          border-color: rgba(144, 116, 242, 0.15) !important;
-          color: #c8c3b8 !important;
-        }
-
-        th {
-          background: rgba(144, 116, 242, 0.08) !important;
-        }
-
-        tr:nth-child(even) {
-          background: rgba(255, 255, 255, 0.02) !important;
-        }
-      }
-
-      img {
-        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
-      }
-    }
-
-    [data-content-type="opinion"] {
-      color: #c8c3b8;
-    }
-
-    /* Reaction buttons — glass on dark */
-    .opinion-actions button > div {
-      background: rgba(255, 255, 255, 0.06) !important;
-      border-color: rgba(255, 255, 255, 0.1) !important;
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
-    }
-
-    .opinion-actions button > div > span {
-      color: rgba(255, 255, 255, 0.6) !important;
-    }
-
-    .opinion-actions button:hover > div {
-      background: rgba(255, 255, 255, 0.12) !important;
-      border-color: rgba(255, 255, 255, 0.2) !important;
-    }
-
-    .opinion-actions button:hover > div > span {
-      color: rgba(255, 255, 255, 0.85) !important;
-    }
-
-    .opinion-actions span {
-      color: rgba(255, 255, 255, 0.5) !important;
+      box-shadow: var(--surface-shadow);
     }
   }
 `;
 
 const PostContainer = styled(m.div)`
+  --font-sans: ${ARTICLE_SANS};
   font-family: var(--font-sans);
-  border-radius: 4px;
+  border-radius: var(--r-xs);
   margin: 0.5em;
   max-width: 750px;
   width: 90%;
@@ -2082,36 +2361,40 @@ const PostContainer = styled(m.div)`
   }
 `;
 
+/* Typographic sign-off (no box): a sparkle divider, then the thanks */
 const ThanksSection = styled.div`
   max-width: 750px;
   width: 90%;
-  margin: 60px auto 40px;
-  padding: 40px;
-  background: linear-gradient(
-    135deg,
-    rgba(144, 116, 242, 0.1) 0%,
-    rgba(144, 116, 242, 0.05) 100%
-  );
-  border: 1px solid rgba(144, 116, 242, 0.2);
-  border-radius: 20px;
+  margin: clamp(64px, 8vw, 96px) auto 40px;
   text-align: center;
+`;
+
+const ThanksBody = styled(FadeUpGroup)`
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-top: 40px;
 `;
 
 const ThanksTitle = styled.h2`
   margin: 0 0 12px;
-  font-size: 26px;
-  font-weight: 700;
-  background: linear-gradient(135deg, #9074f2, #b794f6);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-  font-family: "Sixtyfour", var(--font-mono);
+  font-family: var(--font-serif-display);
+  font-style: italic;
+  font-variation-settings: var(--fr-title);
+  font-size: clamp(34px, 2.6vw + 20px, 56px);
+  font-weight: 360;
+  letter-spacing: -0.025em;
+  line-height: 0.98;
+  text-transform: lowercase;
+  color: var(--ink);
 `;
 
 const ThanksSubtitle = styled.p`
-  margin: 0 0 24px;
+  margin: 0 0 28px;
+  max-width: 46ch;
+  font-family: var(--font-sans);
   font-size: 16px;
-  color: ${(props) => props.theme.textColor};
+  color: var(--ink-muted);
   line-height: 1.6;
 `;
 
@@ -2119,31 +2402,7 @@ const ShareLinks = styled.div`
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 12px;
-`;
-
-const ShareButton = styled.a`
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 18px;
-  background: rgba(255, 255, 255, 0.08);
-  border-radius: 8px;
-  color: ${(props) => props.theme.contrast};
-  font-size: 14px;
-  font-weight: 500;
-  text-decoration: none;
-  transition: all 0.2s ease;
-
-  svg {
-    width: 16px;
-    height: 16px;
-  }
-
-  &:hover {
-    background: rgba(144, 116, 242, 0.2);
-    transform: translateY(-2px);
-  }
+  gap: 10px;
 `;
 
 const HeroActionButton = styled.button`
@@ -2155,12 +2414,16 @@ const HeroActionButton = styled.button`
   min-width: 36px;
   min-height: 36px;
   flex-shrink: 0;
-  background: rgba(255, 255, 255, 0.1);
-  border: 1px solid rgba(255, 255, 255, 0.15);
-  border-radius: 8px;
-  color: rgba(255, 255, 255, 0.8);
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--r-pill);
+  color: var(--ink-muted);
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition:
+    color var(--dur-micro) var(--ease-silk),
+    border-color var(--dur-micro) var(--ease-silk),
+    background-color var(--dur-micro) var(--ease-silk),
+    transform var(--dur-hover) var(--ease-silk);
 
   svg {
     width: 18px;
@@ -2169,44 +2432,32 @@ const HeroActionButton = styled.button`
     min-height: 18px;
   }
 
-  &:hover {
-    background: rgba(144, 116, 242, 0.2);
-    border-color: rgba(144, 116, 242, 0.4);
-    color: white;
-    transform: translateY(-1px);
-  }
-`;
-
-const ThanksShareButton = styled.button`
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 18px;
-  background: rgba(144, 116, 242, 0.15);
-  border: 1px solid rgba(144, 116, 242, 0.3);
-  border-radius: 8px;
-  color: ${(props) => props.theme.contrast};
-  font-size: 14px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: all 0.2s ease;
-
-  svg {
-    width: 16px;
-    height: 16px;
+  @media (hover: hover) {
+    &:hover {
+      background: color-mix(in srgb, var(--rose-fill) 16%, transparent);
+      border-color: color-mix(in srgb, var(--rose) 60%, transparent);
+      color: var(--ink);
+      transform: translateY(-1px);
+    }
   }
 
-  &:hover {
-    background: rgba(144, 116, 242, 0.25);
-    border-color: rgba(144, 116, 242, 0.5);
-    transform: translateY(-2px);
+  &:active {
+    transform: scale(0.97);
+    transition-duration: var(--dur-press);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &:hover,
+    &:active {
+      transform: none;
+    }
   }
 `;
 
 const RecommendedSection = styled.div`
   max-width: 900px;
   width: 90%;
-  margin: 60px auto 40px;
+  margin: clamp(56px, 7vw, 88px) auto 40px;
 `;
 
 const CommentSectionWrapper = styled.div`
@@ -2215,15 +2466,21 @@ const CommentSectionWrapper = styled.div`
   margin: 0 auto 40px;
 `;
 
+/* H3 recipe (spec §3.3) */
 const RecommendedTitle = styled.h3`
   margin: 0 0 24px;
-  font-size: 24px;
-  font-weight: 600;
-  color: ${(props) => props.theme.contrast};
-  font-family: var(--font-sans);
+  font-family: var(--font-serif-display);
+  font-style: italic;
+  font-variation-settings: var(--fr-sub);
+  font-size: clamp(24px, 1vw + 18px, 30px);
+  font-weight: 480;
+  letter-spacing: -0.012em;
+  line-height: 1.15;
+  text-transform: lowercase;
+  color: var(--ink);
 `;
 
-const RecommendedGrid = styled.div`
+const RecommendedGrid = styled(FadeUpGroup)`
   display: grid;
   grid-template-columns: repeat(2, 1fr);
   gap: 20px;
@@ -2233,65 +2490,65 @@ const RecommendedGrid = styled.div`
   }
 `;
 
-const InfoBanner = styled.div`
+/* A supporter aside: honey hairline on the left, no box */
+const InfoBanner = styled(FadeUp)`
   max-width: 750px;
   width: 90%;
   margin: 40px auto 0;
   padding: 14px 18px;
-  background: rgba(88, 101, 242, 0.08);
-  border-left: 3px solid #5865f2;
-  border-radius: 4px;
+  background: color-mix(in srgb, var(--honey-fill) 7%, transparent);
+  border-left: 2px solid var(--honey-fill);
+  border-radius: 0 var(--r-sm) var(--r-sm) 0;
   display: flex;
-  align-items: flex-start;
+  align-items: baseline;
   gap: 12px;
 `;
 
 const InfoLabel = styled.span`
-  font-size: 11px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-  color: #5865f2;
   flex-shrink: 0;
-  padding-top: 2px;
+  font-family: var(--font-hand);
+  font-variation-settings: var(--hand-axes);
+  font-size: 16px;
+  font-weight: 450;
+  line-height: 1.2;
+  color: var(--honey);
+  rotate: -3deg;
 `;
 
 const InfoText = styled.p`
   margin: 0;
-  font-size: 14px;
-  color: ${(props) => props.theme.textColor};
-  line-height: 1.5;
-`;
-
-const InfoLink = styled(Link)`
-  color: #5865f2;
-  text-decoration: none;
-  font-weight: 500;
-
-  &:hover {
-    text-decoration: underline;
-  }
+  font-family: var(--font-sans);
+  font-size: 14.5px;
+  color: var(--ink-muted);
+  line-height: 1.55;
 `;
 
 const SuperLegendText = styled.span`
   font-weight: 600;
-  background: linear-gradient(135deg, #ffd700, #ff8c00);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
+  color: var(--honey);
 `;
 
 const ReportLink = styled.button`
   margin-top: 24px;
+  padding: 4px 0;
   background: none;
   border: none;
-  color: rgba(255, 100, 100, 0.7);
-  font-size: 13px;
+  font-family: var(--font-sans);
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--ink-faint);
   cursor: pointer;
-  transition: color 0.15s ease;
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-underline-offset: 4px;
+  transition:
+    color var(--dur-micro) var(--ease-silk),
+    text-decoration-color var(--dur-micro) var(--ease-silk);
 
-  &:hover {
-    color: rgba(255, 100, 100, 1);
-    text-decoration: underline;
+  @media (hover: hover) {
+    &:hover {
+      color: var(--rose);
+      text-decoration-color: currentColor;
+    }
   }
 `;

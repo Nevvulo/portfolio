@@ -1,7 +1,8 @@
-import { eq } from "drizzle-orm";
+import { eq, or } from "drizzle-orm";
 import type { NextApiRequest, NextApiResponse } from "next";
 import { db } from "@/src/db";
 import { inventoryItems, userInventory, users } from "@/src/db/schema";
+import { hasSharedKey } from "@/src/lib/auth/shared-key";
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   if (req.method !== "GET") {
@@ -9,8 +10,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   }
 
   // Server-to-server auth via API key
-  const apiKey = req.headers["x-api-key"];
-  if (apiKey !== process.env.INVENTORY_API_KEY) {
+  if (!hasSharedKey(req.headers, "x-api-key", "INVENTORY_API_KEY")) {
     return res.status(401).json({ error: "Unauthorized" });
   }
 
@@ -20,9 +20,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   }
 
   try {
-    // Look up user by clerkId
+    // The id is a WorkOS user id, or a legacy Clerk id on rows that predate WorkOS.
     const user = await db.query.users.findFirst({
-      where: eq(users.clerkId, clerkId),
+      where: or(eq(users.workosId, clerkId), eq(users.clerkId, clerkId)),
     });
 
     if (!user) {
@@ -65,7 +65,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
     return res.status(200).json({
       userId: user.id,
-      clerkId: user.clerkId,
+      clerkId: user.workosId ?? user.clerkId,
       items: inventory,
     });
   } catch (error) {

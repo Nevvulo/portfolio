@@ -1,32 +1,34 @@
 /**
- * Pages Router auth helpers using getAuth(req).
+ * Pages Router auth helpers.
  *
- * In Pages Router, Clerk's auth() (App Router only) is not available.
- * Use these helpers in pages/api/ routes instead.
+ * App Router code uses src/db/auth.ts (reads `next/headers`); pages/api routes
+ * and getServerSideProps use these, which read the WorkOS session from `req`.
  */
-import { getAuth } from "@clerk/nextjs/server";
-import type { NextApiRequest } from "next";
-import { getOrCreateUserByClerkId } from "./auth";
+import type { IncomingMessage } from "node:http";
+import { getPagesSession } from "@/src/lib/auth/server";
+import { getOrCreateUserByWorkosId } from "./auth";
 
-export async function getCurrentUserApi(req: NextApiRequest) {
-  const { userId: clerkId } = getAuth(req);
-  if (!clerkId) return null;
-  return getOrCreateUserByClerkId(clerkId);
+type RequestLike = IncomingMessage & { cookies?: Partial<Record<string, string>> };
+
+export async function getCurrentUserApi(req: RequestLike) {
+  const session = await getPagesSession(req);
+  if (!session) return null;
+  return getOrCreateUserByWorkosId(session.user.id, session.user);
 }
 
-export async function requireUserApi(req: NextApiRequest) {
+export async function requireUserApi(req: RequestLike) {
   const user = await getCurrentUserApi(req);
   if (!user) throw new Error("Authentication required");
   return user;
 }
 
-export async function requireCreatorApi(req: NextApiRequest) {
+export async function requireCreatorApi(req: RequestLike) {
   const user = await requireUserApi(req);
   if (!user.isCreator) throw new Error("Creator access required");
   return user;
 }
 
-export async function requireStaffApi(req: NextApiRequest) {
+export async function requireStaffApi(req: RequestLike) {
   const user = await requireUserApi(req);
   if (!user.isCreator && (user.role ?? 0) < 1) {
     throw new Error("Staff access required");

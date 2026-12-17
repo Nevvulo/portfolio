@@ -1,17 +1,8 @@
-import { dirname, resolve } from "node:path";
+import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
-
-// Clerk is temporarily disabled — alias every @clerk/nextjs entry point to a
-// local no-op stub so no clerk-js is loaded and nothing depends on the (removed)
-// hosted instance. Delete this block + the alias usages below to re-enable.
-const clerkStubAliases = {
-  "@clerk/nextjs": "./src/lib/clerk-stub/client.tsx",
-  "@clerk/nextjs/server": "./src/lib/clerk-stub/server.ts",
-  "@clerk/nextjs/experimental": "./src/lib/clerk-stub/experimental.ts",
-};
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
@@ -23,25 +14,19 @@ const nextConfig = {
   // Turbopack configuration
   turbopack: {
     root: __dirname,
-    resolveAlias: {
-      // Clerk disabled — see clerkStubAliases above.
-      ...clerkStubAliases,
-    },
-  },
-
-  // Same alias for the Webpack fallback (used when not running Turbopack).
-  webpack: (config) => {
-    for (const [pkg, stub] of Object.entries(clerkStubAliases)) {
-      // `$` = exact match so subpaths resolve to their own stub entry.
-      config.resolve.alias[`${pkg}$`] = resolve(__dirname, stub);
-    }
-    return config;
   },
 
   // Experimental features for maximum performance
   experimental: {
     swcTraceProfiling: false,
     scrollRestoration: true,
+    // Tree-shake icon packages to per-icon imports so they aren't duplicated
+    // across chunks (FontAwesome showed 208 kB duplicated in DevTools)
+    optimizePackageImports: [
+      "@fortawesome/free-brands-svg-icons",
+      "@fortawesome/free-solid-svg-icons",
+      "@fortawesome/react-fontawesome",
+    ],
   },
 
   // Strict mode for better React 19 compatibility
@@ -95,7 +80,18 @@ const nextConfig = {
         hostname: "media.discordapp.net",
       },
       {
-        // Clerk user avatars
+        // Google profile pictures (WorkOS passes the IdP's picture URL through)
+        protocol: "https",
+        hostname: "lh3.googleusercontent.com",
+      },
+      {
+        // WorkOS-hosted avatars (default/generated profile pictures)
+        protocol: "https",
+        hostname: "workoscdn.com",
+      },
+      {
+        // Legacy: avatar URLs saved on pre-WorkOS user rows. Remove once those
+        // rows are re-registered or the Clerk project is deleted.
         protocol: "https",
         hostname: "img.clerk.com",
       },
@@ -192,6 +188,17 @@ const nextConfig = {
         permanent: true,
         basePath: false,
       },
+      // Golfquest short links (shareable; temporary so the target can change)
+      {
+        source: "/golfquest",
+        destination: "https://www.roblox.com/games/126968622888246/Golfquest",
+        permanent: false,
+      },
+      {
+        source: "/play",
+        destination: "https://www.roblox.com/games/126968622888246/Golfquest",
+        permanent: false,
+      },
       // Blog -> Learn redirects (articles moved from /blog to /learn)
       {
         source: "/blog",
@@ -214,6 +221,41 @@ const nextConfig = {
         destination: "/learn/:slug",
         permanent: true,
       },
+      // About + Contact merged into /info
+      {
+        source: "/about",
+        destination: "/info",
+        permanent: true,
+      },
+      {
+        source: "/contact",
+        destination: "/info",
+        permanent: true,
+      },
+      // /software renamed to /projects; old /projects (work timeline) now /work
+      {
+        source: "/software",
+        destination: "/projects",
+        permanent: true,
+      },
+      {
+        source: "/software/:slug",
+        destination: "/projects",
+        permanent: true,
+      },
+      // there are no project detail pages: old deep links land on the gallery
+      {
+        source: "/projects/:slug",
+        destination: "/projects",
+        permanent: false,
+      },
+      // Old timeline deep-links used /projects?expand=<slug> — send those to /work
+      {
+        source: "/projects",
+        has: [{ type: "query", key: "expand" }],
+        destination: "/work",
+        permanent: false,
+      },
     ];
   },
 
@@ -224,6 +266,31 @@ const nextConfig = {
 
   // Disable x-powered-by header
   poweredByHeader: false,
+
+  // Baseline security headers on every response. There is deliberately no
+  // Content-Security-Policy yet: the site runs inline boot scripts and embeds
+  // Twitch, Discord, YouTube and Cal.com, so a policy needs its own pass.
+  async headers() {
+    return [
+      {
+        source: "/:path*",
+        headers: [
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "X-Frame-Options", value: "SAMEORIGIN" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          {
+            key: "Permissions-Policy",
+            value: "camera=(), microphone=(), geolocation=(), browsing-topics=()",
+          },
+          {
+            key: "Strict-Transport-Security",
+            // this host only: subdomains and preload are a separate decision
+            value: "max-age=31536000",
+          },
+        ],
+      },
+    ];
+  },
 };
 
 export default nextConfig;

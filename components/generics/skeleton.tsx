@@ -1,44 +1,65 @@
-import styled from "styled-components";
+import styled, { keyframes } from "styled-components";
 
 interface SkeletonProps {
   height?: number;
   marginBottom?: number;
   marginTop?: number;
 }
-export const Skeleton = styled.div<SkeletonProps>`
-  background: rgba(80, 80, 90, 0.4);
-  color: transparent;
+
+/** Styling-only props: never forwarded to the DOM */
+const METRIC_PROPS = new Set(["height", "marginTop", "marginBottom"]);
+
+/** Only the metrics a caller passes are emitted (never an invalid `undefinedpx`) */
+const metrics = ({ height, marginTop, marginBottom }: SkeletonProps) => [
+  height !== undefined && `height: ${height}px;`,
+  marginTop !== undefined && `margin-top: ${marginTop}px;`,
+  marginBottom !== undefined && `margin-bottom: ${marginBottom}px;`,
+];
+
+/* the sheen crosses the block once per beat (transform-only) */
+const sheen = keyframes`
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+`;
+
+/**
+ * Loading placeholder: a hairline-tinted block with a soft sheen sweeping
+ * across it. The sheen is --glass-fill, lighter than the block in both modes.
+ * Colours are CSS tokens, so it is right in both modes before hydration; the
+ * sweep animates `transform` only.
+ */
+export const Skeleton = styled.div.withConfig({
+  shouldForwardProp: (prop) => !METRIC_PROPS.has(prop),
+})<SkeletonProps>`
   position: relative;
   overflow: hidden;
-  height: ${(props) => props.height}px;
-  margin-top: ${(props) => props.marginTop}px;
-  margin-bottom: ${(props) => props.marginBottom}px;
+  ${metrics}
+  background: var(--hairline);
+  color: transparent;
 
-  ::before {
+  &::before {
     content: "";
     position: absolute;
-    left: 0%;
-    top: 0;
-    height: 100%;
-    width: 90px;
+    inset: 0;
     background: linear-gradient(
-      to right,
-      #575757 25%,
-      #696969 50%,
-      #7d7d7d 100%
+      100deg,
+      transparent 20%,
+      var(--glass-fill) 50%,
+      transparent 80%
     );
-    animation-name: gradient-animation;
-    animation-duration: 2s;
-    animation-iteration-count: infinite;
-    filter: blur(3px);
+    transform: translateX(-100%);
+    animation: ${sheen} 2s var(--ease-sway) infinite;
+    pointer-events: none;
   }
 
-  @keyframes gradient-animation {
-    from {
-      left: -25%;
-    }
-    to {
-      left: 105%;
+  @media (prefers-reduced-motion: reduce) {
+    &::before {
+      animation: none;
+      opacity: 0;
     }
   }
 `;

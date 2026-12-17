@@ -1,11 +1,12 @@
 "use server";
 
 import { and, asc, eq } from "drizzle-orm";
-import { getCurrentUser, requireUser } from "../auth";
 import { db } from "../index";
+import { featuredContent, tierClaimRecords, tierClaimables } from "../schema";
+import { getCurrentUser, requireUser } from "../auth";
+import { canAccessTier } from "../auth-utils";
 import { getUserWidgetInteractions } from "../queries/dashboard";
 import { getTodayXpBreakdown } from "../queries/experience";
-import { featuredContent, tierClaimables, tierClaimRecords, users } from "../schema";
 
 /** Get current user's widget interactions (for bento layout ordering). */
 export async function getMyWidgetInteractions() {
@@ -83,7 +84,10 @@ export async function claimTierItem(tierClaimableId: number) {
   const claimable = await db.query.tierClaimables.findFirst({
     where: eq(tierClaimables.id, tierClaimableId),
   });
-  if (!claimable) throw new Error("Claimable not found");
+  if (!claimable || !claimable.isActive) throw new Error("Claimable not found");
+  if (!canAccessTier(user.tier, claimable.requiredTier)) {
+    throw new Error("Your tier doesn't include this item");
+  }
 
   const existingClaim = await db.query.tierClaimRecords.findFirst({
     where: and(
@@ -105,34 +109,7 @@ export async function claimTierItem(tierClaimableId: number) {
 export async function getLinkedServices() {
   const user = await getCurrentUser();
   if (!user) return [];
-  const services = user.linkedServices as Array<{
-    slug: string;
-    serviceUserId?: string;
-    serviceUsername?: string;
-    linkedAt: number;
-  }> | null;
+  const services = user.linkedServices as Array<{ slug: string; serviceUserId?: string; serviceUsername?: string; linkedAt: number }> | null;
   return services ?? [];
 }
 
-/** Link a service for the current user (persist to DB). */
-export async function linkServiceAction(
-  slug: string,
-  serviceUserId?: string,
-  serviceUsername?: string,
-) {
-  const user = await requireUser();
-  const existing =
-    (user.linkedServices as Array<{
-      slug: string;
-      serviceUserId?: string;
-      serviceUsername?: string;
-      linkedAt: number;
-    }> | null) ?? [];
-
-  // Check if already linked
-  if (existing.some((s) => s.slug === slug)) return { success: true };
-
-  const updated = [...existing, { slug, serviceUserId, serviceUsername, linkedAt: Date.now() }];
-  await db.update(users).set({ linkedServices: updated }).where(eq(users.id, user.id));
-  return { success: true };
-}

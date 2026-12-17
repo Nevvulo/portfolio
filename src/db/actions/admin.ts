@@ -14,39 +14,6 @@ import {
   users,
 } from "../schema";
 
-/** Shape of the `admin_settings.stream` JSON column. */
-interface StreamSettings {
-  streamChance?: number;
-  streamChanceMessage?: string | null;
-  lastUpdated?: string;
-}
-
-/** Shape of the `admin_settings.youtube` JSON column (written by the admin settings page). */
-interface YouTubeSettings {
-  channelId?: string;
-  autoPublish?: boolean;
-  defaultLabels?: string[];
-  defaultVisibility?: "public";
-  subscriptionExpiresAt?: number;
-}
-
-interface DiscordChannelSettings {
-  channelId?: string;
-  channelType?: "forum" | "text";
-  webhookUrl?: string;
-}
-
-/** Shape of the `admin_settings.discord` JSON column (written by the admin settings page). */
-interface DiscordSettings {
-  botEnabled?: boolean;
-  useUserToken?: boolean;
-  channels?: {
-    article?: DiscordChannelSettings;
-    video?: DiscordChannelSettings;
-    news?: DiscordChannelSettings;
-  };
-}
-
 // ============================================
 // STAFF MANAGEMENT
 // ============================================
@@ -72,7 +39,10 @@ export async function searchUsers(query: string) {
   await requireCreator();
   if (!query || query.length < 2) return [];
   return db.query.users.findMany({
-    where: or(ilike(users.displayName, `%${query}%`), ilike(users.username, `%${query}%`)),
+    where: or(
+      ilike(users.displayName, `%${query}%`),
+      ilike(users.username, `%${query}%`),
+    ),
     columns: {
       id: true,
       clerkId: true,
@@ -107,12 +77,14 @@ async function getOrCreateSettings() {
     .insert(adminSettings)
     .values({ youtube: {}, discord: {}, stream: {} })
     .returning();
-  return created!;
+  // INSERT ... RETURNING always yields the inserted row; guard for the type checker.
+  if (!created) throw new Error("Failed to create admin settings");
+  return created;
 }
 
 export async function getStreamSettings() {
   const settings = await getOrCreateSettings();
-  return (settings.stream as StreamSettings | null) ?? {};
+  return (settings.stream as Record<string, any>) ?? {};
 }
 
 export async function updateStreamChance(data: {
@@ -121,7 +93,7 @@ export async function updateStreamChance(data: {
 }) {
   await requireCreator();
   const settings = await getOrCreateSettings();
-  const current = (settings.stream as StreamSettings | null) ?? {};
+  const current = (settings.stream as Record<string, any>) ?? {};
   await db
     .update(adminSettings)
     .set({
@@ -147,11 +119,12 @@ export async function getUpcomingEvents() {
 }
 
 export async function getYouTubeSettings() {
+  await requireCreator();
   const settings = await getOrCreateSettings();
-  return (settings.youtube as YouTubeSettings | null) ?? {};
+  return (settings.youtube as Record<string, any>) ?? {};
 }
 
-export async function updateYouTubeSettings(data: Record<string, unknown>) {
+export async function updateYouTubeSettings(data: Record<string, any>) {
   await requireCreator();
   const settings = await getOrCreateSettings();
   await db
@@ -161,11 +134,12 @@ export async function updateYouTubeSettings(data: Record<string, unknown>) {
 }
 
 export async function getDiscordSettings() {
+  await requireCreator();
   const settings = await getOrCreateSettings();
-  return (settings.discord as DiscordSettings | null) ?? {};
+  return (settings.discord as Record<string, any>) ?? {};
 }
 
-export async function updateDiscordSettings(data: Record<string, unknown>) {
+export async function updateDiscordSettings(data: Record<string, any>) {
   await requireCreator();
   const settings = await getOrCreateSettings();
   await db
@@ -196,8 +170,11 @@ export async function getCommentReports() {
         postId: blogComments.postId,
         authorId: blogComments.authorId,
       },
-      commentAuthorDisplayName: commentAuthors.displayName,
-      commentAuthorUsername: commentAuthors.username,
+      // Drizzle only types one level of nesting, so select the author flat and re-nest below.
+      commentAuthor: {
+        displayName: commentAuthors.displayName,
+        username: commentAuthors.username,
+      },
       reporter: {
         id: users.id,
         displayName: users.displayName,
@@ -210,14 +187,11 @@ export async function getCommentReports() {
     .leftJoin(commentAuthors, eq(blogComments.authorId, commentAuthors.id))
     .leftJoin(users, eq(blogCommentReports.reporterId, users.id))
     .orderBy(desc(blogCommentReports.createdAt));
-  return reports.map(({ commentAuthorDisplayName, commentAuthorUsername, ...report }) => ({
+  return reports.map(({ commentAuthor, ...report }) => ({
     ...report,
     comment: report.comment && {
       ...report.comment,
-      author: {
-        displayName: commentAuthorDisplayName,
-        username: commentAuthorUsername,
-      },
+      author: commentAuthor ?? { displayName: null, username: null },
     },
   }));
 }

@@ -1,5 +1,6 @@
 import { and, desc, eq } from "drizzle-orm";
 import type { GetServerSidePropsContext } from "next";
+import { FEATURES } from "@/constants/features";
 import { db } from "@/src/db";
 import { blogPosts } from "@/src/db/schema";
 
@@ -17,22 +18,50 @@ function generateSiteMap(
        <loc>${URL}/learn</loc>
      </url>
      <url>
+       <loc>${URL}/work</loc>
+     </url>
+     <url>
        <loc>${URL}/projects</loc>
      </url>
      <url>
-       <loc>${URL}/software</loc>
+       <loc>${URL}/info</loc>
      </url>
-     <url>
-       <loc>${URL}/about</loc>
-     </url>
-     <url>
-       <loc>${URL}/contact</loc>
-     </url>
+     ${
+       FEATURES.consultancy
+         ? `<url>
+       <loc>${URL}/consultancy</loc>
+     </url>`
+         : ""
+     }
      <url>
        <loc>${URL}/credits</loc>
      </url>
      <url>
        <loc>${URL}/ai-disclosure</loc>
+     </url>
+     <url>
+       <loc>${URL}/support</loc>
+     </url>
+     <url>
+       <loc>${URL}/supporter</loc>
+     </url>
+     <url>
+       <loc>${URL}/games</loc>
+     </url>
+     <url>
+       <loc>${URL}/games/golfquest</loc>
+     </url>
+     <url>
+       <loc>${URL}/live</loc>
+     </url>
+     <url>
+       <loc>${URL}/vault</loc>
+     </url>
+     <url>
+       <loc>${URL}/privacy</loc>
+     </url>
+     <url>
+       <loc>${URL}/terms</loc>
      </url>
      ${posts
        .map(({ slug, updatedAt, publishedAt }) => {

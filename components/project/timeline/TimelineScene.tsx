@@ -1,16 +1,12 @@
-import { Html, PerspectiveCamera, Sparkles, Text } from "@react-three/drei";
-import { Canvas, type ThreeEvent, useFrame } from "@react-three/fiber";
+import { reducedMotion } from "@/lib/motion";
+import { Html, PerspectiveCamera, Text } from "@react-three/drei";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Suspense, useRef } from "react";
 import styled from "styled-components";
 import * as THREE from "three";
 import type { Project } from "@/src/db/types";
 
-type ProjectTimeline = {
-  startYear: number;
-  endYear?: number;
-  startMonth?: number;
-  endMonth?: number;
-};
+type ProjectTimeline = { startYear: number; endYear?: number; startMonth?: number; endMonth?: number };
 
 interface TimelineSceneProps {
   projects: Project[];
@@ -57,30 +53,27 @@ function HtmlProjectCard({
   // Update target when position prop changes
   targetPos.current = { x: position[0], y: position[1], z: position[2] };
 
-  useFrame((state, delta) => {
+  useFrame((state) => {
     if (groupRef.current) {
       // Very subtle floating (reduced amplitude)
-      const floatY = Math.sin(state.clock.elapsedTime * 0.4 + index * 1.2) * 0.015;
+      const floatY = reducedMotion()
+        ? 0
+        : Math.sin(state.clock.elapsedTime * 0.4 + index * 1.2) * 0.015;
 
-      // Smooth position lerp
-      const posSpeed = 12;
-      groupRef.current.position.x +=
-        (targetPos.current.x - groupRef.current.position.x) * Math.min(1, delta * posSpeed);
-      groupRef.current.position.y +=
-        (targetPos.current.y + floatY - groupRef.current.position.y) *
-        Math.min(1, delta * posSpeed);
-      groupRef.current.position.z +=
-        (targetPos.current.z - groupRef.current.position.z) * Math.min(1, delta * posSpeed);
-
-      // Keep scale constant - only use opacity for transitions
-      groupRef.current.scale.set(1, 1, 1);
+      // Track the scroll-driven position directly — the page already smooths
+      // scrollProgress with its own lerp, so a second lerp here just adds lag
+      groupRef.current.position.set(
+        targetPos.current.x,
+        targetPos.current.y + floatY,
+        targetPos.current.z,
+      );
     }
   });
 
   const timeline = project.timeline as ProjectTimeline;
   const timelineText = timeline.endYear
-    ? `${timeline.startYear} — ${timeline.endYear}`
-    : `${timeline.startYear} — Present`;
+    ? `${timeline.startYear} – ${timeline.endYear}`
+    : `${timeline.startYear} – now`;
 
   return (
     <group ref={groupRef} position={position}>
@@ -88,118 +81,168 @@ function HtmlProjectCard({
         transform
         distanceFactor={distanceFactor}
         position={[0, 0, 0]}
+        // Keep cards below the overlay UI (z 10+) and ProjectExpanded (z 100);
+        // drei's default range is ~16.7M which floats cards above everything
+        zIndexRange={[5, 0]}
         style={{
           width: cardWidth,
           pointerEvents: animationProgress > 0.5 ? "auto" : "none",
           opacity: animationProgress,
         }}
       >
-        <CardContainer $background={project.background} $isActive={isActive} onClick={onClick}>
-          <CardContent>
-            {project.logoUrl && project.logoWidth && project.logoHeight ? (
-              project.logoIncludesName ? (
-                <CardLogo>
-                  {/* Using native img for Safari compatibility inside drei Html */}
-                  <img
-                    src={project.logoUrl}
-                    width={Math.min(project.logoWidth, 180)}
-                    height={Math.min(project.logoHeight, 180)}
-                    alt={`${project.name} Logo`}
-                    loading="eager"
-                    style={{
-                      objectFit: "contain",
-                      filter: "drop-shadow(0px 4px 8px rgba(0,0,0,0.6))",
-                      maxWidth: "100%",
-                      height: "auto",
-                    }}
-                    onError={(e) => {
-                      // Hide broken image and show fallback
-                      (e.target as HTMLImageElement).style.display = "none";
-                    }}
-                  />
-                </CardLogo>
+        <CardShell $isActive={isActive}>
+          <CardContainer $background={project.background} onClick={onClick}>
+            <CardContent>
+              {project.logoUrl && project.logoWidth && project.logoHeight ? (
+                project.logoIncludesName ? (
+                  <CardLogo>
+                    {/* Using native img for Safari compatibility inside drei Html */}
+                    <img
+                      src={project.logoUrl}
+                      width={Math.min(project.logoWidth, 180)}
+                      height={Math.min(project.logoHeight, 180)}
+                      alt={`${project.name} Logo`}
+                      loading="eager"
+                      style={{
+                        objectFit: "contain",
+                        filter: "drop-shadow(0px 4px 8px rgba(0,0,0,0.6))",
+                        maxWidth: "100%",
+                        height: "auto",
+                      }}
+                      onError={(e) => {
+                        // Hide broken image and show fallback
+                        (e.target as HTMLImageElement).style.display = "none";
+                      }}
+                    />
+                  </CardLogo>
+                ) : (
+                  <CardLogoWithTitle>
+                    {/* Using native img for Safari compatibility inside drei Html */}
+                    <img
+                      src={project.logoUrl}
+                      width={Math.min(project.logoWidth, 48)}
+                      height={Math.min(project.logoHeight, 48)}
+                      alt={`${project.name} Logo`}
+                      loading="eager"
+                      style={{
+                        objectFit: "contain",
+                        filter: "drop-shadow(0px 4px 8px rgba(0,0,0,0.6))",
+                        maxWidth: "100%",
+                        height: "auto",
+                      }}
+                      onError={(e) => {
+                        (e.target as HTMLImageElement).style.display = "none";
+                      }}
+                    />
+                    <CardTitle>{project.name}</CardTitle>
+                  </CardLogoWithTitle>
+                )
               ) : (
-                <CardLogoWithTitle>
-                  {/* Using native img for Safari compatibility inside drei Html */}
-                  <img
-                    src={project.logoUrl}
-                    width={Math.min(project.logoWidth, 48)}
-                    height={Math.min(project.logoHeight, 48)}
-                    alt={`${project.name} Logo`}
-                    loading="eager"
-                    style={{
-                      objectFit: "contain",
-                      filter: "drop-shadow(0px 4px 8px rgba(0,0,0,0.6))",
-                      maxWidth: "100%",
-                      height: "auto",
-                    }}
-                    onError={(e) => {
-                      (e.target as HTMLImageElement).style.display = "none";
-                    }}
-                  />
-                  <CardTitle>{project.name}</CardTitle>
-                </CardLogoWithTitle>
-              )
-            ) : (
-              <CardTitle>{project.name}</CardTitle>
-            )}
-            <CardBottomRow>
-              <CardSubtitle>{project.shortDescription}</CardSubtitle>
-              <TimelineBadge>{timelineText}</TimelineBadge>
-            </CardBottomRow>
-          </CardContent>
-        </CardContainer>
+                <CardTitle>{project.name}</CardTitle>
+              )}
+              <CardBottomRow>
+                <CardSubtitle>{project.shortDescription}</CardSubtitle>
+                <TimelineBadge>{timelineText}</TimelineBadge>
+              </CardBottomRow>
+            </CardContent>
+          </CardContainer>
+        </CardShell>
       </Html>
     </group>
   );
 }
 
-// Styled components for the HTML card
-const CardContainer = styled.div<{ $background: string; $isActive: boolean }>`
+// Styled components for the HTML card.
+// drei's <Html> renders these in its own React root (no styled-components
+// theme), but in the DOM they sit inside /work's dark-locked subtree, so the
+// CSS tokens resolve to their dark values.
+
+/**
+ * Carries the card's lift and its rose glow + ring. Both are pre-painted on
+ * pseudo-elements and faded with opacity, so hover never animates box-shadow.
+ */
+const CardShell = styled.div<{ $isActive: boolean }>`
+  position: relative;
+  border-radius: 20px;
+  transform: ${(props) => (props.$isActive ? "scale(1.02)" : "scale(1)")};
+  transition: transform var(--dur-hover) var(--ease-silk);
+
+  &::before,
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    transition: opacity var(--dur-hover) var(--ease-silk);
+  }
+
+  /* glow, under the card */
+  &::before {
+    box-shadow:
+      0 24px 60px -12px var(--glow-rose),
+      0 10px 24px rgba(6, 2, 8, 0.35);
+    opacity: ${(props) => (props.$isActive ? 0.7 : 0)};
+  }
+
+  /* ring, over the card's hairline border */
+  &::after {
+    z-index: 2;
+    border: 2px solid color-mix(in srgb, var(--rose) 55%, transparent);
+    opacity: ${(props) => (props.$isActive ? 0.8 : 0)};
+  }
+
+  @media (max-width: 767px) {
+    border-radius: var(--r-md);
+  }
+
+  @media (hover: hover) {
+    &:hover {
+      transform: translateY(-8px) scale(1.05);
+    }
+
+    &:hover::before,
+    &:hover::after {
+      opacity: 1;
+    }
+  }
+
+  /* Touch devices get a press instead of a hover */
+  @media (hover: none) {
+    &:active {
+      transform: scale(0.98);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transform: none;
+
+    &:hover,
+    &:active {
+      transform: none;
+    }
+  }
+`;
+
+const CardContainer = styled.div<{ $background: string }>`
   position: relative;
   background: ${(props) => props.$background};
-  border-radius: 20px;
+  border-radius: inherit;
   padding: 1.5rem 2rem;
   height: 160px;
   overflow: hidden;
   display: flex;
   flex-direction: column;
   cursor: pointer;
-  transition: transform 0.2s ease-out, box-shadow 0.2s ease-out, border-color 0.2s ease-out;
-  box-shadow: ${(props) =>
-    props.$isActive
-      ? "0 16px 50px rgba(99, 102, 241, 0.3), 0 6px 16px rgba(0, 0, 0, 0.4)"
-      : "0 10px 30px rgba(0, 0, 0, 0.4), 0 4px 10px rgba(0, 0, 0, 0.3)"};
-  transform: ${(props) => (props.$isActive ? "scale(1.02)" : "scale(1)")};
-  border: 2px solid ${(props) =>
-    props.$isActive ? "rgba(99, 102, 241, 0.4)" : "rgba(255, 255, 255, 0.1)"};
+  box-shadow:
+    0 10px 30px rgba(6, 2, 8, 0.45),
+    0 4px 10px rgba(6, 2, 8, 0.3);
+  border: 2px solid var(--hairline);
 
   /* Mobile responsive - increased height for better readability */
   @media (max-width: 767px) {
     padding: 1.25rem 1.5rem;
     height: 140px;
-    border-radius: 16px;
-  }
-
-  &:hover {
-    transform: translateY(-8px) scale(1.05);
-    box-shadow: 0 24px 60px rgba(99, 102, 241, 0.35), 0 10px 24px rgba(0, 0, 0, 0.35);
-    border-color: rgba(99, 102, 241, 0.5);
-  }
-
-  /* Disable hover effects on touch devices */
-  @media (hover: none) {
-    &:hover {
-      transform: ${(props) => (props.$isActive ? "scale(1.02)" : "scale(1)")};
-      box-shadow: ${(props) =>
-        props.$isActive
-          ? "0 16px 50px rgba(99, 102, 241, 0.3), 0 6px 16px rgba(0, 0, 0, 0.4)"
-          : "0 10px 30px rgba(0, 0, 0, 0.4), 0 4px 10px rgba(0, 0, 0, 0.3)"};
-    }
-
-    &:active {
-      transform: scale(0.98);
-    }
   }
 
   h1 {
@@ -284,10 +327,15 @@ const CardLogoWithTitle = styled.div`
   }
 `;
 
+/* Card-title recipe (spec §7.5): Fraunces roman, SOFT 50, weight 560. White, since it sits on the brand gradient */
 const CardTitle = styled.h2`
   color: white;
+  font-family: var(--font-serif-display);
+  font-variation-settings: "SOFT" 50;
   font-size: 2.25rem;
-  font-weight: 700;
+  font-weight: 560;
+  letter-spacing: -0.015em;
+  line-height: 1.05;
   margin: 0;
   text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
 
@@ -316,23 +364,24 @@ const CardSubtitle = styled.p`
   }
 `;
 
+/* The year range is a data readout: Fira Code (spec §3.2). Sixtyfour stays on the year buttons only */
 const TimelineBadge = styled.div`
-  background: rgba(0, 0, 0, 0.6);
-  backdrop-filter: blur(12px);
+  background: rgba(20, 11, 23, 0.72);
   padding: 0.5rem 1rem;
-  border-radius: 8px;
+  border-radius: var(--r-xs);
   font-size: 0.85rem;
-  font-weight: 600;
-  color: white;
-  font-family: "Sixtyfour", monospace;
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  font-family: var(--font-mono);
+  border: 1px solid var(--hairline-strong);
   white-space: nowrap;
   flex-shrink: 0;
 
   @media (max-width: 767px) {
     padding: 0.3rem 0.5rem;
     font-size: 0.6rem;
-    border-radius: 5px;
+    border-radius: var(--r-xs);
   }
 `;
 
@@ -350,9 +399,12 @@ function YearWheel3D({
   isPortrait?: boolean;
   onScrollChange?: (progress: number) => void;
 }) {
-  // Responsive position - on mobile portrait, position at top-left but pushed right
+  // On portrait phones the wheel hugs the left edge: the visible width at the
+  // wheel's depth is viewport.width, so pin it a small margin inside that
+  // (the backing plate reaches ~0.4 left of the group, scaled by activeScale)
+  const { viewport } = useThree();
   const basePosition: [number, number, number] = isPortrait
-    ? [-1.1, -2.0, 0] // Bottom-left on mobile portrait
+    ? [-viewport.width / 2 + 0.42, -2.0, 0] // Bottom-left edge on mobile portrait
     : isMobile
       ? [-2.5, -1.5, 0] // Left side on mobile landscape
       : [-3.5, -2.2, 0]; // Left side on desktop
@@ -405,18 +457,20 @@ function YearWheel3D({
     }
   });
 
-  const handlePointerDown = (e: ThreeEvent<PointerEvent>) => {
+  const handlePointerDown = (e: THREE.Event) => {
     if (!onScrollChange) return;
     isDragging.current = true;
-    lastY.current = e.clientY || e.point?.y || 0;
+    lastY.current = (e as any).clientY ?? 0;
     velocity.current = 0;
-    e.stopPropagation?.();
+    (e as any).stopPropagation?.();
+    // Capture the pointer so the drag keeps tracking when it leaves the hit area
+    (e as any).target?.setPointerCapture?.((e as any).pointerId);
   };
 
-  const handlePointerMove = (e: ThreeEvent<PointerEvent>) => {
+  const handlePointerMove = (e: THREE.Event) => {
     if (!isDragging.current || !onScrollChange) return;
 
-    const clientY = e.clientY || e.point?.y || 0;
+    const clientY = (e as any).clientY ?? 0;
     const deltaY = lastY.current - clientY;
     lastY.current = clientY;
 
@@ -447,16 +501,18 @@ function YearWheel3D({
 
   useFrame((_, delta) => {
     if (groupRef.current) {
-      // Very subtle breathing animation
+      // Very subtle breathing animation. Clamp the lerp factor — an unclamped
+      // delta spike (tab switch, dropped frame) overshoots and flips the wheel
+      const step = reducedMotion() ? 1 : Math.min(1, delta * 2);
       groupRef.current.rotation.y = THREE.MathUtils.lerp(
         groupRef.current.rotation.y,
         0.3 + tiltY,
-        delta * 2,
+        step,
       );
       groupRef.current.rotation.x = THREE.MathUtils.lerp(
         groupRef.current.rotation.x,
         tiltX,
-        delta * 2,
+        step,
       );
     }
   });
@@ -482,7 +538,7 @@ function YearWheel3D({
       {/* Vertical line accent */}
       <mesh position={[-0.4, 0, -0.5]}>
         <boxGeometry args={[0.02, 8, 0.02]} />
-        <meshBasicMaterial color="#4f46e5" transparent opacity={0.25} />
+        <meshBasicMaterial color="#c9b1ff" transparent opacity={0.25} />
       </mesh>
 
       {/* Year items fanning out */}
@@ -522,7 +578,7 @@ function YearWheel3D({
             {isActive && (
               <mesh position={[-0.3, 0, 0]}>
                 <boxGeometry args={[0.08, isMobile ? 0.3 : 0.4, 0.02]} />
-                <meshBasicMaterial color="#6366f1" />
+                <meshBasicMaterial color="#f5a3c7" />
               </mesh>
             )}
 
@@ -530,7 +586,7 @@ function YearWheel3D({
             <Text
               position={[0, 0, 0]}
               fontSize={isActive ? fontSize : fontSize * 0.7}
-              color={isActive ? "#ffffff" : "#666688"}
+              color={isActive ? "#fbf3f6" : "#9a7f98"}
               anchorX="left"
               anchorY="middle"
               font="/fonts/Sixtyfour.woff"
@@ -542,7 +598,7 @@ function YearWheel3D({
             {isActive && (
               <mesh position={[0.5, 0, -0.1]}>
                 <planeGeometry args={[isMobile ? 1.1 : 1.5, isMobile ? 0.45 : 0.6]} />
-                <meshBasicMaterial color="#4f46e5" transparent opacity={0.1} />
+                <meshBasicMaterial color="#c9b1ff" transparent opacity={0.1} />
               </mesh>
             )}
           </group>
@@ -552,15 +608,10 @@ function YearWheel3D({
       {/* Decorative bracket */}
       <mesh position={[-0.5, 0, -0.3]}>
         <boxGeometry args={[0.03, 3, 0.03]} />
-        <meshStandardMaterial color="#2a2a5a" metalness={0.8} roughness={0.3} />
+        <meshStandardMaterial color="#3a2040" metalness={0.8} roughness={0.3} />
       </mesh>
     </group>
   );
-}
-
-// Linear interpolation helper
-function lerp(a: number, b: number, t: number): number {
-  return a + (b - a) * t;
 }
 
 // Smooth step for nicer fade transitions
@@ -578,76 +629,80 @@ function TimelineContent({
   isLandscape = false,
 }: TimelineSceneProps) {
   const currentRealYear = new Date().getFullYear();
-  // Responsive card spacing - tighter on mobile
+  // Gap between concurrently-active cards in the stack
   const cardSpacing = isMobile ? (isLandscape ? 1.4 : 1.2) : 2.0;
+  // How fast cards slide in/out per year outside their active span
+  const slideSpacing = isMobile ? 2.0 : 2.8;
+  // How many year-units past its span a card stays (fading) before culling
+  const fadeRange = 1.0;
 
-  // Get floor/ceil years from scroll position for interpolation
-  const yearFloat = scrollProgress * (timelineYears.length - 1);
-  const floorIdx = Math.floor(yearFloat);
-  const ceilIdx = Math.min(Math.ceil(yearFloat), timelineYears.length - 1);
-  const t = yearFloat - floorIdx; // 0-1 interpolation factor
+  const lastIdx = Math.max(0, timelineYears.length - 1);
+  const yearFloat = scrollProgress * Math.max(1, lastIdx);
+  const floorIdx = Math.min(Math.floor(yearFloat), lastIdx);
+  const ceilIdx = Math.min(floorIdx + 1, lastIdx);
+  const t = yearFloat - floorIdx;
 
-  const floorYear = timelineYears[floorIdx] ?? currentRealYear;
-  const ceilYear = timelineYears[ceilIdx] ?? floorYear;
+  const activeCache = new Map<number, Project[]>();
+  const getActiveForYear = (year: number) => {
+    let list = activeCache.get(year);
+    if (!list) {
+      list = projects.filter((p) => {
+        const tl = p.timeline as ProjectTimeline;
+        return tl.startYear <= year && (tl.endYear ?? currentRealYear) >= year;
+      });
+      activeCache.set(year, list);
+    }
+    return list;
+  };
 
-  // Helper: get projects active in a specific year
-  const getActiveForYear = (year: number) =>
-    projects.filter((p) => {
-      const tl = p.timeline as ProjectTimeline;
-      const endYear = tl.endYear ?? currentRealYear;
-      return tl.startYear <= year && endYear >= year;
-    });
-
-  const floorActive = getActiveForYear(floorYear);
-  const ceilActive = getActiveForYear(ceilYear);
-
-  // Helper: get Y position for a project in a stack
-  const getYInStack = (slug: string, stack: typeof projects): number | null => {
+  const getYInStack = (slug: string, stack: Project[]) => {
     const idx = stack.findIndex((p) => p.slug === slug);
-    if (idx === -1) return null;
+    if (idx === -1) return 0;
     return (idx - (stack.length - 1) / 2) * cardSpacing;
   };
 
-  // Union of projects visible in either year
-  const visibleSlugs = new Set([
-    ...floorActive.map((p) => p.slug),
-    ...ceilActive.map((p) => p.slug),
-  ]);
+  // A card is pinned in view for its ENTIRE active span (start → end year).
+  // Outside the span it slides in from below / out above while fading, so
+  // trackpad scrolling moves everything continuously — no fade-in-place pops.
+  const visibleProjects = projects.flatMap((project, order) => {
+    const tl = project.timeline as ProjectTimeline;
+    const startIdx = timelineYears.indexOf(tl.startYear);
+    if (startIdx === -1) return [];
+    const endIdxRaw = timelineYears.indexOf(Math.min(tl.endYear ?? currentRealYear, timelineYears[lastIdx]!));
+    const endIdx = endIdxRaw === -1 ? lastIdx : endIdxRaw;
 
-  // Calculate interpolated position and opacity for each visible project
-  const visibleProjects = projects
-    .filter((p) => visibleSlugs.has(p.slug))
-    .map((project) => {
-      const yFloor = getYInStack(project.slug, floorActive);
-      const yCeil = getYInStack(project.slug, ceilActive);
+    // How far the scroll position sits outside the project's active span
+    // (0 while active; >0 upcoming; <0 already passed)
+    const slide = Math.max(startIdx, Math.min(endIdx, yearFloat)) - yearFloat;
+    const dist = Math.abs(slide);
+    if (dist >= fadeRange) return [];
 
-      let y: number;
-      let opacity: number;
+    // Stack position among concurrently-active projects, interpolated between
+    // the adjacent years (clamped to this project's span) for continuous motion
+    const floorYear = timelineYears[Math.max(startIdx, Math.min(endIdx, floorIdx))]!;
+    const ceilYear = timelineYears[Math.max(startIdx, Math.min(endIdx, ceilIdx))]!;
+    const yFloor = getYInStack(project.slug, getActiveForYear(floorYear));
+    const yCeil = getYInStack(project.slug, getActiveForYear(ceilYear));
+    const stackY = yFloor + (yCeil - yFloor) * t;
 
-      if (yFloor !== null && yCeil !== null) {
-        // In both years: interpolate position, full opacity
-        y = lerp(yFloor, yCeil, t);
-        opacity = 1;
-      } else if (yFloor !== null) {
-        // Only in floor year: fade out as t increases
-        y = yFloor;
-        opacity = 1 - smoothstep(t);
-      } else {
-        // Only in ceil year: fade in as t increases
-        y = yCeil!;
-        opacity = smoothstep(t);
-      }
-
-      return { project, y, opacity };
-    });
+    return [
+      {
+        project,
+        y: stackY - slide * slideSpacing,
+        opacity: 1 - smoothstep(dist / fadeRange),
+        isActive: dist < 0.15,
+        order,
+      },
+    ];
+  });
 
   return (
     <>
-      {/* Lighting - more subtle, less purple */}
+      {/* Lighting - subtle, with a rose key and a lilac fill */}
       <ambientLight intensity={0.5} />
       <pointLight position={[10, 10, 10]} intensity={0.8} color="#ffffff" />
-      <pointLight position={[-5, 5, 5]} intensity={0.2} color="#6366f1" />
-      <spotLight position={[0, 8, 8]} angle={0.4} penumbra={1} intensity={0.3} color="#4f46e5" />
+      <pointLight position={[-5, 5, 5]} intensity={0.2} color="#f5a3c7" />
+      <spotLight position={[0, 8, 8]} angle={0.4} penumbra={1} intensity={0.3} color="#c9b1ff" />
 
       {/* Persona-style Year wheel */}
       <YearWheel3D
@@ -662,35 +717,25 @@ function TimelineContent({
       <group
         position={[isMobile ? (isLandscape ? 0.5 : 0) : 1, isMobile && !isLandscape ? 0.3 : 0, 0]}
       >
-        {visibleProjects.map(({ project, y, opacity }, index) => (
+        {visibleProjects.map(({ project, y, opacity, isActive, order }) => (
           <HtmlProjectCard
             key={project.slug}
             isMobile={isMobile}
             isLandscape={isLandscape}
             project={project}
             position={[0, y, 0]}
-            isActive={opacity > 0.5}
-            index={index}
+            isActive={isActive}
+            index={order}
             onClick={() => onProjectClick(project)}
             animationProgress={opacity}
           />
         ))}
       </group>
 
-      {/* Ambient particles - more subtle */}
-      <Sparkles
-        count={50}
-        scale={[18, 12, 8]}
-        size={1}
-        speed={0.15}
-        color="#6366f1"
-        opacity={0.15}
-      />
-
       {/* Grid floor - very subtle */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -5, 0]}>
         <planeGeometry args={[40, 40, 40, 40]} />
-        <meshBasicMaterial color="#1a1a2e" wireframe transparent opacity={0.04} />
+        <meshBasicMaterial color="#3a1f40" wireframe transparent opacity={0.05} />
       </mesh>
     </>
   );
@@ -712,18 +757,20 @@ export function TimelineScene({
 
   return (
     <Canvas
-      gl={{ antialias: true, alpha: true }}
+      gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}
+      dpr={[1, 2]}
       style={{
         position: "fixed",
         top: 0,
         left: 0,
         width: "100%",
         height: "100%",
-        background: "linear-gradient(180deg, #0d0d14 0%, #0f0f18 50%, #0a0a10 100%)",
+        // The page paints its own still lava behind the scene (app/work/WorkPage.tsx)
+        background: "transparent",
       }}
     >
       <PerspectiveCamera makeDefault position={[0, cameraY, cameraZ]} fov={fov} />
-      <fog attach="fog" args={["#0d0d14", 12, 28]} />
+      <fog attach="fog" args={["#140b17", 12, 28]} />
 
       <Suspense fallback={null}>
         <TimelineContent

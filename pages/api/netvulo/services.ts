@@ -1,4 +1,5 @@
 import type { NextApiRequest, NextApiResponse } from "next";
+import { netvuloBaseUrl } from "@/src/lib/netvulo/events";
 
 export interface SuperLegendService {
   name: string;
@@ -10,6 +11,25 @@ export interface SuperLegendService {
 interface CachedResponse {
   services: SuperLegendService[];
   fetchedAt: number;
+}
+
+/** Netvulo speaks snake_case (`icon_url`); accept either spelling and drop junk. */
+function normaliseServices(raw: unknown): SuperLegendService[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.flatMap((entry) => {
+    if (!entry || typeof entry !== "object") return [];
+    const s = entry as Record<string, unknown>;
+    if (typeof s.slug !== "string" || typeof s.name !== "string") return [];
+    const str = (v: unknown) => (typeof v === "string" ? v : null);
+    return [
+      {
+        name: s.name,
+        slug: s.slug,
+        description: str(s.description),
+        iconUrl: str(s.iconUrl) ?? str(s.icon_url),
+      },
+    ];
+  });
 }
 
 // Simple in-memory cache (5 minute TTL)
@@ -27,16 +47,10 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     return res.status(200).json({ services: cachedServices.services });
   }
 
-  const netvuloUrl = process.env.NETVULO_API_URL;
-  if (!netvuloUrl) {
-    return res.status(200).json({ services: [] });
-  }
-
   try {
-    const response = await fetch(`${netvuloUrl}/api/v1/services/super-legend`, {
-      headers: {
-        "Content-Type": "application/json",
-      },
+    const response = await fetch(`${netvuloBaseUrl()}/api/v1/services/super-legend`, {
+      headers: { Accept: "application/json" },
+      signal: AbortSignal.timeout(5000),
     });
 
     if (!response.ok) {
@@ -44,7 +58,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       return res.status(200).json({ services: cachedServices?.services ?? [] });
     }
 
-    const services: SuperLegendService[] = await response.json();
+    const services = normaliseServices(await response.json());
 
     // Update cache
     cachedServices = {

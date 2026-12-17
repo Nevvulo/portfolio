@@ -81,7 +81,7 @@ export async function getAllBufferedWatchTime(): Promise<
   for (let i = 0; i < keys.length; i++) {
     const key = keys[i];
     const value = values[i];
-    if (key && value && value > 0) {
+    if (key !== undefined && value && value > 0) {
       const [, clerkId, postId, ...rest] = key.split(":");
       if (clerkId !== undefined && postId !== undefined && rest.length === 0) {
         records.push({

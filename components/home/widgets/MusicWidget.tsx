@@ -90,7 +90,7 @@ const PlatformLink = styled.a`
   align-items: center;
   gap: 10px;
   text-decoration: none;
-  transition: opacity 0.15s ease;
+  transition: opacity 0.15s var(--ease-silk);
   padding: 4px 0;
 
   &:hover {
@@ -109,14 +109,14 @@ const PlatformIcon = styled.div<{ $color: string }>`
 
 const PlatformLabel = styled.span`
   font-size: 12px;
-  color: rgba(255, 255, 255, 0.6);
+  color: color-mix(in srgb, var(--ink) 60%, transparent);
   font-weight: 500;
 `;
 
 const Divider = styled.div`
   width: 1px;
   align-self: stretch;
-  background: rgba(255, 255, 255, 0.06);
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
   margin: 0 16px;
 `;
 
@@ -131,7 +131,7 @@ const Handle = styled.span`
   font-family: "Sixtyfour", monospace;
   font-size: 12px;
   padding-top: 6px;
-  color: white;
+  color: var(--ink);
   line-height: 1;
 `;
 
@@ -167,12 +167,12 @@ const ReleaseGroup = styled.div`
 
 const ClockIcon = styled.div`
   font-size: 20px;
-  color: rgba(255, 255, 255, 0.25);
+  color: color-mix(in srgb, var(--ink) 25%, transparent);
 `;
 
 const ReleaseText = styled.span`
   font-size: 11px;
-  color: rgba(255, 255, 255, 0.35);
+  color: color-mix(in srgb, var(--ink) 35%, transparent);
   font-weight: 500;
   line-height: 1.3;
 `;

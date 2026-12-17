@@ -1,7 +1,6 @@
 import { m } from "framer-motion";
 import type { LucideIcon } from "lucide-react";
 import styled from "styled-components";
-import { LOUNGE_COLORS } from "@/constants/theme";
 
 interface ToolbarButtonProps {
   icon: LucideIcon;
@@ -58,43 +57,51 @@ const ButtonContainer = styled(m.button)<{
   width: 40px;
   height: 40px;
   border: none;
-  border-radius: 10px;
+  border-radius: var(--r-sm);
   cursor: ${(props) => (props.$disabled ? "not-allowed" : "pointer")};
-  transition: all 0.15s ease;
+  transition:
+    color var(--dur-micro) var(--ease-silk),
+    border-color var(--dur-micro) var(--ease-silk),
+    background-color var(--dur-micro) var(--ease-silk);
 
   background: ${(props) => {
-    if (props.$disabled) return "rgba(16, 13, 27, 0.6)";
+    if (props.$disabled) return "color-mix(in srgb, var(--bg-raised) 94%, transparent)";
     if (props.$isActive) {
-      return props.$variant === "danger" ? "rgba(239, 68, 68, 0.2)" : `rgba(144, 116, 242, 0.2)`;
+      return props.$variant === "danger"
+        ? "color-mix(in srgb, var(--danger) 20%, transparent)"
+        : "color-mix(in srgb, var(--rose-fill) 20%, transparent)";
     }
-    return "rgba(16, 13, 27, 0.92)";
+    return "color-mix(in srgb, var(--bg-raised) 94%, transparent)";
   }};
-
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
 
   border: 1px solid
     ${(props) => {
       if (props.$isActive) {
-        return props.$variant === "danger" ? "rgba(239, 68, 68, 0.4)" : "rgba(144, 116, 242, 0.4)";
+        return props.$variant === "danger"
+          ? "color-mix(in srgb, var(--danger) 40%, transparent)"
+          : "color-mix(in srgb, var(--rose) 55%, transparent)";
       }
-      return LOUNGE_COLORS.glassBorder;
+      return "var(--hairline)";
     }};
 
   color: ${(props) => {
-    if (props.$disabled) return "rgba(255, 255, 255, 0.3)";
+    if (props.$disabled) return "var(--ink-faint)";
     if (props.$isActive) {
-      return props.$variant === "danger" ? "#ef4444" : LOUNGE_COLORS.tier1;
+      return props.$variant === "danger" ? "#ef4444" : "var(--rose)";
     }
-    return "rgba(255, 255, 255, 0.7)";
+    return "var(--ink-muted)";
   }};
 
   &:hover:not([aria-disabled="true"]) {
     background: ${(props) =>
-      props.$variant === "danger" ? "rgba(239, 68, 68, 0.15)" : "rgba(144, 116, 242, 0.15)"};
+      props.$variant === "danger"
+        ? "color-mix(in srgb, var(--danger) 15%, transparent)"
+        : "color-mix(in srgb, var(--rose-fill) 15%, transparent)"};
     border-color: ${(props) =>
-      props.$variant === "danger" ? "rgba(239, 68, 68, 0.3)" : "rgba(144, 116, 242, 0.3)"};
-    color: ${(props) => (props.$variant === "danger" ? "#ef4444" : LOUNGE_COLORS.tier1)};
+      props.$variant === "danger"
+        ? "color-mix(in srgb, var(--danger) 30%, transparent)"
+        : "color-mix(in srgb, var(--rose) 45%, transparent)"};
+    color: ${(props) => (props.$variant === "danger" ? "#ef4444" : "var(--rose)")};
   }
 `;
 
@@ -105,11 +112,13 @@ const Badge = styled.span`
   min-width: 18px;
   height: 18px;
   padding: 0 5px;
-  background: ${LOUNGE_COLORS.tier1};
-  border-radius: 9px;
+  background: var(--rose-fill);
+  border-radius: var(--r-pill);
+  font-family: var(--font-sans);
   font-size: 10px;
   font-weight: 600;
-  color: white;
+  font-variant-numeric: tabular-nums;
+  color: var(--on-candy);
   display: flex;
   align-items: center;
   justify-content: center;

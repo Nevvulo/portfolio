@@ -1,2 +1,12 @@
 User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /editor
+Disallow: /api/
+Disallow: /account
+Disallow: /sign-in
+Disallow: /sign-up
+Disallow: /learn/debug
+Disallow: /support/thanks
+
 Sitemap: https://nev.so/sitemap.xml

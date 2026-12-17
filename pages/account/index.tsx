@@ -1,14 +1,10 @@
-import { useClerk, useReverification, useUser } from "@clerk/nextjs";
-import { useSubscription } from "@clerk/nextjs/experimental";
 import { useMutation, useQuery as useRQ } from "@tanstack/react-query";
 import { Box, Sparkles } from "lucide-react";
 import Head from "next/head";
 import Link from "next/link";
 import { useRouter } from "next/router";
-import { type ComponentProps, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import styled from "styled-components";
-import { getMyInventory, getMyLootboxes } from "@/src/db/client/inventory";
-import { getMeForProfile, updateShowOnCredits } from "@/src/db/client/profile";
 import { SupporterBadges } from "../../components/badges/supporter-badges";
 import { SimpleNavbar } from "../../components/navbar/simple";
 import { InventoryItemCard } from "../../components/vault/InventoryItemCard";
@@ -16,22 +12,29 @@ import { ItemDetailModal } from "../../components/vault/ItemDetailModal";
 import { LootboxCard } from "../../components/vault/LootboxCard";
 import { LootboxOpenModal } from "../../components/vault/LootboxOpenModal";
 import { RARITY_COLORS, type Rarity } from "../../constants/rarity";
+import { getMeForProfile, updateShowOnCredits } from "@/src/db/client/profile";
+import { getMyInventory, getMyLootboxes } from "@/src/db/client/inventory";
+import { signInUrl, useAuth, useUser } from "@/src/lib/auth";
 import { useSupporterStatus } from "../../hooks/useSupporterStatus";
 
-type OAuthStrategy = Parameters<
-  NonNullable<ReturnType<typeof useUser>["user"]>["createExternalAccount"]
->[0]["strategy"];
-type ExternalAccount = NonNullable<ReturnType<typeof useUser>["user"]>["externalAccounts"][number];
-type InventoryEntry = ComponentProps<typeof ItemDetailModal>["entry"];
-type SelectedLootbox = ComponentProps<typeof LootboxOpenModal>["lootbox"];
-// LootboxCard's prop type still describes the old Convex shape (`_id`, numeric `deliveredAt`);
-// it only reads `displayName` and `boxStyle`, which the row has.
-type LootboxCardData = ComponentProps<typeof LootboxCard>["lootbox"];
+/** Linked-account state from the `users` row, via GET /api/me. */
+interface MeConnections {
+  connections?: {
+    discord: { id: string; username: string | null } | null;
+    twitch: { username: string } | null;
+    roblox: { id: string; username: string | null } | null;
+    fluxer: { id: string } | null;
+  };
+}
+
+const PLAN_NAMES: Record<string, string> = {
+  super_legend: "Super Legend",
+  super_legend_2: "Super Legend II",
+};
 
 export default function AccountPage() {
   const { isLoaded, isSignedIn, user } = useUser();
-  const { signOut } = useClerk();
-  const { data: subscription } = useSubscription();
+  const { signOut } = useAuth();
   const {
     status: supporterStatus,
     isSyncing: badgeSyncing,
@@ -42,6 +45,19 @@ export default function AccountPage() {
   const router = useRouter();
   const [syncStatus, setSyncStatus] = useState<"idle" | "syncing" | "success" | "error">("idle");
   const [syncError, setSyncError] = useState<string | null>(null);
+  const [billingOpening, setBillingOpening] = useState(false);
+  const [billingError, setBillingError] = useState<string | null>(null);
+
+  // Connections live on the users row, not on the login identity
+  const { data: me } = useRQ({
+    queryKey: ["me"],
+    queryFn: async (): Promise<MeConnections | null> => {
+      const res = await fetch("/api/me");
+      return res.ok ? res.json() : null;
+    },
+    enabled: !!isSignedIn,
+    staleTime: 60_000,
+  });
 
   // User data for credits settings
   const { data: meData } = useRQ({
@@ -65,25 +81,13 @@ export default function AccountPage() {
     queryFn: () => getMyLootboxes(false),
     enabled: !!isSignedIn,
   });
-  const [selectedEntry, setSelectedEntry] = useState<InventoryEntry | null>(null);
-  const [selectedLootbox, setSelectedLootbox] = useState<SelectedLootbox | null>(null);
+  const [selectedEntry, setSelectedEntry] = useState<any>(null);
+  const [selectedLootbox, setSelectedLootbox] = useState<any>(null);
   const [inventoryFilter, setInventoryFilter] = useState<string>("all");
-
-  const connectAccount = useReverification(async (strategy: OAuthStrategy) => {
-    const account = await user!.createExternalAccount({
-      strategy,
-      redirectUrl: "/account",
-    });
-    // useReverification can swallow the auto-redirect after retry, so trigger it manually
-    const redirectUrl = account?.verification?.externalVerificationRedirectURL;
-    if (redirectUrl) {
-      window.location.href = typeof redirectUrl === "string" ? redirectUrl : redirectUrl.href;
-    }
-  });
 
   useEffect(() => {
     if (isLoaded && !isSignedIn) {
-      router.push("/sign-in");
+      window.location.assign(signInUrl("/account"));
     }
   }, [isLoaded, isSignedIn, router]);
 
@@ -96,55 +100,22 @@ export default function AccountPage() {
     );
   }
 
-  if (!isSignedIn) {
+  if (!isSignedIn || !user) {
     return null;
   }
 
-  // Extract connected accounts
-  const discordAccount = user.externalAccounts.find((account) => account.provider === "discord");
-  const googleAccount = user.externalAccounts.find((account) => account.provider === "google");
-  const twitchAccount = user.externalAccounts.find((account) => account.provider === "twitch");
-  const fluxerAccount = user.externalAccounts.find(
-    (account) => account.provider === "custom_fluxer",
-  );
-  const robloxAccount = user.externalAccounts.find(
-    (account) => (account.provider as string) === "oauth_custom_roblox",
-  );
-
-  const accountName = (account: ExternalAccount | undefined) =>
-    account?.username ||
-    account?.firstName ||
-    account?.emailAddress ||
-    account?.label ||
-    account?.providerUserId ||
-    "linked";
-
-  const handleConnectDiscord = () =>
-    connectAccount("oauth_discord").catch((e) => console.error("Failed to connect Discord:", e));
-  const handleConnectGoogle = () =>
-    connectAccount("oauth_google").catch((e) => console.error("Failed to connect Google:", e));
-  const handleConnectTwitch = () =>
-    connectAccount("oauth_twitch").catch((e) => console.error("Failed to connect Twitch:", e));
-  const handleConnectFluxer = () =>
-    connectAccount("oauth_custom_fluxer").catch((e) =>
-      console.error("Failed to connect Fluxer:", e),
-    );
-  const handleConnectRoblox = () =>
-    connectAccount("oauth_custom_roblox").catch((e) =>
-      console.error("Failed to connect Roblox:", e),
-    );
+  const discordAccount = me?.connections?.discord ?? null;
+  const twitchAccount = me?.connections?.twitch ?? null;
+  const fluxerAccount = me?.connections?.fluxer ?? null;
+  const robloxAccount = me?.connections?.roblox ?? null;
 
   const handleSyncDiscordRole = async () => {
     setSyncStatus("syncing");
     setSyncError(null);
 
     try {
-      const planId = subscription?.subscriptionItems?.[0]?.plan?.id;
-      const res = await fetch("/api/discord/roles", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ planId }),
-      });
+      // The server reads the plan from your account; nothing to send.
+      const res = await fetch("/api/discord/roles", { method: "POST" });
 
       const data = await res.json();
 
@@ -164,8 +135,27 @@ export default function AccountPage() {
     }
   };
 
+  const handleManageBilling = async () => {
+    setBillingOpening(true);
+    setBillingError(null);
+    try {
+      const res = await fetch("/api/stripe/portal?returnTo=/account", { method: "POST" });
+      if (res.status === 404) {
+        setBillingError("No billing account yet.");
+        setBillingOpening(false);
+        return;
+      }
+      const data = (await res.json().catch(() => ({}))) as { url?: string; error?: string };
+      if (!res.ok || !data.url) throw new Error(data.error || "Could not open billing");
+      window.location.assign(data.url);
+    } catch (error) {
+      setBillingError(error instanceof Error ? error.message : "Could not open billing");
+      setBillingOpening(false);
+    }
+  };
+
   // Format next payment date
-  const formatDate = (date: Date | string | undefined) => {
+  const formatDate = (date: Date | string | undefined | null) => {
     if (!date) return null;
     return new Date(date).toLocaleDateString("en-AU", {
       year: "numeric",
@@ -186,9 +176,15 @@ export default function AccountPage() {
     }
   };
 
+  const plan = supporterStatus?.clerkPlan ?? null;
+  const planStatus = supporterStatus?.clerkPlanStatus ?? null;
+  const billing = supporterStatus?.billing ?? null;
+  const hasPlan = Boolean(plan && planStatus && planStatus !== "canceled");
+  const canManageBilling = Boolean(billing?.hasBillingAccount);
+
   const hasLootboxes = lootboxes && lootboxes.length > 0;
   const hasInventory = inventory && inventory.length > 0;
-  const filteredInventory = inventory?.filter((entry) => {
+  const filteredInventory = inventory?.filter((entry: any) => {
     if (inventoryFilter === "all") return true;
     return entry.item.rarity === inventoryFilter || entry.item.type === inventoryFilter;
   });
@@ -204,10 +200,12 @@ export default function AccountPage() {
           <SectionTitle>Profile</SectionTitle>
           <ProfileCard>
             <ProfileInfo>
-              <Avatar src={user.imageUrl} alt={user.fullName || "User"} />
+              {user.imageUrl ? (
+                <Avatar src={user.imageUrl} alt={user.fullName || "User"} referrerPolicy="no-referrer" />
+              ) : null}
               <ProfileDetails>
                 <ProfileName>{user.fullName || user.username || "User"}</ProfileName>
-                <ProfileEmail>{user.primaryEmailAddress?.emailAddress}</ProfileEmail>
+                {user.email && <ProfileEmail>Signed in as {user.email}</ProfileEmail>}
               </ProfileDetails>
             </ProfileInfo>
           </ProfileCard>
@@ -227,10 +225,10 @@ export default function AccountPage() {
                   <ItemCount>{lootboxes!.length} unopened</ItemCount>
                 </ItemsSectionLabel>
                 <CompactLootboxRow>
-                  {lootboxes!.map((box) => (
+                  {lootboxes!.map((box: any) => (
                     <LootboxCard
                       key={box.id}
-                      lootbox={box as unknown as LootboxCardData}
+                      lootbox={box}
                       onClick={() => setSelectedLootbox(box)}
                     />
                   ))}
@@ -245,10 +243,7 @@ export default function AccountPage() {
                   <ItemCount>{inventory!.length} items</ItemCount>
                 </ItemsSectionLabel>
                 <CompactFilterBar>
-                  <CompactFilterChip
-                    $active={inventoryFilter === "all"}
-                    onClick={() => setInventoryFilter("all")}
-                  >
+                  <CompactFilterChip $active={inventoryFilter === "all"} onClick={() => setInventoryFilter("all")}>
                     All
                   </CompactFilterChip>
                   {["common", "uncommon", "rare", "epic", "legendary"].map((r) => {
@@ -266,7 +261,7 @@ export default function AccountPage() {
                   })}
                 </CompactFilterBar>
                 <CompactInventoryGrid>
-                  {filteredInventory?.map((entry) => (
+                  {filteredInventory?.map((entry: any) => (
                     <InventoryItemCard
                       key={entry.id}
                       item={entry.item}
@@ -287,7 +282,7 @@ export default function AccountPage() {
         <Section>
           <SectionTitle>Connected Accounts</SectionTitle>
           <SectionDescription>
-            Link your accounts to access additional features and verify your identity.
+            Accounts linked to your profile. Linking new accounts from here is coming soon.
           </SectionDescription>
           <ConnectionsGrid>
             <ConnectionCard $connected={!!discordAccount}>
@@ -299,7 +294,7 @@ export default function AccountPage() {
                 {discordAccount ? (
                   <>
                     <ConnectionStatus $connected>
-                      Connected as {accountName(discordAccount)}
+                      Connected as {discordAccount.username || discordAccount.id}
                     </ConnectionStatus>
                     {syncError && <SyncError>{syncError}</SyncError>}
                   </>
@@ -322,26 +317,7 @@ export default function AccountPage() {
                         : "Sync Role"}
                 </SyncButton>
               ) : (
-                <ConnectButton onClick={handleConnectDiscord}>Connect</ConnectButton>
-              )}
-            </ConnectionCard>
-
-            <ConnectionCard $connected={!!googleAccount}>
-              <ConnectionIcon>
-                <GoogleIcon />
-              </ConnectionIcon>
-              <ConnectionInfo>
-                <ConnectionName>Google</ConnectionName>
-                {googleAccount ? (
-                  <ConnectionStatus $connected>
-                    Connected as {accountName(googleAccount)}
-                  </ConnectionStatus>
-                ) : (
-                  <ConnectionStatus>Not connected</ConnectionStatus>
-                )}
-              </ConnectionInfo>
-              {!googleAccount && (
-                <ConnectButton onClick={handleConnectGoogle}>Connect</ConnectButton>
+                <NotAvailable>Not available yet</NotAvailable>
               )}
             </ConnectionCard>
 
@@ -352,16 +328,12 @@ export default function AccountPage() {
               <ConnectionInfo>
                 <ConnectionName>Twitch</ConnectionName>
                 {twitchAccount ? (
-                  <ConnectionStatus $connected>
-                    Connected as {accountName(twitchAccount)}
-                  </ConnectionStatus>
+                  <ConnectionStatus $connected>Connected as {twitchAccount.username}</ConnectionStatus>
                 ) : (
                   <ConnectionStatus>Not connected</ConnectionStatus>
                 )}
               </ConnectionInfo>
-              {!twitchAccount && (
-                <ConnectButton onClick={handleConnectTwitch}>Connect</ConnectButton>
-              )}
+              {!twitchAccount && <NotAvailable>Not available yet</NotAvailable>}
             </ConnectionCard>
 
             <ConnectionCard $connected={!!fluxerAccount}>
@@ -371,16 +343,12 @@ export default function AccountPage() {
               <ConnectionInfo>
                 <ConnectionName>Fluxer</ConnectionName>
                 {fluxerAccount ? (
-                  <ConnectionStatus $connected>
-                    Connected as {accountName(fluxerAccount)}
-                  </ConnectionStatus>
+                  <ConnectionStatus $connected>Connected</ConnectionStatus>
                 ) : (
                   <ConnectionStatus>Not connected</ConnectionStatus>
                 )}
               </ConnectionInfo>
-              {!fluxerAccount && (
-                <ConnectButton onClick={handleConnectFluxer}>Connect</ConnectButton>
-              )}
+              {!fluxerAccount && <NotAvailable>Not available yet</NotAvailable>}
             </ConnectionCard>
 
             <ConnectionCard $connected={!!robloxAccount}>
@@ -391,15 +359,13 @@ export default function AccountPage() {
                 <ConnectionName>Roblox</ConnectionName>
                 {robloxAccount ? (
                   <ConnectionStatus $connected>
-                    Connected as {accountName(robloxAccount)}
+                    Connected as {robloxAccount.username || robloxAccount.id}
                   </ConnectionStatus>
                 ) : (
                   <ConnectionStatus>Not connected</ConnectionStatus>
                 )}
               </ConnectionInfo>
-              {!robloxAccount && (
-                <ConnectButton onClick={handleConnectRoblox}>Connect</ConnectButton>
-              )}
+              {!robloxAccount && <NotAvailable>Not available yet</NotAvailable>}
             </ConnectionCard>
           </ConnectionsGrid>
         </Section>
@@ -456,37 +422,44 @@ export default function AccountPage() {
           </Section>
         )}
 
-        {subscription && subscription.status === "active" && (
+        {(hasPlan || canManageBilling) && (
           <Section>
             <SectionTitle>Subscription</SectionTitle>
-            <SupporterCard $hasSubscription>
+            <SupporterCard $hasSubscription={hasPlan}>
               <SupporterIcon>
                 <StarIcon />
               </SupporterIcon>
               <SupporterInfo>
-                <SupporterTitle>
-                  {subscription.subscriptionItems?.[0]?.plan?.name || "Supporter"}
-                </SupporterTitle>
+                <SupporterTitle>{(plan && PLAN_NAMES[plan]) || "Supporter"}</SupporterTitle>
                 <SupporterDescription>
-                  Thanks for supporting! You have access to exclusive features.
+                  {hasPlan
+                    ? "Thanks for supporting! You have access to exclusive features."
+                    : "No active plan. Your billing history is still available."}
                 </SupporterDescription>
                 <SubscriptionMeta>
-                  <SubscriptionStatus $status={subscription.status}>
-                    {subscription.status}
-                  </SubscriptionStatus>
-                  {subscription.nextPayment && (
+                  {planStatus && (
+                    <SubscriptionStatus $status={planStatus}>{planStatus}</SubscriptionStatus>
+                  )}
+                  {billing?.currentPeriodEnd && billing.period !== "lifetime" && (
                     <NextPayment>
-                      Next payment: {formatDate(subscription.nextPayment.date)}
+                      {billing.cancelAtPeriodEnd ? "Ends" : "Renews"}: {formatDate(billing.currentPeriodEnd)}
                     </NextPayment>
                   )}
                 </SubscriptionMeta>
+                {billingError && <SyncError>{billingError}</SyncError>}
               </SupporterInfo>
-              <SupporterLink href="/support">Manage</SupporterLink>
+              {canManageBilling ? (
+                <ManageBillingButton type="button" onClick={handleManageBilling} disabled={billingOpening}>
+                  {billingOpening ? "Opening..." : "Manage billing"}
+                </ManageBillingButton>
+              ) : (
+                <SupporterLink href="/support">Manage</SupporterLink>
+              )}
             </SupporterCard>
           </Section>
         )}
 
-        <SignOutButton onClick={() => signOut({ redirectUrl: "/" })}>Sign Out</SignOutButton>
+        <SignOutButton onClick={() => void signOut()}>Sign Out</SignOutButton>
       </ContentContainer>
 
       {selectedEntry && (
@@ -501,20 +474,51 @@ export default function AccountPage() {
       )}
 
       <Head>
-        <title>Account - Nevulo</title>
+        <title>Account | Nevulo</title>
         <meta name="description" content="Manage your Nevulo account" />
-        <meta name="robots" content="noindex, nofollow" />
+        <meta name="robots" content="noindex, nofollow" key="robots" />
       </Head>
     </AccountView>
   );
 }
+
+const NotAvailable = styled.span`
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: ${(props) => props.theme.contrast};
+  opacity: 0.55;
+  white-space: nowrap;
+`;
+
+const ManageBillingButton = styled.button`
+  background: color-mix(in srgb, var(--lilac) 20%, transparent);
+  border: 1.5px solid color-mix(in srgb, var(--lilac) 40%, transparent);
+  color: ${(props) => props.theme.contrast};
+  padding: 10px 20px;
+  border-radius: var(--r-xs);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s var(--ease-silk);
+
+  &:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--lilac) 30%, transparent);
+    border-color: color-mix(in srgb, var(--lilac) 60%, transparent);
+  }
+
+  &:disabled {
+    opacity: 0.7;
+    cursor: wait;
+  }
+`;
 
 // Styled components
 const AccountView = styled.div`
   display: flex;
   flex-direction: column;
   min-height: 100vh;
-  background: ${(props) => props.theme.background};
+  /* no background of its own: the site veil shows through */
   padding-bottom: 4rem;
 `;
 
@@ -565,8 +569,8 @@ const SectionDescription = styled.p`
 
 const ProfileCard = styled.div`
   background: ${(props) => props.theme.postBackground};
-  border: 1px solid rgba(79, 77, 193, 0.2);
-  border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--lilac) 20%, transparent);
+  border-radius: var(--r-sm);
   padding: 1.5rem;
 `;
 
@@ -580,7 +584,7 @@ const Avatar = styled.img`
   width: 64px;
   height: 64px;
   border-radius: 50%;
-  border: 2px solid rgba(79, 77, 193, 0.3);
+  border: 2px solid color-mix(in srgb, var(--lilac) 30%, transparent);
 `;
 
 const ProfileDetails = styled.div``;
@@ -608,16 +612,16 @@ const ConnectionsGrid = styled.div`
 const ConnectionCard = styled.div<{ $connected?: boolean }>`
   background: ${(props) => props.theme.postBackground};
   border: 1.5px solid
-    ${(props) => (props.$connected ? "rgba(79, 77, 193, 0.5)" : "rgba(79, 77, 193, 0.2)")};
-  border-radius: 12px;
+    ${(props) => (props.$connected ? "color-mix(in srgb, var(--lilac) 50%, transparent)" : "color-mix(in srgb, var(--lilac) 20%, transparent)")};
+  border-radius: var(--r-sm);
   padding: 1.25rem;
   display: flex;
   align-items: center;
   gap: 1rem;
-  transition: all 0.2s ease;
+  transition: all 0.2s var(--ease-silk);
 
   &:hover {
-    border-color: rgba(79, 77, 193, 0.4);
+    border-color: color-mix(in srgb, var(--lilac) 40%, transparent);
   }
 `;
 
@@ -643,26 +647,8 @@ const ConnectionName = styled.div`
 const ConnectionStatus = styled.div<{ $connected?: boolean }>`
   font-family: var(--font-sans);
   font-size: 13px;
-  color: ${(props) => (props.$connected ? "#4f4dc1" : props.theme.contrast)};
+  color: ${(props) => (props.$connected ? "var(--lilac)" : props.theme.contrast)};
   opacity: ${(props) => (props.$connected ? 1 : 0.7)};
-`;
-
-const ConnectButton = styled.button`
-  background: rgba(79, 77, 193, 0.2);
-  border: 1.5px solid rgba(79, 77, 193, 0.4);
-  color: ${(props) => props.theme.contrast};
-  padding: 8px 16px;
-  border-radius: 8px;
-  font-family: var(--font-mono);
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.2s ease;
-
-  &:hover {
-    background: rgba(79, 77, 193, 0.3);
-    border-color: rgba(79, 77, 193, 0.6);
-  }
 `;
 
 const SyncButton = styled.button<{ $status?: string }>`
@@ -670,24 +656,24 @@ const SyncButton = styled.button<{ $status?: string }>`
     props.$status === "success"
       ? "rgba(34, 197, 94, 0.2)"
       : props.$status === "error"
-        ? "rgba(239, 68, 68, 0.2)"
+        ? "color-mix(in srgb, var(--danger) 20%, transparent)"
         : "rgba(88, 101, 242, 0.2)"};
   border: 1.5px solid
     ${(props) =>
       props.$status === "success"
         ? "rgba(34, 197, 94, 0.4)"
         : props.$status === "error"
-          ? "rgba(239, 68, 68, 0.4)"
+          ? "color-mix(in srgb, var(--danger) 40%, transparent)"
           : "rgba(88, 101, 242, 0.4)"};
   color: ${(props) =>
     props.$status === "success" ? "#22c55e" : props.$status === "error" ? "#ef4444" : "#5865F2"};
   padding: 8px 16px;
-  border-radius: 8px;
+  border-radius: var(--r-xs);
   font-family: var(--font-mono);
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: all 0.2s var(--ease-silk);
 
   &:hover:not(:disabled) {
     background: rgba(88, 101, 242, 0.3);
@@ -703,15 +689,15 @@ const SyncButton = styled.button<{ $status?: string }>`
 const SyncError = styled.div`
   font-family: var(--font-sans);
   font-size: 11px;
-  color: #ef4444;
+  color: var(--danger);
   margin-top: 4px;
 `;
 
 const SupporterCard = styled.div<{ $hasSubscription?: boolean }>`
   background: ${(props) => props.theme.postBackground};
   border: 1.5px solid
-    ${(props) => (props.$hasSubscription ? "rgba(79, 77, 193, 0.5)" : "rgba(79, 77, 193, 0.2)")};
-  border-radius: 12px;
+    ${(props) => (props.$hasSubscription ? "color-mix(in srgb, var(--lilac) 50%, transparent)" : "color-mix(in srgb, var(--lilac) 20%, transparent)")};
+  border-radius: var(--r-sm);
   padding: 1.5rem;
   display: flex;
   align-items: center;
@@ -764,15 +750,15 @@ const SubscriptionStatus = styled.span<{ $status?: string }>`
   text-transform: uppercase;
   letter-spacing: 1px;
   padding: 4px 8px;
-  border-radius: 4px;
+  border-radius: var(--r-xs);
   background: ${(props) =>
     props.$status === "active"
       ? "rgba(34, 197, 94, 0.2)"
       : props.$status === "past_due"
         ? "rgba(251, 191, 36, 0.2)"
-        : "rgba(79, 77, 193, 0.2)"};
+        : "color-mix(in srgb, var(--lilac) 20%, transparent)"};
   color: ${(props) =>
-    props.$status === "active" ? "#22c55e" : props.$status === "past_due" ? "#fbbf24" : "#4f4dc1"};
+    props.$status === "active" ? "#22c55e" : props.$status === "past_due" ? "#fbbf24" : "var(--lilac)"};
 `;
 
 const NextPayment = styled.span`
@@ -783,20 +769,20 @@ const NextPayment = styled.span`
 `;
 
 const SupporterLink = styled(Link)`
-  background: rgba(79, 77, 193, 0.2);
-  border: 1.5px solid rgba(79, 77, 193, 0.4);
+  background: color-mix(in srgb, var(--lilac) 20%, transparent);
+  border: 1.5px solid color-mix(in srgb, var(--lilac) 40%, transparent);
   color: ${(props) => props.theme.contrast};
   padding: 10px 20px;
-  border-radius: 8px;
+  border-radius: var(--r-xs);
   font-family: var(--font-mono);
   font-size: 13px;
   font-weight: 600;
   text-decoration: none;
-  transition: all 0.2s ease;
+  transition: all 0.2s var(--ease-silk);
 
   &:hover {
-    background: rgba(79, 77, 193, 0.3);
-    border-color: rgba(79, 77, 193, 0.6);
+    background: color-mix(in srgb, var(--lilac) 30%, transparent);
+    border-color: color-mix(in srgb, var(--lilac) 60%, transparent);
   }
 `;
 
@@ -804,14 +790,14 @@ const SignOutButton = styled.button`
   width: 100%;
   background: rgba(200, 50, 50, 0.2);
   border: 1.5px solid rgba(200, 50, 50, 0.4);
-  color: #ff6b6b;
+  color: var(--danger);
   padding: 12px 24px;
-  border-radius: 8px;
+  border-radius: var(--r-xs);
   font-family: var(--font-sans);
   font-weight: 600;
   font-size: 14px;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: all 0.2s var(--ease-silk);
   margin-top: 2rem;
 
   &:hover {
@@ -822,66 +808,50 @@ const SignOutButton = styled.button`
 
 // SVG Icons
 const DiscordIcon = () => (
-  <svg aria-hidden="true" width="32" height="32" viewBox="0 0 24 24" fill="#5865F2">
+  <svg width="32" height="32" viewBox="0 0 24 24" fill="#5865F2">
     <path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028 14.09 14.09 0 0 0 1.226-1.994.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z" />
   </svg>
 );
 
-const GoogleIcon = () => (
-  <svg aria-hidden="true" width="32" height="32" viewBox="0 0 24 24">
-    <path
-      fill="#4285F4"
-      d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
-    />
-    <path
-      fill="#34A853"
-      d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
-    />
-    <path
-      fill="#FBBC05"
-      d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"
-    />
-    <path
-      fill="#EA4335"
-      d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
-    />
-  </svg>
-);
-
 const StarIcon = () => (
-  <svg aria-hidden="true" width="32" height="32" viewBox="0 0 24 24" fill="#4f4dc1">
+  <svg width="32" height="32" viewBox="0 0 24 24" fill="#4f4dc1">
     <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" />
   </svg>
 );
 
+const SparklesIcon = () => (
+  <svg
+    width="32"
+    height="32"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="#4f4dc1"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+  >
+    <path d="M12 3l1.5 4.5L18 9l-4.5 1.5L12 15l-1.5-4.5L6 9l4.5-1.5L12 3z" />
+    <path d="M5 19l1 3 1-3 3-1-3-1-1-3-1 3-3 1 3 1z" />
+    <path d="M19 10l1 2 1-2 2-1-2-1-1-2-1 2-2 1 2 1z" />
+  </svg>
+);
+
 const TwitchIcon = () => (
-  <svg aria-hidden="true" width="32" height="32" viewBox="0 0 24 24" fill="#9147ff">
+  <svg width="32" height="32" viewBox="0 0 24 24" fill="#9147ff">
     <path d="M11.571 4.714h1.715v5.143H11.57zm4.715 0H18v5.143h-1.714zM6 0L1.714 4.286v15.428h5.143V24l4.286-4.286h3.428L22.286 12V0zm14.571 11.143l-3.428 3.428h-3.429l-3 3v-3H6.857V1.714h13.714Z" />
   </svg>
 );
 
 const FluxerIcon = () => (
-  <svg aria-hidden="true" width="32" height="32" viewBox="0 0 24 24" fill="none">
+  <svg width="32" height="32" viewBox="0 0 24 24" fill="none">
     <circle cx="12" cy="12" r="11" fill="#5865F2" />
-    <path
-      d="M6 9.5C8 7 10 7 12 9.5S16 12 18 9.5"
-      stroke="white"
-      strokeWidth="2.2"
-      strokeLinecap="round"
-      fill="none"
-    />
-    <path
-      d="M6 14.5C8 12 10 12 12 14.5S16 17 18 14.5"
-      stroke="white"
-      strokeWidth="2.2"
-      strokeLinecap="round"
-      fill="none"
-    />
+    <path d="M6 9.5C8 7 10 7 12 9.5S16 12 18 9.5" stroke="white" strokeWidth="2.2" strokeLinecap="round" fill="none" />
+    <path d="M6 14.5C8 12 10 12 12 14.5S16 17 18 14.5" stroke="white" strokeWidth="2.2" strokeLinecap="round" fill="none" />
   </svg>
 );
 
 const RobloxIcon = () => (
-  <svg aria-hidden="true" width="32" height="32" viewBox="0 0 24 24" fill="#999">
+  <svg width="32" height="32" viewBox="0 0 24 24" fill="#999">
     <path d="M5.164 2L2 18.836 18.836 22 22 5.164 5.164 2zM9.26 9.052l5.688 1.456-1.456 5.688-5.688-1.456L9.26 9.052z" />
   </svg>
 );
@@ -889,8 +859,8 @@ const RobloxIcon = () => (
 // Badges section styled components
 const BadgesCard = styled.div`
   background: ${(props) => props.theme.postBackground};
-  border: 1.5px solid rgba(79, 77, 193, 0.2);
-  border-radius: 12px;
+  border: 1.5px solid color-mix(in srgb, var(--lilac) 20%, transparent);
+  border-radius: var(--r-sm);
   padding: 1.5rem;
   display: flex;
   flex-direction: column;
@@ -913,20 +883,20 @@ const BadgesActions = styled.div`
 `;
 
 const SyncBadgesButton = styled.button`
-  background: rgba(79, 77, 193, 0.2);
-  border: 1.5px solid rgba(79, 77, 193, 0.4);
+  background: color-mix(in srgb, var(--lilac) 20%, transparent);
+  border: 1.5px solid color-mix(in srgb, var(--lilac) 40%, transparent);
   color: ${(props) => props.theme.contrast};
   padding: 8px 16px;
-  border-radius: 8px;
+  border-radius: var(--r-xs);
   font-family: var(--font-mono);
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: all 0.2s var(--ease-silk);
 
   &:hover:not(:disabled) {
-    background: rgba(79, 77, 193, 0.3);
-    border-color: rgba(79, 77, 193, 0.6);
+    background: color-mix(in srgb, var(--lilac) 30%, transparent);
+    border-color: color-mix(in srgb, var(--lilac) 60%, transparent);
   }
 
   &:disabled {
@@ -945,8 +915,8 @@ const LastSynced = styled.span`
 // Privacy Settings styled components
 const SettingsCard = styled.div`
   background: ${(props) => props.theme.postBackground};
-  border: 1.5px solid rgba(79, 77, 193, 0.2);
-  border-radius: 12px;
+  border: 1.5px solid color-mix(in srgb, var(--lilac) 20%, transparent);
+  border-radius: var(--r-sm);
   padding: 1.5rem;
 `;
 
@@ -977,7 +947,7 @@ const SettingDescription = styled.div`
 `;
 
 const CreditsLink = styled(Link)`
-  color: #4f4dc1;
+  color: var(--lilac);
   text-decoration: none;
   font-weight: 600;
 
@@ -989,21 +959,21 @@ const CreditsLink = styled(Link)`
 const ToggleSwitch = styled.button<{ $enabled: boolean; $disabled: boolean }>`
   width: 48px;
   height: 28px;
-  border-radius: 14px;
+  border-radius: var(--r-md);
   background: ${(props) =>
     props.$enabled ? "linear-gradient(135deg, #4f4dc1, #6b69d6)" : "rgba(255, 255, 255, 0.1)"};
   border: 1.5px solid
-    ${(props) => (props.$enabled ? "rgba(79, 77, 193, 0.6)" : "rgba(255, 255, 255, 0.2)")};
+    ${(props) => (props.$enabled ? "color-mix(in srgb, var(--lilac) 60%, transparent)" : "rgba(255, 255, 255, 0.2)")};
   padding: 2px;
   cursor: ${(props) => (props.$disabled ? "not-allowed" : "pointer")};
   opacity: ${(props) => (props.$disabled ? 0.5 : 1)};
-  transition: all 0.2s ease;
+  transition: all 0.2s var(--ease-silk);
   position: relative;
   flex-shrink: 0;
 
   &:hover:not(:disabled) {
     border-color: ${(props) =>
-      props.$enabled ? "rgba(79, 77, 193, 0.8)" : "rgba(255, 255, 255, 0.4)"};
+      props.$enabled ? "color-mix(in srgb, var(--lilac) 80%, transparent)" : "rgba(255, 255, 255, 0.4)"};
   }
 `;
 
@@ -1013,15 +983,15 @@ const ToggleKnob = styled.div<{ $enabled: boolean }>`
   border-radius: 50%;
   background: white;
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
-  transition: transform 0.2s ease;
+  transition: transform 0.2s var(--ease-silk);
   transform: translateX(${(props) => (props.$enabled ? "20px" : "0")});
 `;
 
 // Inventory styled components
 const ItemsCard = styled.div`
   background: ${(props) => props.theme.postBackground};
-  border: 1.5px solid rgba(79, 77, 193, 0.2);
-  border-radius: 12px;
+  border: 1.5px solid color-mix(in srgb, var(--lilac) 20%, transparent);
+  border-radius: var(--r-sm);
   padding: 1.25rem;
 `;
 
@@ -1066,10 +1036,10 @@ const CompactFilterBar = styled.div`
 
 const CompactFilterChip = styled.button<{ $active: boolean; $color?: string }>`
   padding: 4px 12px;
-  background: ${(p) => (p.$active ? (p.$color ? `${p.$color}22` : "rgba(79, 77, 193, 0.2)") : "rgba(255, 255, 255, 0.05)")};
-  border: 1px solid ${(p) => (p.$active ? p.$color || "rgba(79, 77, 193, 0.4)" : "rgba(255, 255, 255, 0.08)")};
-  border-radius: 16px;
-  color: ${(p) => (p.$active ? p.$color || "#4f4dc1" : p.theme.contrast)};
+  background: ${(p) => (p.$active ? (p.$color ? `${p.$color}22` : "color-mix(in srgb, var(--lilac) 20%, transparent)") : "rgba(255, 255, 255, 0.05)")};
+  border: 1px solid ${(p) => (p.$active ? (p.$color || "color-mix(in srgb, var(--lilac) 40%, transparent)") : "rgba(255, 255, 255, 0.08)")};
+  border-radius: var(--r-md);
+  color: ${(p) => (p.$active ? (p.$color || "var(--lilac)") : p.theme.contrast)};
   opacity: ${(p) => (p.$active ? 1 : 0.7)};
   font-family: var(--font-sans);
   font-size: 11px;

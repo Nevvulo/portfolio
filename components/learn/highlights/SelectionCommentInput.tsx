@@ -4,7 +4,6 @@ import type React from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import styled from "styled-components";
-import { LOUNGE_COLORS } from "@/constants/theme";
 
 interface SelectionCommentInputProps {
   /** Whether the input is visible */
@@ -192,15 +191,13 @@ const Container = styled(m.div)`
   position: absolute;
   z-index: 1002;
   width: 320px;
-  border-radius: 12px;
+  border-radius: var(--r-sm);
   transform: translateX(-50%);
 
   /* Glass effect */
-  background: rgba(16, 13, 27, 0.95);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid ${LOUNGE_COLORS.glassBorder};
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+  background: color-mix(in srgb, var(--bg-raised) 95%, transparent);
+  border: 1px solid var(--hairline);
+  box-shadow: var(--surface-shadow);
   overflow: hidden;
 `;
 
@@ -210,7 +207,7 @@ const Header = styled.div`
   justify-content: space-between;
   padding: 12px 12px 8px;
   gap: 8px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  border-bottom: 1px solid var(--hairline);
 `;
 
 const QuotedText = styled.p`
@@ -218,7 +215,7 @@ const QuotedText = styled.p`
   margin: 0;
   font-size: 12px;
   font-style: italic;
-  color: rgba(255, 255, 255, 0.6);
+  color: var(--ink-faint);
   line-height: 1.4;
 `;
 
@@ -228,16 +225,16 @@ const CloseButton = styled.button`
   justify-content: center;
   width: 24px;
   height: 24px;
-  border-radius: 6px;
+  border-radius: var(--r-xs);
   border: none;
   background: transparent;
-  color: rgba(255, 255, 255, 0.5);
+  color: var(--ink-faint);
   cursor: pointer;
   flex-shrink: 0;
 
   &:hover {
-    background: rgba(255, 255, 255, 0.1);
-    color: white;
+    background: color-mix(in srgb, var(--ink) 10%, transparent);
+    color: var(--ink);
   }
 `;
 
@@ -253,21 +250,21 @@ const CommentInput = styled.textarea`
   min-height: 60px;
   max-height: 120px;
   padding: 10px 12px;
-  border-radius: 8px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  background: rgba(0, 0, 0, 0.3);
-  color: white;
+  border-radius: var(--r-xs);
+  border: 1px solid var(--hairline);
+  background: color-mix(in srgb, var(--ink) 4%, transparent);
+  color: var(--ink);
   font-size: 14px;
   font-family: inherit;
   resize: none;
   outline: none;
 
   &::placeholder {
-    color: rgba(255, 255, 255, 0.4);
+    color: var(--ink-faint);
   }
 
   &:focus {
-    border-color: ${LOUNGE_COLORS.tier1};
+    border-color: var(--rose);
   }
 
   &:disabled {
@@ -281,10 +278,11 @@ const SubmitButton = styled(m.button)`
   justify-content: center;
   width: 40px;
   height: 40px;
-  border-radius: 8px;
+  border-radius: var(--r-pill);
   border: none;
-  background: ${LOUNGE_COLORS.tier1};
-  color: white;
+  background: var(--grad-candy);
+  box-shadow: var(--candy-bevel);
+  color: var(--on-candy);
   cursor: pointer;
   flex-shrink: 0;
 
@@ -298,8 +296,8 @@ const Hint = styled.p`
   margin: 0;
   padding: 8px 12px;
   font-size: 11px;
-  color: rgba(255, 255, 255, 0.35);
-  border-top: 1px solid rgba(255, 255, 255, 0.05);
+  color: var(--ink-faint);
+  border-top: 1px solid var(--hairline);
 `;
 
 export default SelectionCommentInput;

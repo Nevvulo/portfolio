@@ -1,5 +1,7 @@
 FROM node:22-alpine AS base
-RUN npm install -g bun
+# pinned to the bun that wrote bun.lock: a newer bun rewrites it and
+# --frozen-lockfile fails
+RUN npm install -g bun@1.2.20
 
 FROM base AS deps
 WORKDIR /app
@@ -12,19 +14,11 @@ COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 ENV NEXT_TELEMETRY_DISABLED=1
 
-# Build args for NEXT_PUBLIC_* vars (Coolify passes these automatically)
-ARG NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY
-ARG NEXT_PUBLIC_CLERK_SIGN_IN_URL
-ARG NEXT_PUBLIC_CLERK_SIGN_UP_URL
-ARG NEXT_PUBLIC_CLERK_AFTER_SIGN_IN_URL
-ARG NEXT_PUBLIC_CLERK_AFTER_SIGN_UP_URL
-ARG NEXT_PUBLIC_GITHUB_REPO_NAME
-ARG NEXT_PUBLIC_GITHUB_REPO_OWNER
-ARG NEXT_PUBLIC_STATSIG_CLIENT_KEY
-ARG NEXT_PUBLIC_LIVEKIT_URL
-ARG NEXT_PUBLIC_HYPERTUNE_TOKEN
-ARG NEXT_PUBLIC_POSTHOG_KEY
-ARG NEXT_PUBLIC_POSTHOG_HOST
+# NEXT_PUBLIC_* values are inlined into the bundle at BUILD time (client AND
+# server code), so each one must reach this stage as a build arg
+# (scripts/deploy-gg.sh passes them). Changing one means a rebuild.
+ARG NEXT_PUBLIC_URL
+ARG NEXT_PUBLIC_WORKOS_REDIRECT_URI
 ARG NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY
 ARG NEXT_PUBLIC_STRIPE_PRICE_SL1_MONTHLY
 ARG NEXT_PUBLIC_STRIPE_PRICE_SL1_ANNUAL
@@ -32,12 +26,17 @@ ARG NEXT_PUBLIC_STRIPE_PRICE_SL1_LIFETIME
 ARG NEXT_PUBLIC_STRIPE_PRICE_SL2_MONTHLY
 ARG NEXT_PUBLIC_STRIPE_PRICE_SL2_ANNUAL
 ARG NEXT_PUBLIC_STRIPE_PRICE_SL2_LIFETIME
-ARG NEXT_PUBLIC_CONVEX_URL
+ARG NEXT_PUBLIC_POSTHOG_KEY
+ARG NEXT_PUBLIC_POSTHOG_HOST
+ARG NEXT_PUBLIC_CAL_URL
+ARG NEXT_PUBLIC_CONSULTANCY_HEADLINE
 
-# Also need server-side env vars that are used at build time (e.g. by drizzle/db imports)
+# Server-side vars needed while prerendering pages at build time (DB reads)
 ARG DATABASE_URL
-ARG CLERK_SECRET_KEY
+# Next's build needs more heap than Node's default
+ARG NODE_OPTIONS
 
+ENV DB_POOL_MAX=2
 RUN bun run build
 
 FROM node:22-alpine AS runner

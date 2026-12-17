@@ -1,28 +1,30 @@
-import { clerkClient, getAuth } from "@clerk/nextjs/server";
+import { eq } from "drizzle-orm";
 import type { NextApiRequest, NextApiResponse } from "next";
+import { db } from "@/src/db";
+import { users } from "@/src/db/schema";
+import { getAuth } from "@/src/lib/auth/server";
 
+/** Shows the signed-in user's linked-account state as stored on their `users` row. */
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
-  const { userId } = getAuth(req);
+  const { userId } = await getAuth(req);
   if (!userId) {
     return res.status(401).json({ error: "Unauthorized" });
   }
 
-  const client = await clerkClient();
-  const user = await client.users.getUser(userId);
-
-  const accounts = user.externalAccounts.map((a) => ({
-    provider: a.provider,
-    providerUserId: (a as unknown as { providerUserId?: string }).providerUserId,
-    externalId: (a as unknown as { externalId?: string }).externalId,
-    id: a.id,
-    username: a.username,
-    emailAddress: a.emailAddress,
-    verification: a.verification?.status,
-    raw: JSON.stringify(a),
-  }));
+  const user = await db.query.users.findFirst({
+    where: eq(users.workosId, userId),
+    columns: {
+      discordId: true,
+      discordUsername: true,
+      twitchUsername: true,
+      robloxUserId: true,
+      robloxUsername: true,
+      fluxerId: true,
+    },
+  });
 
   return res.status(200).json({
     userId,
-    externalAccounts: accounts,
+    connections: user ?? null,
   });
 }

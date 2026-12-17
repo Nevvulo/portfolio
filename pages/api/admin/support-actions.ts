@@ -1,11 +1,10 @@
 /**
  * Pages Router API route for admin support management.
  */
-
-import { and, count, desc, eq, sql } from "drizzle-orm";
 import type { NextApiRequest, NextApiResponse } from "next";
-import { db } from "@/src/db";
+import { and, count, desc, eq, sql } from "drizzle-orm";
 import { requireCreatorApi } from "@/src/db/api-auth";
+import { db } from "@/src/db";
 import {
   blogPosts,
   notifications,
@@ -23,20 +22,10 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     switch (action) {
       case "getQuickStats": {
         await requireCreatorApi(req);
-        const [tier1Count] = await db
-          .select({ count: count() })
-          .from(users)
-          .where(eq(users.tier, "tier1"));
-        const [tier2Count] = await db
-          .select({ count: count() })
-          .from(users)
-          .where(eq(users.tier, "tier2"));
+        const [tier1Count] = await db.select({ count: count() }).from(users).where(eq(users.tier, "tier1"));
+        const [tier2Count] = await db.select({ count: count() }).from(users).where(eq(users.tier, "tier2"));
         const [totalUsers] = await db.select({ count: count() }).from(users);
-        return res.json({
-          tier1: tier1Count?.count ?? 0,
-          tier2: tier2Count?.count ?? 0,
-          total: totalUsers?.count ?? 0,
-        });
+        return res.json({ tier1: tier1Count?.count ?? 0, tier2: tier2Count?.count ?? 0, total: totalUsers?.count ?? 0 });
       }
 
       case "listSuperLegends": {
@@ -47,20 +36,10 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         const legends = await db.query.users.findMany({
           where: conditions,
           columns: {
-            id: true,
-            clerkId: true,
-            displayName: true,
-            username: true,
-            avatarUrl: true,
-            tier: true,
-            tierValidUntil: true,
-            twitchSubTier: true,
-            discordBooster: true,
-            clerkPlan: true,
-            clerkPlanStatus: true,
-            founderNumber: true,
-            supporterSyncedAt: true,
-            linkedServices: true,
+            id: true, clerkId: true, displayName: true, username: true, avatarUrl: true,
+            tier: true, tierValidUntil: true, twitchSubTier: true, discordBooster: true,
+            clerkPlan: true, clerkPlanStatus: true, founderNumber: true,
+            supporterSyncedAt: true, linkedServices: true,
           },
           orderBy: [desc(users.tier), users.displayName],
         });
@@ -72,17 +51,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         const user = await db.query.users.findFirst({
           where: eq(users.id, params.userId),
           columns: {
-            id: true,
-            clerkId: true,
-            displayName: true,
-            tier: true,
-            tierValidUntil: true,
-            twitchSubTier: true,
-            discordBooster: true,
-            clerkPlan: true,
-            clerkPlanStatus: true,
-            discordHighestRole: true,
-            supporterSyncedAt: true,
+            id: true, clerkId: true, displayName: true, tier: true, tierValidUntil: true,
+            twitchSubTier: true, discordBooster: true, clerkPlan: true, clerkPlanStatus: true,
+            discordHighestRole: true, supporterSyncedAt: true,
           },
         });
         return res.json(user ?? null);
@@ -90,22 +61,10 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
       case "getContentDeliveryStats": {
         await requireCreatorApi(req);
-        const [postCount] = await db
-          .select({ count: count() })
-          .from(blogPosts)
-          .where(eq(blogPosts.status, "published"));
-        const tier1Posts = await db
-          .select({ count: count() })
-          .from(blogPosts)
-          .where(and(eq(blogPosts.status, "published"), eq(blogPosts.visibility, "tier1")));
-        const tier2Posts = await db
-          .select({ count: count() })
-          .from(blogPosts)
-          .where(and(eq(blogPosts.status, "published"), eq(blogPosts.visibility, "tier2")));
-        const [vaultCount] = await db
-          .select({ count: count() })
-          .from(vaultFiles)
-          .where(eq(vaultFiles.isArchived, false));
+        const [postCount] = await db.select({ count: count() }).from(blogPosts).where(eq(blogPosts.status, "published"));
+        const tier1Posts = await db.select({ count: count() }).from(blogPosts).where(and(eq(blogPosts.status, "published"), eq(blogPosts.visibility, "tier1")));
+        const tier2Posts = await db.select({ count: count() }).from(blogPosts).where(and(eq(blogPosts.status, "published"), eq(blogPosts.visibility, "tier2")));
+        const [vaultCount] = await db.select({ count: count() }).from(vaultFiles).where(eq(vaultFiles.isArchived, false));
         return res.json({
           totalPublished: postCount?.count ?? 0,
           tier1Posts: tier1Posts[0]?.count ?? 0,
@@ -116,24 +75,18 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
       case "listNotifications": {
         await requireCreatorApi(req);
-        return res.json(
-          await db.query.supporterNotifications.findMany({
-            orderBy: [desc(supporterNotifications.sentAt)],
-            limit: 50,
-          }),
-        );
+        return res.json(await db.query.supporterNotifications.findMany({
+          orderBy: [desc(supporterNotifications.sentAt)],
+          limit: 50,
+        }));
       }
 
       case "sendNotification": {
         const creator = await requireCreatorApi(req);
-        const tierCondition =
-          params.targetTier === "all"
-            ? sql`${users.tier} IN ('tier1', 'tier2')`
-            : eq(users.tier, params.targetTier);
-        const [recipientResult] = await db
-          .select({ count: count() })
-          .from(users)
-          .where(tierCondition);
+        const tierCondition = params.targetTier === "all"
+          ? sql`${users.tier} IN ('tier1', 'tier2')`
+          : eq(users.tier, params.targetTier);
+        const [recipientResult] = await db.select({ count: count() }).from(users).where(tierCondition);
         const [notification] = await db
           .insert(supporterNotifications)
           .values({
@@ -144,10 +97,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
             recipientCount: recipientResult?.count ?? 0,
           })
           .returning();
-        const recipients = await db.query.users.findMany({
-          where: tierCondition,
-          columns: { id: true },
-        });
+        const recipients = await db.query.users.findMany({ where: tierCondition, columns: { id: true } });
         if (recipients.length > 0) {
           await db.insert(notifications).values(
             recipients.map((r) => ({
@@ -164,10 +114,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       default:
         return res.status(400).json({ error: `Unknown action: ${action}` });
     }
-  } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : undefined;
-    if (message?.includes("required")) return res.status(401).json({ error: message });
+  } catch (err: any) {
+    if (err.message?.includes("required")) return res.status(401).json({ error: err.message });
     console.error("[/api/admin/support-actions] Error:", err);
-    return res.status(500).json({ error: message || "Internal server error" });
+    return res.status(500).json({ error: err.message || "Internal server error" });
   }
 }

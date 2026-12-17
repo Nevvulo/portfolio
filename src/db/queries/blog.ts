@@ -1,4 +1,6 @@
 import { and, count, desc, eq, inArray, sql } from "drizzle-orm";
+import { VIDEO_PRIORITY } from "@/constants/features";
+import { canAccessTier } from "../auth-utils";
 import { db } from "../index";
 import {
   articleWatchTime,
@@ -8,9 +10,21 @@ import {
   contentHighlights,
 } from "../schema";
 
+/**
+ * Stable-sorts video posts after everything else while VIDEO_PRIORITY is
+ * "low", keeping the admin bento order within each group.
+ */
+export function applyVideoPriority<T extends { contentType: string | null }>(posts: T[]): T[] {
+  if (VIDEO_PRIORITY !== "low") return posts;
+  const others: T[] = [];
+  const videos: T[] = [];
+  for (const post of posts) (post.contentType === "video" ? videos : others).push(post);
+  return [...others, ...videos];
+}
+
 /** All published posts, sorted by bento order (for homepage grid). */
 export async function getPostsForBento() {
-  return db.query.blogPosts.findMany({
+  const posts = await db.query.blogPosts.findMany({
     where: and(eq(blogPosts.status, "published"), eq(blogPosts.visibility, "public")),
     orderBy: [blogPosts.bentoOrder],
     columns: {
@@ -31,6 +45,7 @@ export async function getPostsForBento() {
       visibility: true,
     },
   });
+  return applyVideoPriority(posts);
 }
 
 /** Full post data by slug (including body). */
@@ -49,6 +64,25 @@ export async function getPostBySlug(slug: string) {
       },
     },
   });
+}
+
+/**
+ * getPostBySlug for untrusted callers (RPC routes, server actions). Drafts and
+ * archived posts are only returned to the creator and staff, and a post above
+ * the viewer's tier comes back without its body, so the paywall can't be
+ * skipped by asking the API directly.
+ */
+export async function getViewablePostBySlug(
+  slug: string,
+  viewer: { tier?: string | null; isCreator?: boolean | null; role?: number | null } | null,
+) {
+  const post = await getPostBySlug(slug);
+  if (!post) return null;
+  const privileged = Boolean(viewer?.isCreator) || (viewer?.role ?? 0) >= 1;
+  if (privileged) return post;
+  if (post.status !== "published") return null;
+  if (!canAccessTier(viewer?.tier, post.visibility)) return { ...post, body: null };
+  return post;
 }
 
 /** All published post slugs (for generateStaticParams). */

@@ -2,20 +2,23 @@
  * RPC-style API route for inventory, vault, and lootbox operations.
  * Pages Router cannot use "use server" actions.
  */
-import { and, desc, eq } from "drizzle-orm";
+import { and, eq, desc } from "drizzle-orm";
 import type { NextApiRequest, NextApiResponse } from "next";
-import { db } from "@/src/db";
 import { getCurrentUserApi, requireUserApi } from "@/src/db/api-auth";
-import { canAccessTier } from "@/src/db/auth-utils";
+import { db } from "@/src/db";
 import {
-  tierClaimables,
   tierClaimRecords,
+  tierClaimables,
   userInventory,
   userLootboxes,
   vaultFiles,
 } from "@/src/db/schema";
+import { canAccessTier } from "@/src/db/auth-utils";
 
-export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+export default async function handler(
+  req: NextApiRequest,
+  res: NextApiResponse,
+) {
   if (req.method !== "POST") {
     return res.status(405).json({ error: "Method not allowed" });
   }
@@ -32,8 +35,13 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
           where: eq(vaultFiles.isArchived, false),
           orderBy: [desc(vaultFiles.displayOrder), desc(vaultFiles.createdAt)],
         });
-        const accessible = allFiles.filter((f) => canAccessTier(userTier, f.visibility));
-        const items = accessible.slice(params.offset, params.offset + params.limit);
+        const accessible = allFiles.filter((f) =>
+          canAccessTier(userTier, f.visibility),
+        );
+        const items = accessible.slice(
+          params.offset,
+          params.offset + params.limit,
+        );
         const hasMore = accessible.length > params.offset + params.limit;
         return res.json({ items, hasMore });
       }
@@ -54,7 +62,10 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         const user = await getCurrentUserApi(req);
         if (!user) return res.json(null);
         const result = await db.query.userLootboxes.findMany({
-          where: and(eq(userLootboxes.userId, user.id), eq(userLootboxes.isOpened, params.opened)),
+          where: and(
+            eq(userLootboxes.userId, user.id),
+            eq(userLootboxes.isOpened, params.opened),
+          ),
           orderBy: [desc(userLootboxes.deliveredAt)],
         });
         return res.json(result);
@@ -65,7 +76,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         if (!user) return res.json(null);
         const userTier = user.tier;
         if (userTier === "free") return res.json([]);
-        const tiers = userTier === "tier2" ? ["tier1", "tier2"] : ["tier1"];
+        const tiers =
+          userTier === "tier2" ? ["tier1", "tier2"] : ["tier1"];
         const claimableRows = await db.query.tierClaimables.findMany({
           where: eq(tierClaimables.isActive, true),
           orderBy: [tierClaimables.displayOrder],
@@ -85,15 +97,21 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
           with: { item: true },
         });
         if (!claimable || !claimable.isActive) {
-          return res.status(400).json({ error: "This item is no longer available" });
+          return res
+            .status(400)
+            .json({ error: "This item is no longer available" });
         }
         const userTier = user.tier;
         const requiredTier = claimable.requiredTier;
         if (requiredTier === "tier2" && userTier !== "tier2") {
-          return res.status(403).json({ error: "This item requires a higher tier" });
+          return res
+            .status(403)
+            .json({ error: "This item requires a higher tier" });
         }
         if (requiredTier === "tier1" && userTier === "free") {
-          return res.status(403).json({ error: "This item requires a supporter tier" });
+          return res
+            .status(403)
+            .json({ error: "This item requires a supporter tier" });
         }
         const existingClaim = await db.query.tierClaimRecords.findFirst({
           where: and(
@@ -102,7 +120,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
           ),
         });
         if (existingClaim) {
-          return res.status(400).json({ error: "You have already claimed this item" });
+          return res
+            .status(400)
+            .json({ error: "You have already claimed this item" });
         }
         await db.insert(tierClaimRecords).values({
           userId: user.id,
@@ -126,10 +146,18 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
           ),
           with: { item: true },
         });
-        if (!entry) return res.status(404).json({ error: "Item not found in your inventory" });
-        if (entry.isUsed) return res.status(400).json({ error: "This item has already been used" });
+        if (!entry)
+          return res
+            .status(404)
+            .json({ error: "Item not found in your inventory" });
+        if (entry.isUsed)
+          return res
+            .status(400)
+            .json({ error: "This item has already been used" });
         if (!entry.item.isConsumable)
-          return res.status(400).json({ error: "This item is not consumable" });
+          return res
+            .status(400)
+            .json({ error: "This item is not consumable" });
         await db
           .update(userInventory)
           .set({ isUsed: true, usedAt: new Date() })
@@ -140,21 +168,27 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       case "openLootbox": {
         const user = await requireUserApi(req);
         const lootbox = await db.query.userLootboxes.findFirst({
-          where: and(eq(userLootboxes.id, params.lootboxId), eq(userLootboxes.userId, user.id)),
+          where: and(
+            eq(userLootboxes.id, params.lootboxId),
+            eq(userLootboxes.userId, user.id),
+          ),
           with: { template: true },
         });
-        if (!lootbox) return res.status(404).json({ error: "Lootbox not found" });
+        if (!lootbox)
+          return res.status(404).json({ error: "Lootbox not found" });
         if (lootbox.isOpened)
-          return res.status(400).json({ error: "This lootbox has already been opened" });
+          return res
+            .status(400)
+            .json({ error: "This lootbox has already been opened" });
         let itemIds: number[] = [];
         if (lootbox.customItems) {
           itemIds = lootbox.customItems as number[];
         } else if (lootbox.template) {
-          const templateItems = lootbox.template.items as Array<number | { itemId: number }>;
+          const templateItems = lootbox.template.items as any[];
           const rollCount = lootbox.template.rollCount ?? 1;
           for (let i = 0; i < rollCount; i++) {
             const idx = Math.floor(Math.random() * templateItems.length);
-            const item = templateItems[idx] as number | { itemId: number };
+            const item = templateItems[idx];
             itemIds.push(typeof item === "number" ? item : item.itemId);
           }
         }

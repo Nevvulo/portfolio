@@ -155,9 +155,7 @@ const SkeletonContainer = styled.div`
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: ${GAP}px;
-  padding: 0 48px;
-  max-width: 1200px;
-  margin: 0 auto 24px;
+  margin: 0 0 24px;
 
   @media (max-width: 1199px) {
     grid-template-columns: repeat(2, 1fr);
@@ -173,12 +171,12 @@ const SkeletonContainer = styled.div`
 const SkeletonCard = styled.div<{ $col: string; $height: string }>`
   grid-column: ${(p) => p.$col};
   height: ${(p) => p.$height};
-  border-radius: 16px;
+  border-radius: var(--r-lg);
   background: linear-gradient(
     90deg,
-    rgba(255, 255, 255, 0.04) 25%,
-    rgba(255, 255, 255, 0.08) 50%,
-    rgba(255, 255, 255, 0.04) 75%
+    var(--glass-fill) 25%,
+    color-mix(in srgb, var(--ink) 9%, transparent) 50%,
+    var(--glass-fill) 75%
   );
   background-size: 800px 100%;
   animation: ${shimmer} 1.5s infinite linear;
@@ -198,12 +196,9 @@ const CellDiv = styled.div`
 
 const Container = styled.div`
   position: relative;
-  padding: 0 48px;
-  max-width: 1200px;
-  margin: 0 auto 24px;
+  margin: 0 0 24px;
 
   @media (max-width: 768px) {
-    padding: 0 16px;
     margin-bottom: 16px;
   }
 `;

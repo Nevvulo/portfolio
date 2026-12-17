@@ -26,7 +26,7 @@ export const AnnouncementContainer = styled(Container)`
   top: 0;
   margin-top: 1em;
   border: 0.25px solid rgba(25, 25, 25, 0.25);
-  border-radius: 8px;
+  border-radius: var(--r-xs);
   color: white;
   font-family: var(--font-sans);
   letter-spacing: -0.5px;

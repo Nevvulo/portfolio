@@ -1,34 +1,57 @@
+@import "./tokens.css";
+@import "./motion.css";
 @import "tailwindcss";
+
+/* ===========================================
+   CSS RESET (Josh Comeau's custom reset)
+   https://www.joshwcomeau.com/css/custom-css-reset/
+   =========================================== */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+* {
+  margin: 0;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+img,
+picture,
+video,
+canvas,
+svg {
+  display: block;
+  max-width: 100%;
+}
+
+input,
+button,
+textarea,
+select {
+  font: inherit;
+}
+
+p,
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  overflow-wrap: break-word;
+}
 
 /* ===========================================
    FONT CONFIGURATION
    =========================================== */
 
-/* Define consistent font stacks as CSS custom properties */
-:root {
-  /* Primary monospace - Fira Code from Google Fonts */
-  --font-mono:
-    "Fira Code", "Cascadia Code", "JetBrains Mono", "SF Mono", "Monaco", "Inconsolata",
-    "Roboto Mono", "Source Code Pro", "Consolas", "DejaVu Sans Mono", "Courier New", monospace;
-
-  /* Display font - Sixtyfour for headings */
-  --font-display: "Sixtyfour", var(--font-mono);
-
-  /* Serif stacks for opinion articles */
-  --font-serif: "Playfair Display", Georgia, "Times New Roman", serif;
-  --font-serif-body: "Times New Roman", Times, Georgia, serif;
-
-  /* Sans-serif stack - Inter from Google Fonts */
-  --font-sans:
-    "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "Roboto", "Oxygen", "Ubuntu",
-    "Cantarell", "Helvetica Neue", sans-serif;
-
-  /* Weights - normalized for cross-platform consistency */
-  --font-weight-normal: 400;
-  --font-weight-medium: 500;
-  --font-weight-semibold: 600;
-  --font-weight-bold: 700;
-}
+/* Font stacks, weights and Fraunces/Shantell axis presets live in tokens.css */
 
 /* Apply fonts to html and body */
 html,
@@ -36,8 +59,12 @@ body {
   font-family: var(--font-sans);
 }
 
-/* Font rendering optimizations */
+/* Page base + font rendering. The body colour is also the page canvas, which
+   is what shows in the scrollbar gutter (the fixed veil never paints under
+   the root scrollbar), so it is the veil's own average tone, not --bg. */
 body {
+  background: var(--veil-floor, var(--bg));
+  color: var(--ink);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
@@ -52,6 +79,18 @@ kbd,
 samp,
 pre {
   font-family: var(--font-mono);
+}
+
+/* Selection + focus, tuned to the brand. The outline follows border-radius
+   and survives forced-colors mode (no box-shadow rings). */
+::selection {
+  background: var(--selection);
+  color: var(--ink);
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
 }
 
 /* Ensure minimum full height - allows document to grow */
@@ -71,7 +110,18 @@ html {
   overflow-x: hidden;
   overflow-y: auto;
   scrollbar-width: thin;
-  scrollbar-color: rgba(255, 255, 255, 0.15) transparent;
+  scrollbar-color: var(--scrollbar) transparent;
+}
+
+/* Probably signed in (head boot script): don't paint signed-out-only UI while
+   the session loads. AuthProvider drops data-auth if the session says otherwise. */
+html[data-auth="in"] [data-signed-out-only] {
+  display: none !important;
+}
+
+/* The intro plate is --bg: keep the canvas on it while the intro runs */
+html.intro-pending body {
+  background: var(--bg);
 }
 
 /* Default: scroll-container is just a wrapper */
@@ -92,10 +142,24 @@ html::-webkit-scrollbar-track {
 }
 
 html::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.15);
+  background: var(--scrollbar);
   border-radius: 4px;
 }
 
 html::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.25);
+  background: var(--scrollbar-hover);
+}
+
+/* Visually hidden but still announced / focusable (e.g. radio inputs inside chips) */
+.visually-hidden {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
 }

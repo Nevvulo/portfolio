@@ -32,7 +32,7 @@ const GlassyBanner = styled.a`
   border-radius: 20px;
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
-  transition: all 0.2s ease;
+  transition: all 0.2s var(--ease-silk);
   cursor: pointer;
 
   &:hover {

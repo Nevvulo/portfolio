@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
 import styled, { css, keyframes } from "styled-components";
-import { LOUNGE_COLORS } from "../../../constants/theme";
 
 interface WidgetContainerProps {
   children: ReactNode;
@@ -41,20 +40,21 @@ export function WidgetContainer({
 
 const pulse = keyframes`
   0%, 100% {
-    box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.4);
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--danger) 40%, transparent);
   }
   50% {
-    box-shadow: 0 0 0 8px rgba(239, 68, 68, 0);
+    box-shadow: 0 0 0 8px color-mix(in srgb, var(--danger) 0%, transparent);
   }
 `;
 
 const Container = styled.div<{ $variant: string; $fullWidth?: boolean }>`
   position: relative;
-  background: rgba(144, 116, 242, 0.04);
-  border: 1px solid rgba(144, 116, 242, 0.08);
-  border-radius: 16px;
+  background: var(--surface);
+  border: 1px solid var(--surface-border);
+  border-radius: var(--r-lg);
+  box-shadow: var(--surface-shadow);
   overflow: hidden;
-  transition: border-color 0.2s ease;
+  transition: border-color var(--dur-micro) var(--ease-silk);
   display: flex;
   flex-direction: column;
 
@@ -67,28 +67,20 @@ const Container = styled.div<{ $variant: string; $fullWidth?: boolean }>`
   ${(props) =>
     props.$variant === "live" &&
     css`
-      border-color: rgba(239, 68, 68, 0.5);
+      border-color: color-mix(in srgb, var(--danger) 50%, transparent);
       animation: ${pulse} 2s ease-in-out infinite;
-      background: linear-gradient(
-        135deg,
-        rgba(239, 68, 68, 0.06) 0%,
-        rgba(144, 116, 242, 0.04) 100%
-      );
     `}
 
   ${(props) =>
     props.$variant === "accent" &&
     css`
-      border-color: ${LOUNGE_COLORS.tier1}30;
-      background: linear-gradient(
-        135deg,
-        rgba(144, 116, 242, 0.07) 0%,
-        rgba(144, 116, 242, 0.04) 100%
-      );
+      border-color: color-mix(in srgb, var(--lilac) 30%, transparent);
     `}
 
-  &:hover {
-    border-color: rgba(144, 116, 242, 0.15);
+  @media (hover: hover) {
+    &:hover {
+      border-color: var(--hairline-strong);
+    }
   }
 `;
 
@@ -96,7 +88,7 @@ const Header = styled.div`
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 14px 16px 0;
+  padding: 18px 20px 0;
 `;
 
 const HeaderLeft = styled.div`
@@ -110,12 +102,12 @@ const HeaderAction = styled.div`
   align-items: center;
 
   a {
-    font-size: 12px;
+    font-size: 13px;
     font-weight: 500;
-    color: ${LOUNGE_COLORS.tier1};
+    color: var(--rose);
     text-decoration: none;
-    opacity: 0.8;
-    transition: opacity 0.2s ease;
+    opacity: 0.9;
+    transition: opacity 0.2s var(--ease-silk);
 
     &:hover {
       opacity: 1;
@@ -127,7 +119,7 @@ const IconWrapper = styled.div`
   display: flex;
   align-items: center;
   justify-content: center;
-  color: ${LOUNGE_COLORS.tier1};
+  color: var(--rose);
 
   svg {
     width: 16px;
@@ -137,14 +129,20 @@ const IconWrapper = styled.div`
 
 const Title = styled.h3`
   margin: 0;
-  font-size: 14px;
-  font-weight: 700;
-  color: ${(props) => props.theme.contrast};
-  opacity: 0.7;
+  /* nav voice: lowercase Fraunces italic, as on the section headers */
+  font-family: var(--font-serif-display);
+  font-style: italic;
+  font-variation-settings: var(--fr-sub);
+  font-size: 20px;
+  font-weight: 480;
+  letter-spacing: -0.01em;
+  line-height: 1;
+  text-transform: lowercase;
+  color: var(--ink);
 `;
 
 const Content = styled.div<{ $noPadding?: boolean }>`
-  padding: ${(props) => (props.$noPadding ? "0" : "14px 16px 16px")};
+  padding: ${(props) => (props.$noPadding ? "0" : "16px 20px 20px")};
   flex: 1;
   overflow: hidden;
 `;

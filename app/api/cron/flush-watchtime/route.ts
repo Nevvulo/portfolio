@@ -1,3 +1,5 @@
+import { hasBearerKey } from "@/src/lib/auth/shared-key";
+
 /**
  * Cron: Flush buffered watch time from Redis → Postgres.
  * Schedule: Every 5 minutes via Vercel Cron.
@@ -6,8 +8,9 @@
  * and upserts them into the article_watch_time table.
  */
 export async function GET(req: Request) {
-  const authHeader = req.headers.get("authorization");
-  if (authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
+  if (
+    !hasBearerKey({ authorization: req.headers.get("authorization") ?? undefined }, "CRON_SECRET")
+  ) {
     return new Response("Unauthorized", { status: 401 });
   }
 

@@ -1,16 +1,10 @@
-import { useQueryClient, useQuery as useRQ } from "@tanstack/react-query";
+import { useQuery as useRQ, useQueryClient } from "@tanstack/react-query";
 import { AlertCircle, Check, Crown, ExternalLink, Gift, Link2, Loader2 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import styled, { keyframes } from "styled-components";
-import {
-  claimTierItem,
-  getAvailableClaimables,
-  getLinkedServices,
-  getMyProfile,
-  linkServiceAction,
-} from "@/src/db/actions/dashboard";
+import { getMyProfile, getAvailableClaimables, claimTierItem, getLinkedServices } from "@/src/db/actions/dashboard";
 import { RARITY_COLORS, type Rarity } from "../../../constants/rarity";
 import { LOUNGE_COLORS } from "../../../constants/theme";
 import { WidgetContainer } from "./WidgetContainer";
@@ -20,6 +14,13 @@ interface SuperLegendService {
   slug: string;
   description: string | null;
   iconUrl: string | null;
+}
+
+interface LinkedService {
+  slug: string;
+  serviceUserId?: string;
+  serviceUsername?: string;
+  linkedAt: number;
 }
 
 type LinkingState = "idle" | "loading" | "success" | "error";
@@ -88,8 +89,7 @@ export function PerksWidget() {
       const data = await res.json();
 
       if (data.linked) {
-        // Persist to DB directly
-        await linkServiceAction(service.slug, data.serviceUserId, data.serviceUsername);
+        // assert-link already saved the link server-side
         queryClient.invalidateQueries({ queryKey: ["linkedServices"] });
         setLinkingStates((prev) => ({ ...prev, [service.slug]: "success" }));
         // Reset to idle after 2 seconds
@@ -107,7 +107,7 @@ export function PerksWidget() {
           setLinkingStates((prev) => ({ ...prev, [service.slug]: "idle" }));
         }, 3000);
       }
-    } catch {
+    } catch (error) {
       setLinkingStates((prev) => ({ ...prev, [service.slug]: "error" }));
       setLinkingErrors((prev) => ({
         ...prev,
@@ -212,7 +212,9 @@ export function PerksWidget() {
                     </ServiceIcon>
                     <ServiceInfo>
                       <ServiceName>{service.name}</ServiceName>
-                      {linkState === "error" && error && <ServiceError>{error}</ServiceError>}
+                      {linkState === "error" && error && (
+                        <ServiceError>{error}</ServiceError>
+                      )}
                     </ServiceInfo>
                     <ServiceAction>
                       {linked || linkState === "success" ? (
@@ -229,7 +231,9 @@ export function PerksWidget() {
                           <AlertCircle size={14} />
                         </ErrorIndicator>
                       ) : (
-                        <LinkButton onClick={() => handleLink(service)}>Link</LinkButton>
+                        <LinkButton onClick={() => handleLink(service)}>
+                          Link
+                        </LinkButton>
                       )}
                     </ServiceAction>
                   </ServiceItem>
@@ -267,7 +271,7 @@ const SectionHeader = styled.div`
   display: flex;
   align-items: center;
   gap: 6px;
-  color: rgba(255, 255, 255, 0.5);
+  color: color-mix(in srgb, var(--ink) 50%, transparent);
 `;
 
 const SectionTitle = styled.span`
@@ -288,8 +292,8 @@ const ClaimableItem = styled.div`
   align-items: center;
   gap: 10px;
   padding: 8px 10px;
-  background: rgba(255, 255, 255, 0.02);
-  border-radius: 8px;
+  background: color-mix(in srgb, var(--ink) 2%, transparent);
+  border-radius: var(--r-xs);
 `;
 
 const ItemIcon = styled.div<{ $rarity: Rarity }>`
@@ -300,7 +304,7 @@ const ItemIcon = styled.div<{ $rarity: Rarity }>`
   justify-content: center;
   background: ${(p) => `${RARITY_COLORS[p.$rarity].color}15`};
   border: 1px solid ${(p) => `${RARITY_COLORS[p.$rarity].color}30`};
-  border-radius: 6px;
+  border-radius: var(--r-xs);
   color: ${(p) => RARITY_COLORS[p.$rarity].color};
 `;
 
@@ -312,7 +316,7 @@ const ItemInfo = styled.div`
 const ItemName = styled.div`
   font-size: 13px;
   font-weight: 500;
-  color: rgba(255, 255, 255, 0.85);
+  color: color-mix(in srgb, var(--ink) 85%, transparent);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -330,12 +334,12 @@ const ClaimButton = styled.button`
   padding: 5px 12px;
   background: ${LOUNGE_COLORS.tier1}20;
   border: 1px solid ${LOUNGE_COLORS.tier1}40;
-  border-radius: 6px;
+  border-radius: var(--r-xs);
   font-size: 11px;
   font-weight: 600;
   color: ${LOUNGE_COLORS.tier1};
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: all 0.15s var(--ease-silk);
 
   &:hover:not(:disabled) {
     background: ${LOUNGE_COLORS.tier1}30;
@@ -359,8 +363,8 @@ const ServiceItem = styled.div`
   align-items: center;
   gap: 8px;
   padding: 6px 8px;
-  background: rgba(255, 255, 255, 0.02);
-  border-radius: 6px;
+  background: color-mix(in srgb, var(--ink) 2%, transparent);
+  border-radius: var(--r-xs);
 `;
 
 const ServiceIcon = styled.div`
@@ -369,9 +373,9 @@ const ServiceIcon = styled.div`
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(255, 255, 255, 0.04);
-  border-radius: 4px;
-  color: rgba(255, 255, 255, 0.5);
+  background: color-mix(in srgb, var(--ink) 4%, transparent);
+  border-radius: var(--r-xs);
+  color: color-mix(in srgb, var(--ink) 50%, transparent);
   flex-shrink: 0;
 `;
 
@@ -384,13 +388,13 @@ const ServiceName = styled.span`
   display: block;
   font-size: 12px;
   font-weight: 500;
-  color: rgba(255, 255, 255, 0.7);
+  color: color-mix(in srgb, var(--ink) 70%, transparent);
 `;
 
 const ServiceError = styled.span`
   display: block;
   font-size: 10px;
-  color: #ef4444;
+  color: var(--danger);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -409,19 +413,19 @@ const spin = keyframes`
 
 const LinkButton = styled.button`
   padding: 4px 10px;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 4px;
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
+  border: 1px solid color-mix(in srgb, var(--ink) 10%, transparent);
+  border-radius: var(--r-xs);
   font-size: 11px;
   font-weight: 500;
-  color: rgba(255, 255, 255, 0.6);
+  color: color-mix(in srgb, var(--ink) 60%, transparent);
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: all 0.15s var(--ease-silk);
 
   &:hover {
-    background: rgba(255, 255, 255, 0.1);
-    border-color: rgba(255, 255, 255, 0.2);
-    color: rgba(255, 255, 255, 0.8);
+    background: color-mix(in srgb, var(--ink) 10%, transparent);
+    border-color: color-mix(in srgb, var(--ink) 20%, transparent);
+    color: color-mix(in srgb, var(--ink) 80%, transparent);
   }
 `;
 
@@ -432,7 +436,7 @@ const LinkedBadge = styled.div`
   padding: 4px 8px;
   background: rgba(34, 197, 94, 0.1);
   border: 1px solid rgba(34, 197, 94, 0.2);
-  border-radius: 4px;
+  border-radius: var(--r-xs);
   font-size: 10px;
   font-weight: 500;
   color: #22c55e;
@@ -443,7 +447,7 @@ const LinkingIndicator = styled.div`
   align-items: center;
   justify-content: center;
   padding: 4px;
-  color: rgba(255, 255, 255, 0.5);
+  color: color-mix(in srgb, var(--ink) 50%, transparent);
 
   svg {
     animation: ${spin} 1s linear infinite;
@@ -455,7 +459,7 @@ const ErrorIndicator = styled.div`
   align-items: center;
   justify-content: center;
   padding: 4px;
-  color: #ef4444;
+  color: var(--danger);
 `;
 
 const EmptyState = styled.div`
@@ -464,7 +468,7 @@ const EmptyState = styled.div`
   justify-content: center;
   gap: 8px;
   padding: 16px;
-  color: rgba(255, 255, 255, 0.4);
+  color: color-mix(in srgb, var(--ink) 40%, transparent);
   font-size: 13px;
 
   svg {

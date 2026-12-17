@@ -42,9 +42,9 @@ const wobble = keyframes`
 
 const Card = styled.div`
   position: relative;
-  background: linear-gradient(135deg, rgba(144, 116, 242, 0.15) 0%, rgba(99, 102, 241, 0.1) 100%);
-  border: 1px solid rgba(144, 116, 242, 0.3);
-  border-radius: 16px;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--lilac) 15%, transparent) 0%, color-mix(in srgb, var(--lilac) 10%, transparent) 100%);
+  border: 1px solid color-mix(in srgb, var(--lilac) 30%, transparent);
+  border-radius: var(--r-md);
   padding: 24px;
   display: flex;
   flex-direction: column;
@@ -52,16 +52,43 @@ const Card = styled.div`
   gap: 8px;
   cursor: pointer;
   overflow: hidden;
-  transition: all 0.3s ease;
+  transition:
+    transform var(--dur-hover) var(--ease-silk),
+    border-color var(--dur-micro) var(--ease-silk);
 
-  &:hover {
-    border-color: rgba(144, 116, 242, 0.6);
-    transform: translateY(-4px);
-    box-shadow: 0 8px 32px rgba(144, 116, 242, 0.3);
+  /* lilac glow, pre-painted; only its opacity animates */
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    box-shadow: inset 0 0 32px color-mix(in srgb, var(--lilac) 30%, transparent);
+    opacity: 0;
+    transition: opacity var(--dur-hover) var(--ease-silk);
+    pointer-events: none;
   }
 
-  &:hover > div:first-child {
-    animation: ${wobble} 0.5s ease-in-out;
+  @media (hover: hover) {
+    &:hover {
+      border-color: color-mix(in srgb, var(--lilac) 60%, transparent);
+      transform: translateY(-4px);
+    }
+
+    &:hover::after {
+      opacity: 1;
+    }
+  }
+
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    &:hover > div:first-child {
+      animation: ${wobble} 0.5s ease-in-out;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &:hover {
+      transform: none;
+    }
   }
 `;
 
@@ -73,14 +100,13 @@ const BoxIcon = styled.div`
 const BoxName = styled.div`
   font-size: 14px;
   font-weight: 600;
-  color: ${(p) => p.theme.contrast};
+  color: var(--ink);
   text-align: center;
 `;
 
 const BoxHint = styled.div`
   font-size: 11px;
-  color: ${(p) => p.theme.textColor};
-  opacity: 0.5;
+  color: var(--ink-faint);
 `;
 
 const Shimmer = styled.div`
@@ -92,7 +118,7 @@ const Shimmer = styled.div`
   background: linear-gradient(
     90deg,
     transparent 0%,
-    rgba(144, 116, 242, 0.08) 50%,
+    color-mix(in srgb, var(--lilac) 8%, transparent) 50%,
     transparent 100%
   );
   animation: ${shimmer} 3s ease-in-out infinite;

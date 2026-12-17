@@ -8,6 +8,7 @@ import styled from "styled-components";
 import { LOUNGE_COLORS } from "@/constants/theme";
 import type { getUserContributions as getUserContributionsAction } from "@/src/db/actions/profile";
 import { getUserContributions } from "@/src/db/client/profile";
+import { formatMinutes } from "../learn/card-media";
 
 type Contribution = Awaited<ReturnType<typeof getUserContributionsAction>>[number];
 
@@ -121,7 +122,7 @@ export function ContributionsModal({ isOpen, onClose, userId, userName }: Contri
                             {post.readTimeMins && (
                               <MetaItem>
                                 <Clock size={12} />
-                                {post.readTimeMins} min read
+                                {formatMinutes(post.readTimeMins)}
                               </MetaItem>
                             )}
                             {post.publishedAt && (
@@ -165,7 +166,7 @@ const Overlay = styled(m.div)`
 const Modal = styled(m.div)`
   background: rgba(20, 17, 32, 0.98);
   border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 16px;
+  border-radius: var(--r-md);
   width: 100%;
   max-width: 600px;
   max-height: 80vh;
@@ -200,10 +201,10 @@ const CloseButton = styled.button`
   height: 36px;
   border: none;
   background: rgba(255, 255, 255, 0.05);
-  border-radius: 8px;
+  border-radius: var(--r-xs);
   color: rgba(255, 255, 255, 0.6);
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: all 0.15s var(--ease-silk);
 
   &:hover {
     background: rgba(255, 255, 255, 0.1);
@@ -257,20 +258,20 @@ const ContributionCard = styled(Link)`
   padding: 16px;
   background: rgba(255, 255, 255, 0.03);
   border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 12px;
+  border-radius: var(--r-sm);
   text-decoration: none;
-  transition: all 0.15s ease;
+  transition: all 0.15s var(--ease-silk);
 
   &:hover {
     background: rgba(255, 255, 255, 0.06);
-    border-color: rgba(144, 116, 242, 0.3);
+    border-color: color-mix(in srgb, var(--lilac) 30%, transparent);
   }
 `;
 
 const CoverImage = styled.img`
   width: 100px;
   height: 70px;
-  border-radius: 8px;
+  border-radius: var(--r-xs);
   object-fit: cover;
   flex-shrink: 0;
 `;
@@ -296,10 +297,10 @@ const RoleBadge = styled.span<{ $role: "author" | "collaborator" }>`
   font-size: 9px;
   font-weight: 600;
   text-transform: uppercase;
-  border-radius: 4px;
+  border-radius: var(--r-xs);
   margin-left: 4px;
   background: ${(p) =>
-    p.$role === "author" ? "rgba(144, 116, 242, 0.2)" : "rgba(255, 184, 0, 0.2)"};
+    p.$role === "author" ? "color-mix(in srgb, var(--lilac) 20%, transparent)" : "rgba(255, 184, 0, 0.2)"};
   color: ${(p) => (p.$role === "author" ? LOUNGE_COLORS.tier1 : "#ffb800")};
 `;
 

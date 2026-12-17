@@ -4,7 +4,7 @@
 }
 
 #nprogress .bar {
-  background: #9074f2;
+  background: var(--grad-rosewater);
 
   position: fixed;
   z-index: 1031;
@@ -15,7 +15,7 @@
   height: 2px;
 }
 
-/* Fancy blur effect */
+/* Soft rose glow at the leading edge */
 #nprogress .peg {
   display: block;
   position: absolute;
@@ -23,8 +23,8 @@
   width: 100px;
   height: 100%;
   box-shadow:
-    0 0 15px 2px #9074f2,
-    0 0 5px #9074f2;
+    0 0 10px var(--rose-fill),
+    0 0 5px var(--rose-fill);
   opacity: 1;
 
   -webkit-transform: rotate(3deg) translate(0px, -4px);

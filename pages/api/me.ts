@@ -1,40 +1,15 @@
-import { getAuth } from "@clerk/nextjs/server";
-import { eq } from "drizzle-orm";
 import type { NextApiRequest, NextApiResponse } from "next";
-import { db } from "@/src/db";
-import { users } from "@/src/db/schema";
+import { getCurrentUserApi } from "@/src/db/api-auth";
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   if (req.method !== "GET") {
     return res.status(405).json({ error: "Method not allowed" });
   }
 
-  const { userId: clerkId } = getAuth(req);
-  if (!clerkId) {
-    return res.status(200).json(null);
-  }
+  res.setHeader("Cache-Control", "private, no-store");
 
-  let user = await db.query.users.findFirst({
-    where: eq(users.clerkId, clerkId),
-  });
-
-  // Auto-create on first auth (dev environments where webhooks aren't set up)
-  if (!user) {
-    const [newUser] = await db
-      .insert(users)
-      .values({
-        clerkId,
-        displayName: "User",
-        isCreator: clerkId === process.env.CREATOR_CLERK_ID,
-      })
-      .onConflictDoUpdate({
-        target: users.clerkId,
-        set: { clerkId },
-      })
-      .returning();
-    user = newUser;
-  }
-
+  // Signed out → null. First request after sign-in creates the row if needed.
+  const user = await getCurrentUserApi(req);
   if (!user) {
     return res.status(200).json(null);
   }
@@ -46,5 +21,14 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     username: user.username,
     isCreator: user.isCreator,
     role: user.role,
+    email: user.email,
+    showConnections: user.showConnections,
+    // Linked accounts (app-owned; no longer login providers)
+    connections: {
+      discord: user.discordId ? { id: user.discordId, username: user.discordUsername } : null,
+      twitch: user.twitchUsername ? { username: user.twitchUsername } : null,
+      roblox: user.robloxUserId ? { id: user.robloxUserId, username: user.robloxUsername } : null,
+      fluxer: user.fluxerId ? { id: user.fluxerId } : null,
+    },
   });
 }

@@ -1,13 +1,14 @@
-import { Link, Text, Title } from "../components/generics";
-import { MinimalView } from "../components/layout/minimal";
-import { ROUTES } from "../constants/routes";
+import Head from "next/head";
+import { NotFound } from "@/components/editorial/NotFound";
 
-export default function NotFound() {
+/** Pages Router 404 — the same page app/not-found.tsx renders for unknown URLs */
+export default function NotFoundPage() {
   return (
-    <MinimalView>
-      <Title>Oops!</Title>
-      <Text>We couldn't what you were looking for.</Text>
-      <Link href={ROUTES.ROOT}>Back to the homepage</Link>
-    </MinimalView>
+    <>
+      <Head>
+        <title>Not found | Nevulo</title>
+      </Head>
+      <NotFound />
+    </>
   );
 }

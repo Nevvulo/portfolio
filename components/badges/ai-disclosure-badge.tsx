@@ -83,10 +83,10 @@ const BadgeContainer = styled.div<{ $size: string }>`
   padding: ${(p) => (p.$size === "small" ? "2px 6px" : "4px 10px")};
   background: rgba(128, 128, 128, 0.15);
   border: 1px solid rgba(128, 128, 128, 0.25);
-  border-radius: 4px;
+  border-radius: var(--r-xs);
   font-size: ${(p) => (p.$size === "small" ? "10px" : "12px")};
   color: #888;
-  transition: all 0.2s ease;
+  transition: all 0.2s var(--ease-silk);
   cursor: pointer;
 
   &:hover {

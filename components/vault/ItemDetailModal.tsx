@@ -2,8 +2,9 @@ import { useMutation } from "@tanstack/react-query";
 import { Download, Key, Sparkles, X } from "lucide-react";
 import { useState } from "react";
 import styled from "styled-components";
-import { useConsumableItem as consumeItem } from "@/src/db/client/inventory";
 import { RARITY_COLORS, type Rarity } from "../../constants/rarity";
+import { Button } from "@/components/ui/Button";
+import { useConsumableItem } from "@/src/db/client/inventory";
 
 interface ItemDetailModalProps {
   entry: {
@@ -30,7 +31,7 @@ interface ItemDetailModalProps {
 
 export function ItemDetailModal({ entry, onClose }: ItemDetailModalProps) {
   const useItemMutation = useMutation({
-    mutationFn: (inventoryEntryId: number) => consumeItem(inventoryEntryId),
+    mutationFn: (inventoryEntryId: number) => useConsumableItem(inventoryEntryId),
   });
   const [using, setUsing] = useState(false);
   const [showCode, setShowCode] = useState(false);
@@ -77,7 +78,9 @@ export function ItemDetailModal({ entry, onClose }: ItemDetailModalProps) {
             <MetaItem>Type: {item.type}</MetaItem>
             {item.category && <MetaItem>Category: {item.category}</MetaItem>}
             {entry.quantity > 1 && <MetaItem>Quantity: {entry.quantity}</MetaItem>}
-            <MetaItem>Acquired: {new Date(entry.acquiredAt).toLocaleDateString()}</MetaItem>
+            <MetaItem>
+              Acquired: {new Date(entry.acquiredAt).toLocaleDateString()}
+            </MetaItem>
           </MetaRow>
 
           {entry.isUsed && <UsedBanner>This item has been used</UsedBanner>}
@@ -96,9 +99,9 @@ export function ItemDetailModal({ entry, onClose }: ItemDetailModalProps) {
             )}
 
             {item.isConsumable && !entry.isUsed && (
-              <UseButton onClick={handleUse} disabled={using}>
+              <Button size="sm" onClick={handleUse} disabled={using}>
                 {using ? "Using..." : "Use Item"}
-              </UseButton>
+              </Button>
             )}
           </Actions>
 
@@ -125,9 +128,9 @@ const Overlay = styled.div`
 `;
 
 const Modal = styled.div`
-  background: ${(p) => p.theme.background};
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 16px;
+  background: var(--bg-raised);
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-md);
   width: 100%;
   max-width: 440px;
   max-height: 90vh;
@@ -140,13 +143,19 @@ const CloseBtn = styled.button`
   top: 12px;
   right: 12px;
   padding: 8px;
-  background: rgba(0, 0, 0, 0.3);
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
   border: none;
-  border-radius: 8px;
-  color: white;
+  border-radius: var(--r-xs);
+  color: var(--ink-muted);
   cursor: pointer;
   z-index: 1;
-  &:hover { background: rgba(0, 0, 0, 0.5); }
+  transition:
+    color var(--dur-micro) var(--ease-silk),
+    background-color var(--dur-micro) var(--ease-silk);
+  &:hover {
+    color: var(--ink);
+    background: color-mix(in srgb, var(--ink) 10%, transparent);
+  }
 `;
 
 const RarityBar = styled.div<{ $gradient: string }>`
@@ -167,13 +176,13 @@ const PreviewImage = styled.img`
   width: 100%;
   max-height: 200px;
   object-fit: contain;
-  border-radius: 8px;
+  border-radius: var(--r-xs);
 `;
 
 const IconPlaceholder = styled.div<{ $color: string }>`
   width: 80px;
   height: 80px;
-  border-radius: 16px;
+  border-radius: var(--r-md);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -182,10 +191,9 @@ const IconPlaceholder = styled.div<{ $color: string }>`
 `;
 
 const RarityLabel = styled.div<{ $color: string }>`
-  font-size: 11px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 1px;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: lowercase;
   color: ${(p) => p.$color};
 `;
 
@@ -193,14 +201,14 @@ const ItemName = styled.h2`
   margin: 0;
   font-size: 24px;
   font-weight: 700;
-  color: ${(p) => p.theme.contrast};
+  color: var(--ink);
   text-align: center;
 `;
 
 const ItemDescription = styled.p`
   margin: 0;
   font-size: 14px;
-  color: ${(p) => p.theme.textColor};
+  color: var(--ink-muted);
   text-align: center;
   line-height: 1.5;
 `;
@@ -214,20 +222,19 @@ const MetaRow = styled.div`
 
 const MetaItem = styled.span`
   padding: 4px 10px;
-  background: rgba(255, 255, 255, 0.05);
-  border-radius: 6px;
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
+  border-radius: var(--r-xs);
   font-size: 12px;
-  color: ${(p) => p.theme.textColor};
+  color: var(--ink-muted);
   text-transform: capitalize;
 `;
 
 const UsedBanner = styled.div`
   padding: 8px 16px;
-  background: rgba(255, 255, 255, 0.05);
-  border-radius: 8px;
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
+  border-radius: var(--r-xs);
   font-size: 13px;
-  color: ${(p) => p.theme.textColor};
-  opacity: 0.7;
+  color: var(--ink-faint);
 `;
 
 const Actions = styled.div`
@@ -241,40 +248,26 @@ const ActionButton = styled.button`
   align-items: center;
   gap: 6px;
   padding: 10px 16px;
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.15);
-  border-radius: 8px;
-  color: ${(p) => p.theme.contrast};
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--r-xs);
+  color: var(--ink);
   font-size: 13px;
   font-weight: 500;
   cursor: pointer;
-  transition: all 0.2s;
-  &:hover { background: rgba(255, 255, 255, 0.12); }
-`;
-
-const UseButton = styled.button`
-  padding: 10px 20px;
-  background: linear-gradient(135deg, #9074f2 0%, #6366f1 100%);
-  border: none;
-  border-radius: 8px;
-  color: white;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.2s;
-  &:hover:not(:disabled) { transform: translateY(-1px); }
-  &:disabled { opacity: 0.5; cursor: not-allowed; }
+  transition: background-color var(--dur-micro) var(--ease-silk);
+  &:hover { background: color-mix(in srgb, var(--ink) 9%, transparent); }
 `;
 
 const CodeBlock = styled.div`
   width: 100%;
   padding: 12px;
-  background: rgba(0, 0, 0, 0.3);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 8px;
-  font-family: monospace;
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-xs);
+  font-family: var(--font-mono);
   font-size: 14px;
-  color: #22c55e;
+  color: var(--ink);
   word-break: break-all;
   user-select: all;
 `;

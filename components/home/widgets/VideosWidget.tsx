@@ -1,3 +1,4 @@
+import { scrollBehavior } from "@/lib/motion";
 import { useQuery as useRQ } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight, Play, Video } from "lucide-react";
 import Image from "next/image";
@@ -9,16 +10,7 @@ import { WidgetContainer } from "./WidgetContainer";
 
 interface VideosWidgetProps {
   /** Pre-fetched posts to avoid duplicate subscriptions. Falls back to own query if not provided. */
-  posts?: Array<{
-    id: number;
-    slug: string;
-    title: string;
-    contentType: string;
-    coverImage?: string | null;
-    youtubeId?: string | null;
-    labels: string[];
-    publishedAt?: Date | string | null;
-  }>;
+  posts?: Array<{ id: number; slug: string; title: string; contentType: string; coverImage?: string | null; youtubeId?: string | null; labels: string[]; publishedAt?: Date | string | null }>;
 }
 
 export function VideosWidget({ posts: externalPosts }: VideosWidgetProps = {}) {
@@ -29,11 +21,10 @@ export function VideosWidget({ posts: externalPosts }: VideosWidgetProps = {}) {
     staleTime: 30_000,
   });
   const allPosts = externalPosts ?? fetchedPosts;
-  const videoPosts =
-    allPosts
-      ?.filter((p) => p.contentType === "video")
-      .sort((a, b) => Number(b.publishedAt ?? 0) - Number(a.publishedAt ?? 0))
-      .slice(0, 10) ?? [];
+  const videoPosts = allPosts
+    ?.filter((p) => p.contentType === "video")
+    .sort((a, b) => new Date(b.publishedAt ?? 0).getTime() - new Date(a.publishedAt ?? 0).getTime())
+    .slice(0, 10) ?? [];
 
   const carouselRef = useRef<HTMLDivElement>(null);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
@@ -52,11 +43,11 @@ export function VideosWidget({ posts: externalPosts }: VideosWidgetProps = {}) {
     const scrollAmount = 280;
     carouselRef.current.scrollBy({
       left: direction === "left" ? -scrollAmount : scrollAmount,
-      behavior: "smooth",
+      behavior: scrollBehavior(),
     });
   };
 
-  const handlePreview = useCallback((e: React.MouseEvent, youtubeId: string | null | undefined) => {
+  const handlePreview = useCallback((e: React.MouseEvent, youtubeId: string | undefined) => {
     if (!youtubeId) return;
     e.preventDefault();
     e.stopPropagation();
@@ -68,13 +59,7 @@ export function VideosWidget({ posts: externalPosts }: VideosWidgetProps = {}) {
   }
 
   return (
-    <WidgetContainer
-      title="Videos"
-      icon={<Video size={16} />}
-      fullWidth
-      noPadding
-      headerAction={<Link href="/learn?type=video">View all</Link>}
-    >
+    <WidgetContainer title="Videos" icon={<Video size={16} />} fullWidth noPadding headerAction={<Link href="/learn?type=video">View all</Link>}>
       <CarouselContainer>
         {canScrollLeft && (
           <ScrollButton $direction="left" onClick={() => scroll("left")}>
@@ -83,25 +68,17 @@ export function VideosWidget({ posts: externalPosts }: VideosWidgetProps = {}) {
         )}
         <Carousel ref={carouselRef} onScroll={handleScroll}>
           {videoPosts.map((video) => {
-            const isShort = (video.labels as string[] | undefined)?.includes("short");
+            const isShort = video.labels?.includes("short");
             const isPreviewing = previewId === video.youtubeId;
             return (
               <VideoCardWrapper key={video.id} $isShort={isShort}>
                 {isPreviewing && video.youtubeId ? (
                   <EmbedContainer $isShort={isShort}>
                     <iframe
-                      title={video.title}
                       src={`https://www.youtube.com/embed/${video.youtubeId}?autoplay=1&mute=1`}
                       allow="autoplay; encrypted-media"
                       allowFullScreen
-                      style={{
-                        position: "absolute",
-                        inset: 0,
-                        width: "100%",
-                        height: "100%",
-                        border: "none",
-                        borderRadius: "10px",
-                      }}
+                      style={{ position: "absolute", inset: 0, width: "100%", height: "100%", border: "none", borderRadius: "10px" }}
                     />
                   </EmbedContainer>
                 ) : (
@@ -173,16 +150,16 @@ const ScrollButton = styled.button<{ $direction: "left" | "right" }>`
   align-items: center;
   justify-content: center;
   background: ${(props) => props.theme.postBackground};
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  border: 1px solid color-mix(in srgb, var(--ink) 10%, transparent);
   border-radius: 50%;
   color: ${(props) => props.theme.contrast};
   cursor: pointer;
   z-index: 2;
-  transition: all 0.2s ease;
+  transition: all 0.2s var(--ease-silk);
 
   &:hover {
-    background: rgba(255, 255, 255, 0.1);
-    border-color: rgba(255, 255, 255, 0.2);
+    background: color-mix(in srgb, var(--ink) 10%, transparent);
+    border-color: color-mix(in srgb, var(--ink) 20%, transparent);
   }
 `;
 
@@ -196,10 +173,10 @@ const ThumbnailContainer = styled.div<{ $isShort?: boolean }>`
   position: relative;
   width: 100%;
   aspect-ratio: ${(props) => (props.$isShort ? "9 / 16" : "16 / 14")};
-  border-radius: 10px;
+  border-radius: var(--r-sm);
   overflow: hidden;
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid rgba(255, 255, 255, 0.06);
+  background: color-mix(in srgb, var(--ink) 3%, transparent);
+  border: 1px solid color-mix(in srgb, var(--ink) 6%, transparent);
   cursor: pointer;
 `;
 
@@ -207,7 +184,7 @@ const EmbedContainer = styled.div<{ $isShort?: boolean }>`
   position: relative;
   width: 100%;
   aspect-ratio: ${(props) => (props.$isShort ? "9 / 16" : "16 / 14")};
-  border-radius: 10px;
+  border-radius: var(--r-sm);
   overflow: hidden;
   background: #000;
 `;
@@ -220,7 +197,7 @@ const PlayOverlay = styled.div`
   justify-content: center;
   background: rgba(0, 0, 0, 0.3);
   opacity: 0;
-  transition: opacity 0.2s ease;
+  transition: opacity 0.2s var(--ease-silk);
 
   ${ThumbnailContainer}:hover & {
     opacity: 1;
@@ -256,3 +233,4 @@ const VideoTitleLink = styled(Link)`
     text-decoration: underline;
   }
 `;
+

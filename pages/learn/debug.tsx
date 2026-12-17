@@ -1,4 +1,4 @@
-import { useUser } from "@clerk/nextjs";
+import { useUser } from "@/src/lib/auth";
 import { useQuery as useRQ } from "@tanstack/react-query";
 import Head from "next/head";
 import { useEffect, useState } from "react";
@@ -154,7 +154,8 @@ export default function LearnDebug() {
       <SimpleNavbar />
       <Container>
         <Head>
-          <title>Learn Debug - Ranking Visibility</title>
+          <title>Learn debug | Nevulo</title>
+          <meta name="robots" content="noindex, nofollow" key="robots" />
         </Head>
 
         <Header>
@@ -292,16 +293,16 @@ const Controls = styled.div`
 
 const ToggleButton = styled.button<{ $active: boolean }>`
   padding: 12px 24px;
-  border-radius: 8px;
-  border: 1px solid ${(p) => (p.$active ? "#f59e0b" : "rgba(144, 116, 242, 0.4)")};
-  background: ${(p) => (p.$active ? "rgba(245, 158, 11, 0.2)" : "rgba(144, 116, 242, 0.1)")};
+  border-radius: var(--r-xs);
+  border: 1px solid ${(p) => (p.$active ? "#f59e0b" : "color-mix(in srgb, var(--lilac) 40%, transparent)")};
+  background: ${(p) => (p.$active ? "rgba(245, 158, 11, 0.2)" : "color-mix(in srgb, var(--lilac) 10%, transparent)")};
   color: ${(p) => p.theme.contrast};
   font-size: 14px;
   cursor: pointer;
   transition: all 0.2s;
 
   &:hover {
-    background: ${(p) => (p.$active ? "rgba(245, 158, 11, 0.3)" : "rgba(144, 116, 242, 0.2)")};
+    background: ${(p) => (p.$active ? "rgba(245, 158, 11, 0.3)" : "color-mix(in srgb, var(--lilac) 20%, transparent)")};
   }
 `;
 
@@ -315,7 +316,7 @@ const MetaSection = styled.div`
 const MetaCard = styled.div`
   background: rgba(255, 255, 255, 0.05);
   border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 12px;
+  border-radius: var(--r-sm);
   padding: 16px 24px;
   min-width: 120px;
 `;
@@ -347,10 +348,10 @@ const PostCard = styled.div<{ $isFeatured: boolean }>`
   align-items: start;
   background: ${(p) =>
     p.$isFeatured
-      ? "linear-gradient(135deg, rgba(144, 116, 242, 0.15) 0%, rgba(144, 116, 242, 0.05) 100%)"
+      ? "linear-gradient(135deg, color-mix(in srgb, var(--lilac) 15%, transparent) 0%, color-mix(in srgb, var(--lilac) 5%, transparent) 100%)"
       : "rgba(255, 255, 255, 0.03)"};
-  border: 1px solid ${(p) => (p.$isFeatured ? "rgba(144, 116, 242, 0.4)" : "rgba(255, 255, 255, 0.1)")};
-  border-radius: 12px;
+  border: 1px solid ${(p) => (p.$isFeatured ? "color-mix(in srgb, var(--lilac) 40%, transparent)" : "rgba(255, 255, 255, 0.1)")};
+  border-radius: var(--r-sm);
   padding: 16px;
 
   @media (max-width: 900px) {
@@ -362,7 +363,7 @@ const PostCard = styled.div<{ $isFeatured: boolean }>`
 const RankBadge = styled.div<{ $rank: number }>`
   width: 48px;
   height: 48px;
-  border-radius: 12px;
+  border-radius: var(--r-sm);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -402,14 +403,14 @@ const PostMeta = styled.div`
 
 const Tag = styled.span<{ $type: string }>`
   padding: 2px 8px;
-  border-radius: 4px;
+  border-radius: var(--r-xs);
   font-size: 11px;
   font-weight: 600;
   text-transform: uppercase;
   background: ${(p) => {
     if (p.$type === "article") return "rgba(59, 130, 246, 0.2)";
-    if (p.$type === "video") return "rgba(239, 68, 68, 0.2)";
-    if (p.$type === "featured") return "rgba(144, 116, 242, 0.3)";
+    if (p.$type === "video") return "color-mix(in srgb, var(--danger) 20%, transparent)";
+    if (p.$type === "featured") return "color-mix(in srgb, var(--lilac) 30%, transparent)";
     if (p.$type === "large") return "rgba(34, 197, 94, 0.2)";
     if (p.$type === "medium") return "rgba(249, 115, 22, 0.2)";
     return "rgba(255, 255, 255, 0.1)";
@@ -491,9 +492,9 @@ const RankChange = styled.span<{ $change: number }>`
 const ReasonBox = styled.div<{ $isFeatured: boolean }>`
   margin-top: 8px;
   padding: 8px 12px;
-  border-radius: 6px;
+  border-radius: var(--r-xs);
   font-size: 11px;
-  background: ${(p) => (p.$isFeatured ? "rgba(144, 116, 242, 0.2)" : "rgba(255, 255, 255, 0.05)")};
+  background: ${(p) => (p.$isFeatured ? "color-mix(in srgb, var(--lilac) 20%, transparent)" : "rgba(255, 255, 255, 0.05)")};
   color: ${(p) => (p.$isFeatured ? "#a78bfa" : p.theme.textColor)};
   font-family: var(--font-sans);
 `;

@@ -3,59 +3,70 @@
  * Extracted from the former nevulounge constants for site-wide use.
  */
 
-// Styled-components global themes
+export type ThemeMode = "dark" | "light";
+
+// `theme.mode` is the only sanctioned way to branch on the active theme in
+// styled-components (never compare colour values). New code should prefer the
+// CSS tokens in styles/tokens.css, which need no branching at all.
+declare module "styled-components" {
+  interface DefaultTheme {
+    mode: ThemeMode;
+  }
+}
+
+// Colour keys that are only ever used whole as a CSS value (never
+// hex-concatenated or parsed) point at CSS tokens, which resolve to the §2.3
+// value for each mode. The styled-components CSS is always SSR'd from
+// DarkTheme (useTheme starts at "dark"), but html[data-theme] is set before
+// first paint, so these rules are already right in light mode before
+// hydration, and inside a nested [data-theme] subtree. Both themes share them.
+const TOKEN_COLOURS = {
+  backgroundSecondary: "var(--theme-bg-secondary)",
+  foreground: "var(--ink)",
+  textColor: "var(--theme-text)",
+  textMuted: "var(--ink-faint)",
+  border: "var(--hairline)",
+  postBackground: "var(--surface)",
+  postImageLoadingBackground: "var(--theme-image-loading)",
+  postDescriptionText: "var(--theme-text-desc)",
+  postImageBoxShadow: "var(--theme-image-shadow)",
+  difficultyBeginnerBackground: "var(--theme-difficulty-beginner)",
+  difficultyIntermediateBackground: "var(--theme-difficulty-intermediate)",
+  difficultyAdvancedBackground: "var(--theme-difficulty-advanced)",
+  menuBackground: "var(--theme-menu-bg)",
+  menuBorder: "var(--hairline)",
+  menuShadow: "var(--theme-menu-shadow)",
+  navbarBackground: "var(--theme-navbar-bg)",
+  navbarBorder: "var(--surface-border)",
+};
+
+// Styled-components global themes (Rosewater Folio). The colours left as
+// literals get concatenated: `contrast` is a 6-digit hex in both modes so
+// `${theme.contrast}NN` stays a valid colour, `background` and `linkColor`
+// take alpha suffixes too, and the shimmer value is an rgb() triplet. The
+// subscription gold is semantic and unchanged.
 export const DarkTheme = {
-  background: "#100d1b",
-  backgroundSecondary: "rgba(17, 17, 17, 0.8)",
-  foreground: "#fff",
-  contrast: "#fff",
+  mode: "dark" as const,
+  ...TOKEN_COLOURS,
+  background: "#140b17",
+  contrast: "#fbf3f6",
   pure: "#fff",
-  textColor: "#bdbdbd",
-  textMuted: "rgba(255, 255, 255, 0.5)",
-  border: "rgba(255, 255, 255, 0.1)",
-  postBackground: "rgba(38, 32, 58, 0.7)",
-  postImageLoadingBackground: "#1c1730",
-  postImageLoadingBackgroundShimmerRgb: "42, 35, 66",
-  postDescriptionText: "rgb(174 174 174)",
-  linkColor: "#9074f2",
-  postImageBoxShadow: "rgba(0, 0, 0, 0.5)",
+  postImageLoadingBackgroundShimmerRgb: "54, 32, 60",
+  linkColor: "#f5a3c7",
   subscriptionBackground: "rgba(247, 190, 92, 0.2)",
   subscriptionText: "#f7be5c",
-  difficultyBeginnerBackground: "#2d6b4f",
-  difficultyIntermediateBackground: "#3d5a80",
-  difficultyAdvancedBackground: "#7b3b5c",
-  menuBackground: "rgba(17, 17, 17, 0.98)",
-  menuBorder: "rgba(79, 77, 193, 0.2)",
-  menuShadow: "rgba(0, 0, 0, 0.3)",
-  navbarBackground: "rgba(17, 17, 17, 0.8)",
-  navbarBorder: "rgba(79, 77, 193, 0.1)",
 };
 
 export const LightTheme = {
-  background: "#fff",
-  backgroundSecondary: "rgba(255, 255, 255, 0.95)",
-  foreground: "#212121",
-  contrast: "#000",
+  mode: "light" as const,
+  ...TOKEN_COLOURS,
+  background: "#fbf6f3",
+  contrast: "#2a1630",
   pure: "#fff",
-  textColor: "#212121",
-  textMuted: "rgba(0, 0, 0, 0.5)",
-  border: "rgba(0, 0, 0, 0.1)",
-  linkColor: "#9074f2",
-  postBackground: "rgb(218 211 245 / 17%)",
-  postImageLoadingBackground: "#e2e1e8",
-  postImageLoadingBackgroundShimmerRgb: "182, 180, 194",
-  postDescriptionText: "rgb(76 76 76)",
-  postImageBoxShadow: "rgba(210, 210, 210, 0.5)",
+  linkColor: "#a82a62",
+  postImageLoadingBackgroundShimmerRgb: "226, 208, 218",
   subscriptionBackground: "rgba(247, 190, 92, 0.4)",
   subscriptionText: "#916a0f",
-  difficultyBeginnerBackground: "rgb(0 128 11 / 68%)",
-  difficultyIntermediateBackground: "rgb(0 29 178 / 52%)",
-  difficultyAdvancedBackground: "rgb(204 52 34 / 71%)",
-  menuBackground: "rgba(255, 255, 255, 0.98)",
-  menuBorder: "rgba(79, 77, 193, 0.25)",
-  menuShadow: "rgba(0, 0, 0, 0.15)",
-  navbarBackground: "rgba(255, 255, 255, 0.9)",
-  navbarBorder: "rgba(79, 77, 193, 0.15)",
 };
 
 // Creator Discord ID for admin checks
@@ -84,7 +95,7 @@ export const BRAND_COLORS = {
   dnd: "#ef4444",
 
   // Glassmorphic (dark theme defaults - use BRAND_THEME for theme-aware)
-  glassBackground: "rgba(16, 13, 27, 0.85)",
+  glassBackground: "rgba(20, 11, 23, 0.85)",
   glassBorder: "rgba(144, 116, 242, 0.2)",
   glassHighlight: "rgba(255, 255, 255, 0.05)",
   glassShadow: "0 4px 30px rgba(0, 0, 0, 0.3)",
@@ -106,8 +117,8 @@ export const LOUNGE_COLORS = BRAND_COLORS;
 // Theme-aware colors
 export const BRAND_THEME = {
   dark: {
-    background: "#100d1b",
-    backgroundSecondary: "rgba(16, 13, 27, 0.95)",
+    background: "#140b17",
+    backgroundSecondary: "rgba(20, 11, 23, 0.95)",
     text: "#fff",
     textSecondary: "rgba(255, 255, 255, 0.7)",
     textMuted: "rgba(255, 255, 255, 0.5)",
@@ -118,7 +129,7 @@ export const BRAND_THEME = {
     inputBackground: "rgba(0, 0, 0, 0.3)",
   },
   light: {
-    background: "#f8f7fc",
+    background: "#fbf6f3",
     backgroundSecondary: "#ffffff",
     text: "#1a1625",
     textSecondary: "rgba(26, 22, 37, 0.75)",

@@ -1,6 +1,7 @@
 import { Download, X } from "lucide-react";
 import { useEffect } from "react";
 import styled from "styled-components";
+import { Button } from "@/components/ui/Button";
 import { DocumentPreview } from "./DocumentPreview";
 import { PdfPreview } from "./PdfPreview";
 import type { VaultItem } from "./VaultCard";
@@ -55,12 +56,18 @@ export function PreviewModal({ item, onClose }: PreviewModalProps) {
           <ModalTitle>{item.title}</ModalTitle>
           <HeaderActions>
             {item.fileUrl && (
-              <DownloadButton as="a" href={item.fileUrl} download target="_blank">
-                <Download size={18} />
+              <Button
+                variant="ghost"
+                size="sm"
+                href={item.fileUrl}
+                download
+                target="_blank"
+                icon={<Download />}
+              >
                 Download
-              </DownloadButton>
+              </Button>
             )}
-            <CloseButton onClick={onClose}>
+            <CloseButton onClick={onClose} aria-label="Close preview">
               <X size={24} />
             </CloseButton>
           </HeaderActions>
@@ -75,10 +82,9 @@ export function PreviewModal({ item, onClose }: PreviewModalProps) {
             <NoPreview>
               <p>Preview not available for this file type.</p>
               {item.fileUrl && (
-                <DownloadLink href={item.fileUrl} download target="_blank">
-                  <Download size={20} />
+                <Button href={item.fileUrl} download target="_blank" trailing="download">
                   Download File
-                </DownloadLink>
+                </Button>
               )}
             </NoPreview>
           )}
@@ -91,7 +97,7 @@ export function PreviewModal({ item, onClose }: PreviewModalProps) {
 const Overlay = styled.div`
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.85);
+  background: rgba(14, 7, 15, 0.82);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -100,9 +106,10 @@ const Overlay = styled.div`
 `;
 
 const Modal = styled.div`
-  background: ${(props) => props.theme.background};
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 16px;
+  background: var(--bg-raised);
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-lg);
+  box-shadow: var(--surface-shadow);
   width: 100%;
   max-width: 1000px;
   max-height: 90vh;
@@ -115,16 +122,22 @@ const ModalHeader = styled.div`
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 16px 20px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  gap: 16px;
+  padding: 14px 16px 14px 22px;
+  border-bottom: 1px solid var(--hairline);
   flex-shrink: 0;
 `;
 
 const ModalTitle = styled.h2`
   margin: 0;
-  font-size: 18px;
-  font-weight: 600;
-  color: ${(props) => props.theme.contrast};
+  font-family: var(--font-serif-display);
+  font-style: italic;
+  font-variation-settings: var(--fr-sub);
+  font-size: 22px;
+  font-weight: 480;
+  letter-spacing: -0.012em;
+  line-height: 1.2;
+  color: var(--ink);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -133,41 +146,21 @@ const ModalTitle = styled.h2`
 const HeaderActions = styled.div`
   display: flex;
   align-items: center;
-  gap: 12px;
-`;
-
-const DownloadButton = styled.button`
-  display: inline-flex;
-  align-items: center;
   gap: 8px;
-  padding: 8px 16px;
-  background: rgba(144, 116, 242, 0.2);
-  border: 1px solid rgba(144, 116, 242, 0.3);
-  border-radius: 8px;
-  color: ${(props) => props.theme.contrast};
-  font-size: 14px;
-  font-weight: 500;
-  cursor: pointer;
-  text-decoration: none;
-  transition: all 0.2s;
-
-  &:hover {
-    background: rgba(144, 116, 242, 0.3);
-    border-color: rgba(144, 116, 242, 0.5);
-  }
 `;
 
 const CloseButton = styled.button`
+  display: inline-flex;
   padding: 8px;
   background: transparent;
   border: none;
-  color: ${(props) => props.theme.textColor};
+  border-radius: var(--r-pill);
+  color: var(--ink-muted);
   cursor: pointer;
-  opacity: 0.6;
-  transition: opacity 0.2s;
+  transition: color var(--dur-micro) var(--ease-silk);
 
   &:hover {
-    opacity: 1;
+    color: var(--ink);
   }
 `;
 
@@ -189,29 +182,11 @@ const NoPreview = styled.div`
   align-items: center;
   justify-content: center;
   padding: 64px;
-  color: ${(props) => props.theme.textColor};
+  font-family: var(--font-sans);
+  color: var(--ink-muted);
   text-align: center;
 
   p {
     margin: 0 0 24px;
-    opacity: 0.6;
-  }
-`;
-
-const DownloadLink = styled.a`
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 12px 24px;
-  background: linear-gradient(135deg, #9074f2 0%, #6366f1 100%);
-  border-radius: 8px;
-  color: white;
-  text-decoration: none;
-  font-weight: 500;
-  transition: all 0.2s;
-
-  &:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 4px 12px rgba(144, 116, 242, 0.4);
   }
 `;

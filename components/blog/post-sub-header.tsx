@@ -1,7 +1,7 @@
 import styled from "styled-components";
 
 export const PostSubheader = styled.div`
-  color: white;
+  color: var(--ink);
   display: flex;
   justify-items: center;
 
@@ -15,15 +15,17 @@ export const PostSubheader = styled.div`
     align-items: center;
     gap: 6px;
     flex-wrap: wrap;
-    color: #c4c4c4;
-    font-family: ui-serif, Georgia, Cambria, Times New Roman, Times, serif;
+    color: var(--ink-muted);
+    font-family: var(--font-serif-display);
+    font-style: italic;
+    font-variation-settings: var(--fr-text);
     font-size: 16px;
     margin: 0.5em 0.5em 0.25em 0;
     line-height: 1.5;
   }
 
   strong {
-    color: #eeeeee;
+    color: var(--ink);
     font-family: var(--font-sans);
     letter-spacing: -0.2px;
   }

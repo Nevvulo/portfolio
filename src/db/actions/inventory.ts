@@ -1,9 +1,14 @@
 "use server";
 
-import { and, desc, eq } from "drizzle-orm";
-import { getCurrentUser, requireUser } from "../auth";
+import { and, eq, desc } from "drizzle-orm";
 import { db } from "../index";
-import { tierClaimables, tierClaimRecords, userInventory, userLootboxes } from "../schema";
+import {
+  tierClaimRecords,
+  tierClaimables,
+  userInventory,
+  userLootboxes,
+} from "../schema";
+import { getCurrentUser, requireUser } from "../auth";
 
 /** Get the current user's inventory (items joined with item details). */
 export async function getMyInventory() {
@@ -25,7 +30,10 @@ export async function getMyLootboxes(opened: boolean) {
   if (!user) return null;
 
   return db.query.userLootboxes.findMany({
-    where: and(eq(userLootboxes.userId, user.id), eq(userLootboxes.isOpened, opened)),
+    where: and(
+      eq(userLootboxes.userId, user.id),
+      eq(userLootboxes.isOpened, opened),
+    ),
     orderBy: [desc(userLootboxes.deliveredAt)],
   });
 }
@@ -118,7 +126,10 @@ export async function useConsumableItem(inventoryEntryId: number) {
   const user = await requireUser();
 
   const entry = await db.query.userInventory.findFirst({
-    where: and(eq(userInventory.id, inventoryEntryId), eq(userInventory.userId, user.id)),
+    where: and(
+      eq(userInventory.id, inventoryEntryId),
+      eq(userInventory.userId, user.id),
+    ),
     with: { item: true },
   });
 
@@ -139,7 +150,10 @@ export async function openLootbox(lootboxId: number) {
   const user = await requireUser();
 
   const lootbox = await db.query.userLootboxes.findFirst({
-    where: and(eq(userLootboxes.id, lootboxId), eq(userLootboxes.userId, user.id)),
+    where: and(
+      eq(userLootboxes.id, lootboxId),
+      eq(userLootboxes.userId, user.id),
+    ),
     with: { template: true },
   });
 
@@ -151,12 +165,12 @@ export async function openLootbox(lootboxId: number) {
   if (lootbox.customItems) {
     itemIds = lootbox.customItems as number[];
   } else if (lootbox.template) {
-    const templateItems = lootbox.template.items as Array<number | { itemId: number }>;
+    const templateItems = lootbox.template.items as any[];
     // Simple random selection
     const rollCount = lootbox.template.rollCount ?? 1;
     for (let i = 0; i < rollCount; i++) {
       const idx = Math.floor(Math.random() * templateItems.length);
-      const item = templateItems[idx] as number | { itemId: number };
+      const item = templateItems[idx];
       itemIds.push(typeof item === "number" ? item : item.itemId);
     }
   }

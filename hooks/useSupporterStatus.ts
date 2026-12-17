@@ -1,4 +1,4 @@
-import { useUser } from "@clerk/nextjs";
+import { useUser } from "@/src/lib/auth";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { SupporterStatus } from "../types/supporter";
 
@@ -20,7 +20,7 @@ function hasAnyBadge(status: SupporterStatus | null): boolean {
   // Discord role badge
   if (status.discordHighestRole) return true;
 
-  // Active Clerk subscription (Super Legend I or II)
+  // Active paid plan (Super Legend I or II)
   if (status.clerkPlan && status.clerkPlanStatus === "active") return true;
 
   return false;
@@ -36,13 +36,10 @@ interface SyncResponse {
 }
 
 async function fetchSupporterStatus(): Promise<SupporterStatusResponse> {
-  console.log("[useSupporterStatus] Fetching status...");
 
   const res = await fetch("/api/supporter/status");
-  console.log("[useSupporterStatus] Response status:", res.status);
 
   const data = await res.json();
-  console.log("[useSupporterStatus] Response data:", data);
 
   if (!res.ok) {
     console.error("[useSupporterStatus] API error:", data.error);
@@ -53,13 +50,10 @@ async function fetchSupporterStatus(): Promise<SupporterStatusResponse> {
 }
 
 async function syncSupporterStatus(): Promise<SyncResponse> {
-  console.log("[useSupporterStatus] Syncing status...");
 
   const res = await fetch("/api/supporter/sync", { method: "POST" });
-  console.log("[useSupporterStatus] Sync response status:", res.status);
 
   const data = await res.json();
-  console.log("[useSupporterStatus] Sync response data:", data);
 
   if (!res.ok) {
     console.error("[useSupporterStatus] Sync error:", data.error);
@@ -88,7 +82,6 @@ export function useSupporterStatus() {
   const syncMutation = useMutation({
     mutationFn: syncSupporterStatus,
     onSuccess: (data) => {
-      console.log("[useSupporterStatus] Sync succeeded, updating cache");
       queryClient.setQueryData(["supporterStatus"], {
         status: data.status,
         needsSync: false,

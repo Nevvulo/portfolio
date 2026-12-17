@@ -3,7 +3,13 @@
 import { and, count, desc, eq, sql } from "drizzle-orm";
 import { requireCreator } from "../auth";
 import { db } from "../index";
-import { blogPosts, notifications, supporterNotifications, users, vaultFiles } from "../schema";
+import {
+  blogPosts,
+  notifications,
+  supporterNotifications,
+  users,
+  vaultFiles,
+} from "../schema";
 
 // ============================================
 // QUICK STATS
@@ -103,12 +109,22 @@ export async function getContentDeliveryStats() {
   const tier1Posts = await db
     .select({ count: count() })
     .from(blogPosts)
-    .where(and(eq(blogPosts.status, "published"), eq(blogPosts.visibility, "tier1")));
+    .where(
+      and(
+        eq(blogPosts.status, "published"),
+        eq(blogPosts.visibility, "tier1"),
+      ),
+    );
 
   const tier2Posts = await db
     .select({ count: count() })
     .from(blogPosts)
-    .where(and(eq(blogPosts.status, "published"), eq(blogPosts.visibility, "tier2")));
+    .where(
+      and(
+        eq(blogPosts.status, "published"),
+        eq(blogPosts.visibility, "tier2"),
+      ),
+    );
 
   const [vaultCount] = await db
     .select({ count: count() })
@@ -148,7 +164,10 @@ export async function sendNotification(data: {
       ? sql`${users.tier} IN ('tier1', 'tier2')`
       : eq(users.tier, data.targetTier);
 
-  const [recipientResult] = await db.select({ count: count() }).from(users).where(tierCondition);
+  const [recipientResult] = await db
+    .select({ count: count() })
+    .from(users)
+    .where(tierCondition);
 
   // Create the notification record
   const [notification] = await db

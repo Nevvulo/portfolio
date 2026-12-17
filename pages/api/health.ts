@@ -60,16 +60,15 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
       },
     },
 
-    // Clerk (check if keys are configured)
+    // WorkOS (check if auth env is configured)
     {
-      name: "clerk",
+      name: "workos",
       check: async () => {
-        if (!process.env.CLERK_SECRET_KEY) {
-          throw new Error("Clerk secret key not configured");
+        if (!process.env.WORKOS_CLIENT_ID) {
+          throw new Error("WorkOS client id not configured");
         }
-        // Verify key format
-        if (!process.env.CLERK_SECRET_KEY.startsWith("sk_")) {
-          throw new Error("Invalid Clerk secret key format");
+        if ((process.env.WORKOS_COOKIE_PASSWORD ?? "").length < 32) {
+          throw new Error("WorkOS cookie password missing or shorter than 32 characters");
         }
       },
     },
@@ -88,12 +87,12 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
       },
     },
 
-    // Vercel Blob Storage
+    // S3-compatible uploads (MinIO in prod)
     {
-      name: "blob-storage",
+      name: "storage",
       check: async () => {
-        if (!process.env.BLOB_READ_WRITE_TOKEN) {
-          throw new Error("Blob storage token not configured");
+        if (!process.env.S3_ENDPOINT || !process.env.S3_ACCESS_KEY || !process.env.S3_SECRET_KEY) {
+          throw new Error("S3 storage not configured");
         }
       },
     },

@@ -1,6 +1,12 @@
 .next
 node_modules
 .git
+.github
 exports
+coverage
 *.bak
 .env*
+!.env.example
+*.tsbuildinfo
+__tests__
+*.md

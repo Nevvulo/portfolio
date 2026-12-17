@@ -44,7 +44,9 @@ export async function generateMetadata({
   return {
     title: post.title,
     description: post.description,
+    alternates: { canonical: `/learn/${slug}` },
     openGraph: {
+      siteName: "Nevulo",
       title: post.title,
       description: post.description,
       url: `https://nev.so/learn/${slug}`,
@@ -62,6 +64,7 @@ export async function generateMetadata({
       card: "summary_large_image",
       title: post.title,
       description: post.description,
+      images: [post.coverImage || ogImage],
     },
   };
 }

@@ -1,8 +1,10 @@
-import { Check, ChevronRight, Clock, Lock, type LucideIcon } from "lucide-react";
+import { Clock, Lock, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import styled from "styled-components";
 import type { BadgeType } from "../../constants/badges";
 import { SupporterBadge } from "../badges/supporter-badge";
+import { HandDrawnIcon } from "../decor/HandDrawnIcon";
+import { Sparkle } from "../decor/Sparkle";
 
 // Types
 export interface BenefitFeature {
@@ -40,8 +42,14 @@ interface FeatureStatusIconProps {
 
 export function FeatureStatusIcon({ unlocked, comingSoon }: FeatureStatusIconProps) {
   return (
-    <StatusIconWrapper $unlocked={unlocked}>
-      {unlocked ? <Check size={14} /> : comingSoon ? <Clock size={14} /> : <Lock size={14} />}
+    <StatusIconWrapper $unlocked={unlocked} aria-hidden="true">
+      {unlocked ? (
+        <Sparkle size={10} tone="honey" />
+      ) : comingSoon ? (
+        <Clock size={14} />
+      ) : (
+        <Lock size={14} />
+      )}
     </StatusIconWrapper>
   );
 }
@@ -54,12 +62,13 @@ interface BenefitFeatureItemProps {
 
 export function BenefitFeatureItem({ feature, unlocked }: BenefitFeatureItemProps) {
   return (
-    <FeatureItemWrapper $unlocked={unlocked}>
+    <FeatureItemWrapper>
       <FeatureStatusIcon unlocked={unlocked} comingSoon={feature.comingSoon} />
       <FeatureContent>
-        <FeatureTitle>
+        <FeatureTitle $unlocked={unlocked}>
+          <span className="visually-hidden">{unlocked ? "Unlocked: " : "Locked: "}</span>
           {feature.title}
-          {feature.comingSoon && <ComingSoonTag>Coming Soon</ComingSoonTag>}
+          {feature.comingSoon && <ComingSoonTag>soon!</ComingSoonTag>}
         </FeatureTitle>
         <FeatureDescription>{feature.description}</FeatureDescription>
       </FeatureContent>
@@ -73,8 +82,8 @@ export function BenefitFeatureItem({ feature, unlocked }: BenefitFeatureItemProp
         </BadgePreview>
       )}
       {feature.link && unlocked && (
-        <FeatureLink href={feature.link}>
-          <ChevronRight size={16} />
+        <FeatureLink href={feature.link} aria-label={`Open ${feature.title}`}>
+          <span aria-hidden="true">{feature.link.startsWith("http") ? "↗" : "→"}</span>
         </FeatureLink>
       )}
     </FeatureItemWrapper>
@@ -93,9 +102,7 @@ export function BenefitCategoryCard({ category, isFeatureUnlocked }: BenefitCate
   return (
     <CategoryCardWrapper>
       <CategoryHeader>
-        <CategoryIcon>
-          <IconComponent size={28} />
-        </CategoryIcon>
+        <HandDrawnIcon icon={IconComponent} size={34} />
         <CategoryInfo>
           <CategoryTitle>{category.title}</CategoryTitle>
           <CategoryDescription>{category.description}</CategoryDescription>
@@ -113,34 +120,26 @@ export function BenefitCategoryCard({ category, isFeatureUnlocked }: BenefitCate
 }
 
 // Styled Components
-const StatusIconWrapper = styled.div<{ $unlocked: boolean }>`
-  width: 24px;
-  height: 24px;
+// Typographic rows divided by hairlines (spec §7.5: no cards for lists)
+const StatusIconWrapper = styled.span<{ $unlocked: boolean }>`
   display: flex;
-  align-items: center;
+  flex: none;
   justify-content: center;
-  font-size: 14px;
-  border-radius: 50%;
-  flex-shrink: 0;
-  background: ${(props) =>
-    props.$unlocked ? "linear-gradient(135deg, #4f4dc1, #6b69d6)" : "rgba(255, 255, 255, 0.1)"};
-  color: ${(props) => (props.$unlocked ? "white" : props.theme.textColor)};
+  width: 16px;
+  /* centres the glyph on the first 15px line */
+  padding-top: ${(props) => (props.$unlocked ? "6px" : "4px")};
+  color: var(--ink-faint);
 `;
 
-const FeatureItemWrapper = styled.div<{ $unlocked: boolean }>`
+const FeatureItemWrapper = styled.li`
   display: flex;
   align-items: flex-start;
-  gap: 0.75rem;
-  padding: 0.75rem;
-  border-radius: 10px;
-  background: ${(props) =>
-    props.$unlocked ? "rgba(79, 77, 193, 0.08)" : "rgba(255, 255, 255, 0.02)"};
-  opacity: ${(props) => (props.$unlocked ? 1 : 0.6)};
-  transition: all 0.2s ease;
+  gap: 14px;
+  padding: 16px 0;
+  border-top: 1px solid var(--hairline);
 
-  &:hover {
-    background: ${(props) =>
-      props.$unlocked ? "rgba(79, 77, 193, 0.12)" : "rgba(255, 255, 255, 0.04)"};
+  &:last-child {
+    border-bottom: 1px solid var(--hairline);
   }
 `;
 
@@ -149,123 +148,135 @@ const FeatureContent = styled.div`
   min-width: 0;
 `;
 
-const FeatureTitle = styled.div`
+const FeatureTitle = styled.div<{ $unlocked: boolean }>`
   font-family: var(--font-sans);
+  font-size: 15px;
   font-weight: 600;
-  font-size: 14px;
-  color: ${(props) => props.theme.contrast};
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
+  line-height: 1.45;
+  letter-spacing: -0.003em;
+  color: ${(props) => (props.$unlocked ? "var(--ink)" : "var(--ink-muted)")};
 `;
 
+/* "soon!" tag (spec §7.6): Shantell, --honey, tilted */
 const ComingSoonTag = styled.span`
-  font-size: 10px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-  padding: 2px 6px;
-  border-radius: 4px;
-  background: rgba(255, 193, 7, 0.2);
-  color: #ffc107;
+  display: inline-block;
+  margin-left: 8px;
+  font-family: var(--font-hand);
+  font-variation-settings: var(--hand-axes);
+  font-weight: 500;
+  font-size: 13.5px;
+  line-height: 1;
+  color: var(--honey);
+  rotate: 6deg;
 `;
 
 const FeatureDescription = styled.div`
+  margin-top: 3px;
   font-family: var(--font-sans);
-  font-size: 12px;
-  color: ${(props) => props.theme.textColor};
-  line-height: 1.4;
-  margin-top: 2px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--ink-faint);
 `;
 
 const BadgePreview = styled(Link)`
   display: flex;
+  flex: none;
   align-items: center;
-  flex-shrink: 0;
   text-decoration: none;
-  transition: transform 0.2s ease;
+  transition: transform var(--dur-hover) var(--ease-silk);
 
-  &:hover {
-    transform: scale(1.05);
+  @media (hover: hover) {
+    &:hover {
+      transform: scale(1.05);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &:hover {
+      transform: none;
+    }
   }
 `;
 
 const FeatureLink = styled(Link)`
-  display: flex;
+  display: inline-flex;
+  flex: none;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  background: rgba(79, 77, 193, 0.2);
-  color: #4f4dc1;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--r-pill);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  color: var(--ink-muted);
   text-decoration: none;
-  flex-shrink: 0;
-  transition: all 0.2s ease;
+  transition:
+    color var(--dur-micro) var(--ease-silk),
+    border-color var(--dur-micro) var(--ease-silk);
 
-  &:hover {
-    background: rgba(79, 77, 193, 0.3);
-    transform: translateX(2px);
+  span {
+    display: inline-block;
+    transition: transform var(--dur-hover) var(--ease-silk);
+  }
+
+  @media (hover: hover) {
+    &:hover {
+      color: var(--rose);
+      border-color: color-mix(in srgb, var(--rose) 60%, transparent);
+    }
+
+    &:hover span {
+      transform: translateX(2px);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &:hover span {
+      transform: none;
+    }
   }
 `;
 
-const FeaturesList = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
+const FeaturesList = styled.ul`
+  margin: 0;
+  padding: 0;
+  list-style: none;
 `;
 
-const CategoryCardWrapper = styled.div`
-  background: ${(props) => props.theme.postBackground};
-  border: 1px solid rgba(79, 77, 193, 0.2);
-  border-radius: 16px;
-  padding: 1.5rem;
-  transition: all 0.2s ease;
-
-  &:hover {
-    border-color: rgba(79, 77, 193, 0.4);
-    box-shadow: 0 4px 20px rgba(79, 77, 193, 0.1);
-  }
+const CategoryCardWrapper = styled.section`
+  min-width: 0;
 `;
 
 const CategoryHeader = styled.div`
   display: flex;
-  align-items: flex-start;
-  gap: 1rem;
-  margin-bottom: 1.25rem;
-  padding-bottom: 1rem;
-  border-bottom: 1px solid rgba(79, 77, 193, 0.15);
-`;
-
-const CategoryIcon = styled.div`
-  width: 48px;
-  height: 48px;
-  display: flex;
   align-items: center;
-  justify-content: center;
-  border-radius: 12px;
-  background: rgba(79, 77, 193, 0.15);
-  color: #4f4dc1;
-  flex-shrink: 0;
+  gap: 14px;
+  margin-bottom: 18px;
 `;
 
 const CategoryInfo = styled.div`
   flex: 1;
 `;
 
+/* H3 recipe (spec §3.3) */
 const CategoryTitle = styled.h2`
-  font-family: var(--font-sans);
-  font-weight: 700;
-  font-size: 18px;
-  color: ${(props) => props.theme.contrast};
-  margin: 0 0 4px 0;
+  margin: 0;
+  font-family: var(--font-serif-display);
+  font-style: italic;
+  font-variation-settings: var(--fr-sub);
+  font-size: clamp(24px, 1vw + 18px, 30px);
+  font-weight: 480;
+  letter-spacing: -0.012em;
+  line-height: 1.15;
+  text-transform: lowercase;
+  color: var(--ink);
 `;
 
 const CategoryDescription = styled.p`
+  margin: 4px 0 0;
   font-family: var(--font-sans);
-  font-size: 13px;
-  color: ${(props) => props.theme.textColor};
-  margin: 0;
-  opacity: 0.8;
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--ink-faint);
 `;

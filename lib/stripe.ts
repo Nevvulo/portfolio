@@ -1,19 +1,17 @@
 import Stripe from "stripe";
 
-if (!process.env.STRIPE_SECRET_KEY) {
-  throw new Error("STRIPE_SECRET_KEY is not set");
+let client: Stripe | null = null;
+
+/**
+ * Server-side Stripe client, created on first use so a missing key fails the
+ * request that needs it rather than every module that imports this file.
+ */
+export function getStripe(): Stripe {
+  if (client) return client;
+  const key = process.env.STRIPE_SECRET_KEY;
+  if (!key) throw new Error("STRIPE_SECRET_KEY is not set");
+  client = new Stripe(key, { typescript: true });
+  return client;
 }
 
-export const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
-  typescript: true,
-});
-
-// Stripe Price IDs — set in .env.local
-export const STRIPE_PRICES = {
-  super_legend_monthly: process.env.STRIPE_PRICE_SL1_MONTHLY!,
-  super_legend_annual: process.env.STRIPE_PRICE_SL1_ANNUAL!,
-  super_legend_lifetime: process.env.STRIPE_PRICE_SL1_LIFETIME!,
-  super_legend_2_monthly: process.env.STRIPE_PRICE_SL2_MONTHLY!,
-  super_legend_2_annual: process.env.STRIPE_PRICE_SL2_ANNUAL!,
-  super_legend_2_lifetime: process.env.STRIPE_PRICE_SL2_LIFETIME!,
-} as const;
+export { findAllowedPrice, getConfiguredPrices } from "@/src/lib/stripe/plans";
