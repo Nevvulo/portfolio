@@ -14,7 +14,7 @@
   <a href="https://nev.so/learn">learn</a> ·
   <a href="https://nev.so/work">work</a> ·
   <a href="https://nev.so/games">games</a> ·
-  <a href="https://nev.so/supporter">support</a>
+  <a href="https://nev.so/support">support</a>
 </p>
 
 ---
