@@ -16,13 +16,6 @@ interface SuperLegendService {
   iconUrl: string | null;
 }
 
-interface LinkedService {
-  slug: string;
-  serviceUserId?: string;
-  serviceUsername?: string;
-  linkedAt: number;
-}
-
 type LinkingState = "idle" | "loading" | "success" | "error";
 
 export function PerksWidget() {

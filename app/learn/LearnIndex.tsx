@@ -38,8 +38,7 @@ const POSTS_PER_PAGE = 20;
 
 function toBentoCard(post: ServerPost): BentoCardProps {
   return {
-    // BentoGrid/BentoCard uses _id only as a React key, so cast is safe
-    _id: post.id as unknown as BentoCardProps["_id"],
+    id: post.id,
     slug: post.slug,
     title: post.title,
     description: post.description ?? "",
@@ -51,7 +50,7 @@ function toBentoCard(post: ServerPost): BentoCardProps {
     readTimeMins: post.readTimeMins ?? undefined,
     bentoSize: (post.bentoSize ?? "medium") as BentoCardProps["bentoSize"],
     viewCount: post.viewCount ?? 0,
-    publishedAt: post.publishedAt ? new Date(post.publishedAt).getTime() : undefined,
+    publishedAt: post.publishedAt ? new Date(post.publishedAt) : undefined,
     visibility: (post.visibility ?? "public") as BentoCardProps["visibility"],
   };
 }
@@ -117,7 +116,7 @@ export default function LearnIndex({ posts }: LearnIndexProps) {
 
   const [query, setQuery] = useState("");
   const [selectedLabels, setSelectedLabels] = useState<string[]>(() => {
-    const param = searchParams.get("label");
+    const param = searchParams?.get("label");
     return param ? param.split(",").filter(Boolean) : [];
   });
   const [results, setResults] = useState<SearchResult[] | null>(null);
@@ -646,19 +645,6 @@ const SkeletonName = styled(Skeleton)`
 
 const SkeletonXpBadge = styled(Skeleton)`
   width: 90px;
-  height: 28px;
-  border-radius: 6px;
-`;
-
-const SkeletonNotificationBtn = styled(Skeleton)`
-  width: 28px;
-  height: 28px;
-  border-radius: 6px;
-  margin-left: auto;
-`;
-
-const SkeletonSectionTitle = styled(Skeleton)`
-  width: 80px;
   height: 28px;
   border-radius: 6px;
 `;

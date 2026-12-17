@@ -4,7 +4,6 @@ import Image from "next/image";
 import Link from "next/link";
 import styled from "styled-components";
 import { getMe } from "@/src/db/client/me";
-import { LOUNGE_COLORS } from "../../constants/theme";
 import loungeIcon from "../../assets/img/lounge.png";
 
 export function QuickAccessBar() {

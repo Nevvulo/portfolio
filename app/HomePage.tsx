@@ -22,7 +22,6 @@ import { type BentoCardProps, BentoGrid } from "@/components/learn";
 import { FeaturedProjectCard } from "@/components/project/featured-project";
 import { ROUTES } from "@/constants/routes";
 import type { DiscordWidget } from "@/types/discord";
-import { fetchDiscordWidget } from "@/utils/discord-widget";
 
 interface HomeProps {
   discordWidget: DiscordWidget | null;
@@ -104,9 +103,9 @@ export default function Home({ discordWidget, staticLearnPosts, staticProjects, 
       <SignedIn>
         <AuthenticatedHome
           discordWidget={discordWidget}
-          allWidgetPosts={allLearnPosts}
-          featuredContent={staticFeaturedContent}
-          featuredGames={staticFeaturedGames}
+          allWidgetPosts={allLearnPosts ?? undefined}
+          featuredContent={staticFeaturedContent ?? undefined}
+          featuredGames={staticFeaturedGames ?? undefined}
         />
       </SignedIn>
 
@@ -393,7 +392,7 @@ export default function Home({ discordWidget, staticLearnPosts, staticProjects, 
                                 {statusLabel[sw.status] ?? sw.status}
                               </SoftwareStatus>
                             )}
-                            {sw.platforms?.map((platform) => (
+                            {sw.platforms?.map((platform: string) => (
                               <SoftwarePlatformBadge key={platform}>{platform}</SoftwarePlatformBadge>
                             ))}
                           </SoftwareBadgeRow>
@@ -1009,16 +1008,6 @@ const SectionTitle = styled.h2`
   margin: 2rem 0 0 0;
 `;
 
-const SectionTitlePrimary = styled.span`
-  font-family: var(--font-display);
-  font-weight: 400;
-  font-size: clamp(16px, 2.5vw, 24px);
-  color: ${(props) => props.theme.contrast};
-  letter-spacing: -0.5px;
-  opacity: 0.6;
-  font-variation-settings: "BLED" 0, "SCAN" 0;
-`;
-
 const SectionTitleSecondary = styled.span`
   font-family: var(--font-display);
   font-weight: 400;
@@ -1120,13 +1109,6 @@ const SkeletonBentoCard = styled(Skeleton)<{ $cols: number; $rows: number }>`
     grid-row: span 1 !important;
     min-height: 200px;
   }
-`;
-
-const ProjectsContainer = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 1.5rem;
-  width: 100%;
 `;
 
 // ============================================
@@ -1597,56 +1579,6 @@ const WorkSideCards = styled.div`
   display: flex;
   flex-direction: column;
   gap: 1rem;
-`;
-
-const WorkCTACard = styled(Link)`
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 1.25rem;
-  border-radius: 14px;
-  background: transparent;
-  border: 1px dashed rgba(144, 116, 242, 0.3);
-  text-decoration: none;
-  color: ${(props) => props.theme.contrast};
-  transition: all 0.25s ease;
-  min-height: 80px;
-
-  &:hover {
-    background: rgba(144, 116, 242, 0.05);
-    border-color: rgba(144, 116, 242, 0.5);
-    border-style: solid;
-  }
-`;
-
-const WorkCTAContent = styled.div`
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-`;
-
-const WorkCTAIcon = styled.div`
-  color: rgba(144, 116, 242, 0.6);
-`;
-
-const WorkCTAText = styled.span`
-  font-family: var(--font-mono);
-  font-size: 0.8125rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 1px;
-  color: rgba(144, 116, 242, 0.8);
-`;
-
-const WorkCTAArrow = styled.span`
-  font-size: 1.25rem;
-  color: rgba(144, 116, 242, 0.6);
-  transition: transform 0.2s ease;
-
-  ${WorkCTACard}:hover & {
-    transform: translateX(4px);
-  }
 `;
 
 // Support section styles

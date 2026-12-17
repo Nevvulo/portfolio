@@ -2,7 +2,6 @@ import { useMutation } from "@tanstack/react-query";
 import { X } from "lucide-react";
 import { useCallback, useState } from "react";
 import styled, { keyframes } from "styled-components";
-import { RARITY_COLORS, type Rarity } from "../../constants/rarity";
 import { openLootbox } from "@/src/db/client/inventory";
 
 interface LootboxOpenModalProps {
@@ -13,14 +12,6 @@ interface LootboxOpenModalProps {
   };
   onClose: () => void;
   onOpened: () => void;
-}
-
-interface RevealedItem {
-  id: number;
-  name: string;
-  rarity: string;
-  iconUrl?: string | null;
-  type: string;
 }
 
 const BOX_EMOJIS: Record<string, string> = {
@@ -37,8 +28,7 @@ export function LootboxOpenModal({ lootbox, onClose, onOpened }: LootboxOpenModa
     mutationFn: (lootboxId: number) => openLootbox(lootboxId),
   });
   const [phase, setPhase] = useState<Phase>("idle");
-  const [revealedItems, setRevealedItems] = useState<RevealedItem[]>([]);
-  const [revealIndex, setRevealIndex] = useState(0);
+  const [, setRevealIndex] = useState(0);
 
   const handleOpen = useCallback(async () => {
     setPhase("shaking");

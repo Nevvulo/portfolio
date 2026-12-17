@@ -5,7 +5,6 @@ import {
   Share2,
   X,
 } from "lucide-react";
-import type React from "react";
 import { useCallback, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import styled from "styled-components";
@@ -19,7 +18,7 @@ interface ShareModalProps {
   postTitle: string;
 }
 
-export function ShareModal({ isOpen, onClose, postId, postSlug, postTitle }: ShareModalProps) {
+export function ShareModal({ isOpen, onClose, postSlug, postTitle }: ShareModalProps) {
   const [mounted, setMounted] = useState(false);
   const [copied, setCopied] = useState(false);
 

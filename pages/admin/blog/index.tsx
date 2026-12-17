@@ -36,8 +36,8 @@ const MDXEditor = dynamic(
 
 import {
   Archive, ArrowDown, ArrowUp, BarChart3, Calendar, Edit2, Eye, EyeOff, FileText,
-  Heart, Info, Lightbulb, Lock, MessageCircle, MessageSquare, Newspaper, PenLine, Play, Plus,
-  RefreshCw, Search, Send, ThumbsUp, Trash2, TrendingUp, UserPlus, Users, X,
+  Heart, Info, Lock, MessageCircle, MessageSquare, Newspaper, PenLine, Play, Plus,
+  RefreshCw, Search, Send, Trash2, TrendingUp, UserPlus, Users, X,
 } from "lucide-react";
 import {
   Area, AreaChart, Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis,
@@ -50,6 +50,7 @@ export const getServerSideProps = () => ({ props: {} });
 
 type TabType = "analytics" | "posts" | "migration" | "discord";
 type BlogPost = Awaited<ReturnType<typeof listBlogPosts>>[number];
+type CollaboratorUser = { id: number; displayName: string; username: string | null; avatarUrl: string | null };
 
 export default function BlogAdminPage() {
   const [mounted, setMounted] = useState(false);
@@ -203,7 +204,7 @@ function CombinedChart({ viewsData, reactionsData, commentsData }: { viewsData: 
   );
 }
 
-function ViewsTab({ viewsData, analytics, days }: { viewsData: any; analytics: any; days: number }) {
+function ViewsTab({ viewsData, days }: { viewsData: any; analytics: any; days: number }) {
   const chartData = useMemo(() => {
     if (!viewsData) return [];
     return viewsData.map((d: any) => ({ date: new Date(d.date).toLocaleDateString("en-US", { month: "short", day: "numeric" }), views: d.count ?? d.views ?? 0 }));
@@ -273,7 +274,7 @@ function ReactionsTab({ reactionsData, analytics, days }: { reactionsData: any; 
   );
 }
 
-function CommentsTab({ commentsData, analytics, days }: { commentsData: any; analytics: any; days: number }) {
+function CommentsTab({ commentsData, analytics }: { commentsData: any; analytics: any; days: number }) {
   const chartData = useMemo(() => {
     if (!commentsData) return [];
     return commentsData.map((d: any) => ({ date: new Date(d.date).toLocaleDateString("en-US", { month: "short", day: "numeric" }), comments: d.count ?? d.comments ?? 0 }));
@@ -408,7 +409,7 @@ function PostsTab() {
                   <AdminPostTitle>{post.title}</AdminPostTitle>
                   <AdminPostMeta>
                     {post.difficulty && <DifficultyPill $difficulty={post.difficulty}>{post.difficulty}</DifficultyPill>}
-                    {(post.labels as string[] | null)?.[0] && <LabelPill>{((post.labels as string[])[0]).replace(/-/g, " ")}</LabelPill>}
+                    {(post.labels as string[] | null)?.[0] && <LabelPill>{((post.labels as string[])[0]!).replace(/-/g, " ")}</LabelPill>}
                     <TypePill $type={post.contentType}>{post.contentType}</TypePill>
                     <StatusPill $status={post.status ?? undefined}>{post.status}</StatusPill>
                   </AdminPostMeta>
@@ -422,7 +423,7 @@ function PostsTab() {
                   ))}
                 </SizeButtons>
                 <ActionBtns>
-                  <ActionBtn onClick={() => { const p = posts?.find((pp) => pp.id === post.id); if (p) setEditingPost(p); }} title="Edit"><Edit2 size={14} /></ActionBtn>
+                  <ActionBtn onClick={() => { const p = posts?.find((pp: BlogPost) => pp.id === post.id); if (p) setEditingPost(p); }} title="Edit"><Edit2 size={14} /></ActionBtn>
                   {post.status === "draft" && <ActionBtn onClick={() => publishPostMut.mutate(post.id)} title="Publish" $success><Send size={14} /></ActionBtn>}
                   {post.status === "published" && <ActionBtn onClick={() => unpublishPostMut.mutate(post.id)} title="Unpublish"><EyeOff size={14} /></ActionBtn>}
                   {post.status !== "archived" && <ActionBtn onClick={() => archivePostMut.mutate(post.id)} title="Archive"><Archive size={14} /></ActionBtn>}
@@ -453,8 +454,8 @@ export function PostEditor({ post, onClose }: { post: BlogPost | null; onClose: 
   const [savingCollaborators, setSavingCollaborators] = useState(false);
   const collaboratorInputRef = useRef<HTMLInputElement>(null);
 
-  const { data: searchResults } = useRQ({ queryKey: ["admin-blog", "search-users", collaboratorSearch], queryFn: () => searchUsers(collaboratorSearch), enabled: collaboratorSearch.length >= 2 });
-  const { data: collaboratorDetails } = useRQ({ queryKey: ["admin-blog", "collaborator-details", collaboratorIds], queryFn: () => getUsersByIds(collaboratorIds), enabled: collaboratorIds.length > 0 });
+  const { data: searchResults } = useRQ({ queryKey: ["admin-blog", "search-users", collaboratorSearch], queryFn: (): Promise<CollaboratorUser[]> => searchUsers(collaboratorSearch), enabled: collaboratorSearch.length >= 2 });
+  const { data: collaboratorDetails } = useRQ({ queryKey: ["admin-blog", "collaborator-details", collaboratorIds], queryFn: (): Promise<CollaboratorUser[]> => getUsersByIds(collaboratorIds), enabled: collaboratorIds.length > 0 });
 
   const filteredSearchResults = useMemo(() => {
     if (!searchResults) return [];
@@ -690,7 +691,6 @@ const PostsHeader = styled.div`display: flex; justify-content: space-between; al
 const FilterGroup = styled.div`display: flex; gap: 8px;`;
 const FilterButton = styled.button<{ $active?: boolean }>`padding: 6px 12px; border: 1px solid ${(p) => (p.$active ? p.theme.contrast : p.theme.borderColor || "#333")}; border-radius: 6px; background: ${(p) => (p.$active ? p.theme.contrast : "transparent")}; color: ${(p) => (p.$active ? p.theme.background : p.theme.textColor)}; font-size: 13px; cursor: pointer; transition: all 0.2s; &:hover { border-color: ${(p) => p.theme.contrast}; }`;
 const ActionButton = styled.button<{ $secondary?: boolean; $danger?: boolean }>`display: flex; align-items: center; gap: 6px; padding: 8px 16px; border: none; border-radius: 8px; background: ${(p) => p.$danger ? "#ef4444" : p.$secondary ? p.theme.borderColor || "#333" : p.theme.contrast}; color: ${(p) => (p.$secondary ? p.theme.contrast : p.theme.background)}; font-size: 14px; font-weight: 500; cursor: pointer; transition: all 0.2s; &:hover { opacity: 0.9; } &:disabled { opacity: 0.5; cursor: not-allowed; } .spin { animation: spin 1s linear infinite; } @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }`;
-const StatusBadge = styled.span<{ $status: string }>`padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 500; text-transform: uppercase; background: ${(p) => p.$status === "published" ? "#22c55e" : p.$status === "draft" ? "#f59e0b" : "#6b7280"}; color: white;`;
 const EditorHeader = styled.div`display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; h2 { margin: 0; color: ${(p) => p.theme.contrast}; }`;
 const EditorActions = styled.div`display: flex; gap: 8px;`;
 const EditorForm = styled.div`display: flex; flex-direction: column; gap: 16px; flex: 1; min-height: 0; overflow: auto; @media (max-width: 768px) { gap: 12px; }`;
@@ -723,8 +723,6 @@ const MetricIcon = styled.div`color: ${(p) => p.theme.textColor}; opacity: 0.7;`
 const MetricContent = styled.div`flex: 1;`;
 const MetricValue = styled.div`font-size: 28px; font-weight: 700; color: ${(p) => p.theme.contrast}; line-height: 1.1;`;
 const MetricLabel = styled.div`font-size: 13px; color: ${(p) => p.theme.textColor}; margin-top: 4px;`;
-const MetricChange = styled.div<{ $positive?: boolean }>`display: inline-flex; align-items: center; gap: 2px; font-size: 12px; font-weight: 600; color: ${(p) => (p.$positive ? "#10b981" : "#ef4444")}; margin-top: 6px;`;
-const MetricSubtext = styled.div`font-size: 12px; color: ${(p) => p.theme.textColor}; opacity: 0.7; margin-top: 4px;`;
 const ChartSection = styled.div`background: ${(p) => p.theme.borderColor || "#222"}; border-radius: 12px; padding: 20px; margin-bottom: 24px;`;
 const ChartHeader = styled.div`display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;`;
 const ChartTitle = styled.h3`font-size: 16px; font-weight: 600; color: ${(p) => p.theme.contrast}; margin: 0;`;

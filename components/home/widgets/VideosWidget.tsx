@@ -22,7 +22,7 @@ export function VideosWidget({ posts: externalPosts }: VideosWidgetProps = {}) {
   const allPosts = externalPosts ?? fetchedPosts;
   const videoPosts = allPosts
     ?.filter((p) => p.contentType === "video")
-    .sort((a, b) => (b.publishedAt ?? 0) - (a.publishedAt ?? 0))
+    .sort((a, b) => Number(b.publishedAt ?? 0) - Number(a.publishedAt ?? 0))
     .slice(0, 10) ?? [];
 
   const carouselRef = useRef<HTMLDivElement>(null);
@@ -46,7 +46,7 @@ export function VideosWidget({ posts: externalPosts }: VideosWidgetProps = {}) {
     });
   };
 
-  const handlePreview = useCallback((e: React.MouseEvent, youtubeId: string | undefined) => {
+  const handlePreview = useCallback((e: React.MouseEvent, youtubeId: string | null | undefined) => {
     if (!youtubeId) return;
     e.preventDefault();
     e.stopPropagation();
@@ -67,7 +67,7 @@ export function VideosWidget({ posts: externalPosts }: VideosWidgetProps = {}) {
         )}
         <Carousel ref={carouselRef} onScroll={handleScroll}>
           {videoPosts.map((video) => {
-            const isShort = video.labels?.includes("short");
+            const isShort = (video.labels as string[] | undefined)?.includes("short");
             const isPreviewing = previewId === video.youtubeId;
             return (
               <VideoCardWrapper key={video.id} $isShort={isShort}>

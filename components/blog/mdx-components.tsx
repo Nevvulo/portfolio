@@ -313,8 +313,8 @@ export function CodePlayground({
   language?: string;
   children: React.ReactNode;
 }) {
-  const [output, setOutput] = useState<string>("");
-  const [isRunning, setIsRunning] = useState(false);
+  const [output] = useState<string>("");
+  const [isRunning] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   // Extract code from children

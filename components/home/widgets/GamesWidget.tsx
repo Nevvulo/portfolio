@@ -178,7 +178,8 @@ export function GamesWidget({ games: externalGames }: GamesWidgetProps = {}) {
     queryFn: () => getLiveStatAction("golfquest_players"),
     staleTime: 10_000,
   });
-  const playerCount = typeof playerCountStat?.value === "number" ? playerCountStat.value : 0;
+  const playerCountValue = (playerCountStat as { value?: unknown } | null | undefined)?.value;
+  const playerCount = typeof playerCountValue === "number" ? playerCountValue : 0;
 
   // Roblox stats state
   const [robloxStats, setRobloxStats] = useState<Record<string, RobloxStats>>({});

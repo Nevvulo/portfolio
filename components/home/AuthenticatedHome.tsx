@@ -51,7 +51,7 @@ function getGreeting(): string {
 export function AuthenticatedHome({ discordWidget, allWidgetPosts, featuredContent, featuredGames }: AuthenticatedHomeProps) {
   const { user: clerkUser } = useUser();
   const searchParams = useSearchParams();
-  const mockLevel = searchParams.get("mockLevel") ? Number(searchParams.get("mockLevel")) : undefined;
+  const mockLevel = searchParams?.get("mockLevel") ? Number(searchParams.get("mockLevel")) : undefined;
 
   const { data: dbUser } = useRQ({
     queryKey: ["me"],

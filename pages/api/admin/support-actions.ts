@@ -2,7 +2,7 @@
  * Pages Router API route for admin support management.
  */
 import type { NextApiRequest, NextApiResponse } from "next";
-import { and, count, desc, eq, gte, sql } from "drizzle-orm";
+import { and, count, desc, eq, sql } from "drizzle-orm";
 import { requireCreatorApi } from "@/src/db/api-auth";
 import { db } from "@/src/db";
 import {
@@ -25,7 +25,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         const [tier1Count] = await db.select({ count: count() }).from(users).where(eq(users.tier, "tier1"));
         const [tier2Count] = await db.select({ count: count() }).from(users).where(eq(users.tier, "tier2"));
         const [totalUsers] = await db.select({ count: count() }).from(users);
-        return res.json({ tier1: tier1Count.count, tier2: tier2Count.count, total: totalUsers.count });
+        return res.json({ tier1: tier1Count?.count ?? 0, tier2: tier2Count?.count ?? 0, total: totalUsers?.count ?? 0 });
       }
 
       case "listSuperLegends": {
@@ -66,10 +66,10 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         const tier2Posts = await db.select({ count: count() }).from(blogPosts).where(and(eq(blogPosts.status, "published"), eq(blogPosts.visibility, "tier2")));
         const [vaultCount] = await db.select({ count: count() }).from(vaultFiles).where(eq(vaultFiles.isArchived, false));
         return res.json({
-          totalPublished: postCount.count,
+          totalPublished: postCount?.count ?? 0,
           tier1Posts: tier1Posts[0]?.count ?? 0,
           tier2Posts: tier2Posts[0]?.count ?? 0,
-          vaultFiles: vaultCount.count,
+          vaultFiles: vaultCount?.count ?? 0,
         });
       }
 
@@ -94,7 +94,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
             message: params.message,
             targetTier: params.targetTier,
             sentBy: creator.id,
-            recipientCount: recipientResult.count,
+            recipientCount: recipientResult?.count ?? 0,
           })
           .returning();
         const recipients = await db.query.users.findMany({ where: tierCondition, columns: { id: true } });

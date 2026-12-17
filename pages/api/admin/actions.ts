@@ -24,7 +24,7 @@ async function getOrCreateSettings() {
     .insert(adminSettings)
     .values({ youtube: {}, discord: {}, stream: {} })
     .returning();
-  return created;
+  return created!;
 }
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
@@ -164,11 +164,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
               content: blogComments.content,
               postId: blogComments.postId,
               authorId: blogComments.authorId,
-              author: {
-                displayName: commentAuthors.displayName,
-                username: commentAuthors.username,
-              },
             },
+            commentAuthorDisplayName: commentAuthors.displayName,
+            commentAuthorUsername: commentAuthors.username,
             reporter: {
               id: users.id,
               displayName: users.displayName,
@@ -181,7 +179,20 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
           .leftJoin(commentAuthors, eq(blogComments.authorId, commentAuthors.id))
           .leftJoin(users, eq(blogCommentReports.reporterId, users.id))
           .orderBy(desc(blogCommentReports.createdAt));
-        return res.json(reports);
+        return res.json(
+          reports.map(
+            ({ commentAuthorDisplayName, commentAuthorUsername, ...report }) => ({
+              ...report,
+              comment: report.comment && {
+                ...report.comment,
+                author: {
+                  displayName: commentAuthorDisplayName,
+                  username: commentAuthorUsername,
+                },
+              },
+            }),
+          ),
+        );
       }
 
       case "resolveCommentReport": {

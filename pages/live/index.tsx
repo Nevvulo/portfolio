@@ -8,9 +8,14 @@ import Script from "next/script";
 import styled from "styled-components";
 import { SimpleNavbar } from "../../components/navbar/simple";
 import { getPostsForBento as getPostsForBentoAction } from "@/src/db/client/queries";
+import type { getPostsForBento } from "@/src/db/queries/blog";
 import type { DiscordWidget } from "../../types/discord";
 import { fetchDiscordWidget } from "../../utils/discord-widget";
 import { checkTwitchLiveStatus } from "../../utils/twitch";
+
+type BentoPost = Omit<Awaited<ReturnType<typeof getPostsForBento>>[number], "labels"> & {
+  labels: string[];
+};
 
 interface LivePageProps {
   discordWidget: DiscordWidget | null;
@@ -27,7 +32,7 @@ export default function LivePage({ discordWidget, isLive }: LivePageProps) {
   // Get video posts (YouTube content)
   const { data: posts } = useRQ({
     queryKey: ["posts", "bento"],
-    queryFn: () => getPostsForBentoAction(),
+    queryFn: (): Promise<BentoPost[]> => getPostsForBentoAction(),
   });
 
   // Filter to only video content client-side

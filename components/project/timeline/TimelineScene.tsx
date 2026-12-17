@@ -331,29 +331,6 @@ const TimelineBadge = styled.div`
   }
 `;
 
-const MaintainedBadge = styled.div`
-  position: absolute;
-  top: 1rem;
-  right: 1rem;
-  background: rgba(255, 255, 255, 0.2);
-  backdrop-filter: blur(8px);
-  padding: 0.2rem 0.6rem;
-  border-radius: 4px;
-  font-size: 0.65rem;
-  font-weight: 600;
-  color: rgba(0, 0, 0, 0.8);
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
-
-  @media (max-width: 767px) {
-    top: 0.75rem;
-    right: 0.75rem;
-    padding: 0.15rem 0.4rem;
-    font-size: 0.5rem;
-    border-radius: 3px;
-  }
-`;
-
 // Persona-style Year Menu - vertical fan with subtle 3D rotation
 function YearWheel3D({
   years,

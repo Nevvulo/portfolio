@@ -1,6 +1,6 @@
 import { and, eq, gte } from "drizzle-orm";
 import { db } from "../index";
-import { adminSettings, discordEvents, liveStats } from "../schema";
+import { discordEvents, liveStats } from "../schema";
 
 /** Get stream settings (singleton). */
 export async function getStreamSettings() {

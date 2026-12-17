@@ -7,7 +7,6 @@ import type { NextApiRequest, NextApiResponse } from "next";
 import { getCurrentUserApi, requireUserApi } from "@/src/db/api-auth";
 import { db } from "@/src/db";
 import {
-  inventoryItems,
   tierClaimRecords,
   tierClaimables,
   userInventory,

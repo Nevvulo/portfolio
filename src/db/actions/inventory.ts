@@ -3,7 +3,6 @@
 import { and, eq, desc } from "drizzle-orm";
 import { db } from "../index";
 import {
-  inventoryItems,
   tierClaimRecords,
   tierClaimables,
   userInventory,

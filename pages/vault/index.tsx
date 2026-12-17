@@ -11,9 +11,12 @@ import { getVaultContent, getAvailableClaimables, claimTierItem } from "@/src/db
 
 const ITEMS_PER_PAGE = 12;
 
+// getVaultContent returns vault_files rows, which are keyed by numeric `id`
+type VaultFileItem = VaultItem & { id: number };
+
 export default function VaultPage() {
   const [offset, setOffset] = useState(0);
-  const [accumulatedItems, setAccumulatedItems] = useState<VaultItem[]>([]);
+  const [accumulatedItems, setAccumulatedItems] = useState<VaultFileItem[]>([]);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [previewItem, setPreviewItem] = useState<VaultItem | null>(null);
   const loadMoreRef = useRef<HTMLDivElement>(null);
@@ -38,11 +41,11 @@ export default function VaultPage() {
     if (result?.items) {
       setAccumulatedItems((prev) => {
         if (offset === 0) {
-          return result.items as VaultItem[];
+          return result.items as VaultFileItem[];
         }
         const existingIds = new Set(prev.map((i) => i.id));
-        const newItems = result.items.filter((i) => !existingIds.has(i.id));
-        return [...prev, ...(newItems as VaultItem[])];
+        const newItems = (result.items as VaultFileItem[]).filter((i) => !existingIds.has(i.id));
+        return [...prev, ...newItems];
       });
       setIsLoadingMore(false);
     }

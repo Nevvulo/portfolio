@@ -7,6 +7,9 @@ import { createPortal } from "react-dom";
 import styled from "styled-components";
 import { LOUNGE_COLORS } from "@/constants/theme";
 import { getUserContributions } from "@/src/db/client/profile";
+import type { getUserContributions as getUserContributionsAction } from "@/src/db/actions/profile";
+
+type Contribution = Awaited<ReturnType<typeof getUserContributionsAction>>[number];
 
 interface ContributionsModalProps {
   isOpen: boolean;
@@ -84,7 +87,7 @@ export function ContributionsModal({ isOpen, onClose, userId, userName }: Contri
                 </EmptyState>
               ) : (
                 <ContributionsList>
-                  {contributions.map((post) => {
+                  {contributions.map((post: Contribution) => {
                     const Icon =
                       contentTypeIcons[post.contentType as keyof typeof contentTypeIcons] ||
                       FileText;

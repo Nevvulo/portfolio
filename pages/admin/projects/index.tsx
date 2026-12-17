@@ -34,6 +34,7 @@ import {
   deleteProject,
   updateProject,
 } from "@/src/db/client/admin-projects";
+import type { listProjects as listProjectsAction } from "@/src/db/actions/admin-projects";
 
 // Migration data for seeding
 const TECHNOLOGIES_SEED = [
@@ -511,7 +512,7 @@ function MigrationSection() {
   );
 }
 
-type ProjectItem = Awaited<ReturnType<typeof listProjects>>[number];
+type ProjectItem = Awaited<ReturnType<typeof listProjectsAction>>[number];
 type TechnologyItem = Awaited<ReturnType<typeof listTechnologies>>[number];
 type RoleItem = Awaited<ReturnType<typeof listRoles>>[number];
 
@@ -555,7 +556,7 @@ function ProjectsListSection() {
   const [editingProject, setEditingProject] = useState<ProjectItem | null>(null);
 
   const filteredProjects =
-    projects?.filter((p) => {
+    projects?.filter((p: ProjectItem) => {
       if (filter === "all") return true;
       return p.status === filter;
     }) ?? [];
@@ -597,7 +598,7 @@ function ProjectsListSection() {
         </EmptyState>
       ) : (
         <ProjectsList>
-          {filteredProjects.map((project) => (
+          {filteredProjects.map((project: ProjectItem) => (
             <ProjectCard key={project.id} $background={project.background}>
               <ProjectCardLeft>
                 <DragHandle>

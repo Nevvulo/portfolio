@@ -150,8 +150,8 @@ export function FeedPost({
   });
 
   // Use fetched replies if we don't have them inline
-  const effectiveReplies =
-    post.replies && post.replies.length > 0 ? post.replies : (fetchedReplies?.replies ?? []);
+  const effectiveReplies: FeedPostData[] =
+    post.replies && post.replies.length > 0 ? post.replies : ((fetchedReplies?.replies ?? []) as FeedPostData[]);
 
   const canDelete = currentUserId === post.authorId || isProfileOwner;
   const canEdit = currentUserId === post.authorId;

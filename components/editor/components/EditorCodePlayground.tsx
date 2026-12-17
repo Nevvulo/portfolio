@@ -11,8 +11,8 @@ const SUPPORTED_LANGUAGES = [
 export function EditorCodePlayground({ node, selected, updateAttributes }: NodeViewProps) {
   const language = (node.attrs.language || "javascript") as string;
   const code = (node.attrs.code || "") as string;
-  const [output, setOutput] = useState<string>("");
-  const [isRunning, setIsRunning] = useState(false);
+  const [output] = useState<string>("");
+  const [isRunning] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const handleCodeChange = (e: React.FormEvent<HTMLDivElement>) => {

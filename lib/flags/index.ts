@@ -1,6 +1,7 @@
 import { auth, currentUser } from "@clerk/nextjs/server";
 import { createHypertuneAdapter } from "@flags-sdk/hypertune";
-import { dedupe, flag, type Identify } from "flags/next";
+import type { Identify } from "flags";
+import { dedupe, flag } from "flags/next";
 import {
   type Context,
   createSource,
@@ -50,12 +51,7 @@ const identify: Identify<Context> = dedupe(async () => {
 
 // Create Hypertune adapter with Clerk context
 const hypertuneAdapter = createHypertuneAdapter<FlagValues, Context>({
-  createSource: (context) =>
-    createSource({
-      token: process.env.NEXT_PUBLIC_HYPERTUNE_TOKEN!,
-    }).root({
-      args: { context },
-    }),
+  createSource,
   flagFallbacks,
   flagDefinitions,
   identify,

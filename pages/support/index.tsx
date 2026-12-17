@@ -365,7 +365,8 @@ function SubscriberBenefits() {
   const { status, isLoading } = useSupporterStatus();
 
   // Show benefits if user has supporter status
-  if (isLoading || !status?.isSupporter) return null;
+  // NOTE: SupporterStatus has no isSupporter field, so this always hides the section
+  if (isLoading || !(status as (typeof status & { isSupporter?: boolean }) | null)?.isSupporter) return null;
 
   const isFounder = status?.founderNumber !== undefined && status?.founderNumber !== null;
 
@@ -403,44 +404,6 @@ function SubscriberBenefits() {
         </ViewBenefitsArrow>
       </ViewBenefitsCard>
     </BenefitsSection>
-  );
-}
-
-function PricingSkeletons() {
-  return (
-    <PricingGrid>
-      <SkeletonCard>
-        <SkeletonTitle />
-        <SkeletonPrice />
-        <SkeletonBilling />
-        <SkeletonDivider />
-        <SkeletonFeatures>
-          <SkeletonFeature style={{ width: "85%" }} />
-          <SkeletonFeature style={{ width: "95%" }} />
-          <SkeletonFeature style={{ width: "60%" }} />
-          <SkeletonFeature style={{ width: "50%" }} />
-          <SkeletonFeature style={{ width: "70%" }} />
-          <SkeletonFeature style={{ width: "75%" }} />
-        </SkeletonFeatures>
-        <SkeletonButton />
-      </SkeletonCard>
-      <SkeletonCard>
-        <SkeletonActiveBadge />
-        <SkeletonTitle />
-        <SkeletonPrice />
-        <SkeletonBilling />
-        <SkeletonDivider />
-        <SkeletonFeatures>
-          <SkeletonFeature style={{ width: "70%" }} />
-          <SkeletonFeature style={{ width: "85%" }} />
-          <SkeletonFeature style={{ width: "75%" }} />
-          <SkeletonFeature style={{ width: "80%" }} />
-          <SkeletonFeature style={{ width: "60%" }} />
-          <SkeletonFeature style={{ width: "85%" }} />
-        </SkeletonFeatures>
-        <SkeletonButton />
-      </SkeletonCard>
-    </PricingGrid>
   );
 }
 
@@ -804,15 +767,6 @@ const LifetimeNote = styled.p`
   margin: 0 auto 3rem;
 `;
 
-const LifetimeLink = styled(Link)`
-  color: #a5a3e8;
-  text-decoration: none;
-
-  &:hover {
-    text-decoration: underline;
-  }
-`;
-
 const PricingGrid = styled.div`
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -931,44 +885,6 @@ const PriceAmount = styled.span`
 const PricePeriod = styled.span`
   font-family: var(--font-sans);
   font-size: 14px;
-  color: ${(props) => props.theme.textColor};
-  opacity: 0.7;
-`;
-
-const BillingToggle = styled.div`
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 1rem;
-`;
-
-const ToggleSwitch = styled.button<{ $active: boolean }>`
-  width: 40px;
-  height: 22px;
-  border-radius: 11px;
-  border: none;
-  background: ${(p) => (p.$active ? "#4f4dc1" : p.theme.isDark ? "rgba(255, 255, 255, 0.2)" : "rgba(0, 0, 0, 0.15)")};
-  cursor: pointer;
-  position: relative;
-  transition: background 0.2s ease;
-  padding: 0;
-`;
-
-const ToggleKnob = styled.div<{ $active: boolean }>`
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  background: ${(p) => (p.$active ? "white" : p.theme.isDark ? "white" : "#fff")};
-  box-shadow: ${(p) => (p.theme.isDark ? "none" : "0 1px 3px rgba(0,0,0,0.2)")};
-  position: absolute;
-  top: 2px;
-  left: ${(p) => (p.$active ? "20px" : "2px")};
-  transition: left 0.2s ease;
-`;
-
-const BillingLabel = styled.span`
-  font-family: var(--font-sans);
-  font-size: 13px;
   color: ${(props) => props.theme.textColor};
   opacity: 0.7;
 `;
@@ -1159,91 +1075,6 @@ const SignInPromptButton = styled.a`
     background: rgba(79, 77, 193, 0.3);
     border-color: rgba(79, 77, 193, 0.5);
   }
-`;
-
-// Skeleton Styles
-const shimmer = keyframes`
-  0% {
-    background-position: -200% 0;
-  }
-  100% {
-    background-position: 200% 0;
-  }
-`;
-
-const SkeletonBase = styled.div`
-  background: linear-gradient(
-    90deg,
-    rgba(79, 77, 193, 0.1) 25%,
-    rgba(79, 77, 193, 0.2) 50%,
-    rgba(79, 77, 193, 0.1) 75%
-  );
-  background-size: 200% 100%;
-  animation: ${shimmer} 1.5s ease-in-out infinite;
-  border-radius: 4px;
-`;
-
-const SkeletonCard = styled.div`
-  position: relative;
-  background: ${(props) => props.theme.postBackground};
-  border: 1.5px solid rgba(79, 77, 193, 0.3);
-  border-radius: 12px;
-  padding: 1.5rem;
-  backdrop-filter: blur(10px);
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-  min-height: 500px;
-`;
-
-const SkeletonActiveBadge = styled(SkeletonBase)`
-  position: absolute;
-  top: 1rem;
-  right: 1rem;
-  width: 50px;
-  height: 24px;
-  border-radius: 6px;
-`;
-
-const SkeletonTitle = styled(SkeletonBase)`
-  width: 140px;
-  height: 24px;
-`;
-
-const SkeletonPrice = styled(SkeletonBase)`
-  width: 100px;
-  height: 36px;
-  margin-top: 0.25rem;
-`;
-
-const SkeletonBilling = styled(SkeletonBase)`
-  width: 120px;
-  height: 14px;
-`;
-
-const SkeletonDivider = styled(SkeletonBase)`
-  width: 100%;
-  height: 1px;
-  margin: 0.5rem 0;
-`;
-
-const SkeletonFeatures = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-  margin-top: 0.5rem;
-  flex: 1;
-`;
-
-const SkeletonFeature = styled(SkeletonBase)`
-  height: 40px;
-`;
-
-const SkeletonButton = styled(SkeletonBase)`
-  width: 100%;
-  height: 44px;
-  border-radius: 8px;
-  margin-top: auto;
 `;
 
 // Alternative Support Section

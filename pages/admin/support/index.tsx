@@ -28,6 +28,14 @@ import {
   listNotifications,
   sendNotification,
 } from "@/src/db/client/admin-support";
+import type { supporterNotifications, users } from "@/src/db/schema";
+
+// Row shapes as returned over JSON by /api/admin/support-actions (Dates arrive as strings)
+type Serialized<T> = { [K in keyof T]: T[K] extends Date ? string : T[K] extends Date | null ? string | null : T[K] };
+type SuperLegend = Serialized<Pick<typeof users.$inferSelect,
+  | "id" | "clerkId" | "displayName" | "username" | "avatarUrl" | "tier" | "tierValidUntil" | "twitchSubTier"
+  | "discordBooster" | "clerkPlan" | "clerkPlanStatus" | "founderNumber" | "supporterSyncedAt" | "linkedServices">>;
+type SentNotification = Serialized<typeof supporterNotifications.$inferSelect>;
 
 export const getServerSideProps = () => ({ props: {} });
 
@@ -177,7 +185,7 @@ function SubscribersTab() {
 
   const { data: subscribers } = useRQ({
     queryKey: ["admin", "support", "superLegends", tierFilter],
-    queryFn: () => listSuperLegends(tierFilter === "all" ? undefined : tierFilter),
+    queryFn: (): Promise<SuperLegend[]> => listSuperLegends(tierFilter === "all" ? undefined : tierFilter),
   });
 
   const { data: verification } = useRQ({
@@ -350,7 +358,7 @@ function NotificationsTab() {
 
   const { data: sentNotifications } = useRQ({
     queryKey: ["admin", "support", "notifications"],
-    queryFn: () => listNotifications(),
+    queryFn: (): Promise<SentNotification[]> => listNotifications(),
   });
 
   const sendNotificationMutation = useMutation({

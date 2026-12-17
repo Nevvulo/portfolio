@@ -1,6 +1,6 @@
 "use server";
 
-import { desc, eq } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { requireCreator } from "../auth";
 import { db } from "../index";
 import { software } from "../schema";

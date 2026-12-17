@@ -74,7 +74,7 @@ interface Comment {
   createdAt: Date;
   editedAt: Date | null;
   author: CommentAuthor | null;
-  replies: (Comment & { author: CommentAuthor | null })[];
+  replies: Omit<Comment, "replies">[];
 }
 
 export function CommentSection({ postId }: CommentSectionProps) {
@@ -137,9 +137,9 @@ export function CommentSection({ postId }: CommentSectionProps) {
   React.useEffect(() => {
     if (commentsResponse) {
       if (offset === 0) {
-        setAllComments(commentsResponse.comments as Comment[]);
+        setAllComments(commentsResponse.comments);
       } else {
-        setAllComments((prev) => [...prev, ...(commentsResponse.comments as Comment[])]);
+        setAllComments((prev) => [...prev, ...commentsResponse.comments]);
       }
       setHasMore(commentsResponse.hasMore);
       setIsLoadingMore(false);

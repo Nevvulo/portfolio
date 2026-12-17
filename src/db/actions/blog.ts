@@ -25,9 +25,7 @@ import { grantCommentXp, grantReactionXp } from "./experience";
 // REACTIONS
 // ============================================
 
-const REACTION_POINTS: Record<string, number> = { like: 3, helpful: 4, insightful: 5 };
 const MAX_REACTIONS_PER_POST = 50;
-const MAX_REACTIONS_PER_24H = 100;
 
 export async function toggleReaction(postId: number, type: "like" | "helpful" | "insightful") {
   const user = await requireUser();
@@ -852,7 +850,7 @@ export async function getCreditsPage() {
   const twitchT2 = allUsers.filter((u) => u.twitchSubTier === 2);
   const twitchT1 = allUsers.filter((u) => u.twitchSubTier === 1);
   const discordBoosters = allUsers.filter((u) => u.discordBooster);
-  const contributors = allUsers.filter((u) => false); // placeholder — no isContributor column in Postgres
+  const contributors = allUsers.filter(() => false); // placeholder — no isContributor column in Postgres
 
   return {
     staff: paginate(staff),

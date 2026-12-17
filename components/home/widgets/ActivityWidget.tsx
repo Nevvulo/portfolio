@@ -53,25 +53,25 @@ export function ActivityWidget() {
         <BreakdownSection>
           <BreakdownHeader>Today's breakdown</BreakdownHeader>
           <BreakdownList>
-            {todayBreakdown.post_view > 0 && (
+            {(todayBreakdown.post_view ?? 0) > 0 && (
               <BreakdownItem>
                 <BreakdownName>Reading</BreakdownName>
                 <BreakdownValue>+{todayBreakdown.post_view} XP</BreakdownValue>
               </BreakdownItem>
             )}
-            {todayBreakdown.reaction > 0 && (
+            {(todayBreakdown.reaction ?? 0) > 0 && (
               <BreakdownItem>
                 <BreakdownName>Reactions</BreakdownName>
                 <BreakdownValue>+{todayBreakdown.reaction} XP</BreakdownValue>
               </BreakdownItem>
             )}
-            {todayBreakdown.comment > 0 && (
+            {(todayBreakdown.comment ?? 0) > 0 && (
               <BreakdownItem>
                 <BreakdownName>Comments</BreakdownName>
                 <BreakdownValue>+{todayBreakdown.comment} XP</BreakdownValue>
               </BreakdownItem>
             )}
-            {todayBreakdown.time_on_site > 0 && (
+            {(todayBreakdown.time_on_site ?? 0) > 0 && (
               <BreakdownItem>
                 <BreakdownName>Time spent</BreakdownName>
                 <BreakdownValue>+{todayBreakdown.time_on_site} XP</BreakdownValue>

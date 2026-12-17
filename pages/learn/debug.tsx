@@ -6,6 +6,12 @@ import styled from "styled-components";
 import { BlogView } from "../../components/layout/blog";
 import { SimpleNavbar } from "../../components/navbar/simple";
 import { getPostsForBento as getPostsForBentoAction, getWatchHistory as getWatchHistoryAction } from "@/src/db/client/queries";
+import type { getPostsForBento } from "@/src/db/queries/blog";
+
+// Shape returned by /api/queries getPostsForBento (JSON-serialized, so dates are strings)
+type BentoPost = Omit<Awaited<ReturnType<typeof getPostsForBento>>[number], "publishedAt"> & {
+  publishedAt: string | null;
+};
 
 interface RecommendationScore {
   slug: string;
@@ -52,14 +58,14 @@ export default function LearnDebug() {
   const [recScores, setRecScores] = useState<RecommendationScore[]>([]);
   const [simulateNoHistory, setSimulateNoHistory] = useState(false);
 
-  const { data: allPosts } = useRQ({
+  const { data: allPosts } = useRQ<BentoPost[]>({
     queryKey: ["posts", "bento"],
     queryFn: () => getPostsForBentoAction(),
   });
   const basePosts = allPosts?.filter((p) => p.contentType !== "news");
   const { data: watchHistory } = useRQ({
     queryKey: ["watchHistory", "mine"],
-    queryFn: () => getWatchHistoryAction(50),
+    queryFn: () => getWatchHistoryAction(),
     enabled: !!isSignedIn,
   });
 

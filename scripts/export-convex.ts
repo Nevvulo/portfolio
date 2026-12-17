@@ -7,9 +7,22 @@
  * Outputs JSON files to ./exports/ directory.
  */
 
-import { ConvexHttpClient } from "convex/browser";
-import { api } from "../convex/_generated/api";
 import { writeFileSync, mkdirSync } from "node:fs";
+
+// The `convex` package and ./convex/ were removed after the Postgres migration. Load them via
+// non-literal specifiers so this one-off script still type-checks without them; reinstall
+// `convex` and restore ./convex/_generated to run it again.
+type ConvexClient = {
+  setAuth(token: string): void;
+  query(fn: unknown, args?: Record<string, unknown>): Promise<unknown>;
+};
+type ConvexApi = Record<"admin" | "users" | "blogPosts" | "projects" | "software", Record<string, unknown>>;
+const convexBrowserModule = "convex/browser";
+const convexApiModule = "../convex/_generated/api";
+const { ConvexHttpClient } = (await import(convexBrowserModule)) as {
+  ConvexHttpClient: new (url: string) => ConvexClient;
+};
+const { api } = (await import(convexApiModule)) as { api: ConvexApi };
 
 const CONVEX_URL = process.env.NEXT_PUBLIC_CONVEX_URL || process.env.CONVEX_URL;
 if (!CONVEX_URL) {
@@ -80,7 +93,6 @@ const TABLES = [
 async function exportTable(tableName: string): Promise<unknown[]> {
   try {
     // Try using the admin export endpoint if available
-    // @ts-expect-error Dynamic API access
     const data = await client.query(api.admin.exportTable, { table: tableName });
     return data as unknown[];
   } catch {
@@ -89,16 +101,12 @@ async function exportTable(tableName: string): Promise<unknown[]> {
     try {
       switch (tableName) {
         case "users":
-          // @ts-expect-error Dynamic API access
           return (await client.query(api.users.listAll, { limit: 10000 })) as unknown[];
         case "blogPosts":
-          // @ts-expect-error Dynamic API access
           return (await client.query(api.blogPosts.list, { limit: 10000 })) as unknown[];
         case "projects":
-          // @ts-expect-error Dynamic API access
           return (await client.query(api.projects.list, {})) as unknown[];
         case "software":
-          // @ts-expect-error Dynamic API access
           return (await client.query(api.software.listAll)) as unknown[];
         default:
           console.warn(`  No export method for ${tableName}, skipping`);

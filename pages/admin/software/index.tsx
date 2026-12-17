@@ -135,8 +135,8 @@ function SoftwareListSection() {
   const [showCreate, setShowCreate] = useState(false);
   const [message, setMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
 
-  const filtered =
-    software?.filter((s) => {
+  const filtered: SoftwareItem[] =
+    software?.filter((s: SoftwareItem) => {
       if (filter === "all") return true;
       return s.status === filter;
     }) ?? [];
@@ -322,7 +322,7 @@ function EditSoftwareModal({ item, onClose, onSave }: EditSoftwareModalProps) {
   const [openExternally, setOpenExternally] = useState(item?.openExternally ?? false);
 
   // Technologies & Platforms
-  const [technologies, setTechnologies] = useState(item?.technologies?.join(", ") ?? "");
+  const [technologies, setTechnologies] = useState<string>(item?.technologies?.join(", ") ?? "");
   const [platforms, setPlatforms] = useState<string[]>(item?.platforms ?? []);
 
   // Stats

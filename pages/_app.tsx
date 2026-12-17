@@ -109,7 +109,7 @@ const clerkAppearance = {
   },
 };
 
-export default function MyApp({ Component, router, pageProps }: AppProps) {
+export default function MyApp({ Component, pageProps }: AppProps) {
   const [userTheme] = useTheme();
   const theme = userTheme === "light" ? LightTheme : DarkTheme;
   const [queryClient] = useState(

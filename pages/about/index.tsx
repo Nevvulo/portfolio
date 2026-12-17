@@ -15,7 +15,6 @@ import Link from "next/link";
 import styled, { keyframes } from "styled-components";
 import nevuloImg from "../../assets/img/nevulo.jpg";
 import { SocialLinks } from "../../components/generics";
-import { Footer } from "../../components/generics/footer";
 import { SimpleNavbar } from "../../components/navbar/simple";
 import { ROUTES } from "../../constants/routes";
 
@@ -420,16 +419,6 @@ const WhatIsSection = styled.section`
   padding: 3rem 0;
 `;
 
-const WhatIsLabel = styled.span`
-  display: block;
-  font-family: var(--font-mono);
-  font-size: 0.875rem;
-  color: ${(props) => props.theme.contrast}50;
-  text-transform: lowercase;
-  letter-spacing: 2px;
-  margin-bottom: 0.5rem;
-`;
-
 const WhatIsTitle = styled.h2`
   font-family: 'Protest Revolution', cursive;
   font-size: clamp(40px, 8vw, 72px);
@@ -437,13 +426,6 @@ const WhatIsTitle = styled.h2`
   margin: 0 0 1rem 0;
   letter-spacing: 2px;
   transform: rotate(-2deg);
-`;
-
-const WhatIsDescription = styled.p`
-  font-family: var(--font-sans);
-  font-size: 1.125rem;
-  color: ${(props) => props.theme.contrast}70;
-  margin: 0 0 2.5rem 0;
 `;
 
 const ScopeGrid = styled.div`
@@ -495,13 +477,6 @@ const ScopeDesc = styled.p`
   color: ${(props) => props.theme.contrast}60;
   margin: 0;
   line-height: 1.4;
-`;
-
-const InsaneText = styled.p`
-  font-family: var(--font-mono);
-  font-size: 0.875rem;
-  color: ${(props) => props.theme.contrast}40;
-  font-style: italic;
 `;
 
 // Sections
@@ -681,20 +656,4 @@ const CTAButton = styled(Link)<{ $primary?: boolean }>`
         border-color: ${props.theme.contrast}30;
       }
     `}
-`;
-
-const FooterText = styled.p`
-  font-family: var(--font-sans);
-  font-size: 0.875rem;
-  color: ${(props) => props.theme.contrast}60;
-  text-align: center;
-
-  a {
-    color: #9074f2;
-    text-decoration: none;
-
-    &:hover {
-      text-decoration: underline;
-    }
-  }
 `;

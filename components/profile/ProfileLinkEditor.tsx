@@ -73,7 +73,11 @@ export function ProfileLinkEditor({ isOpen, onClose, currentLinks, userTier }: P
     const newIndex = index + direction;
     if (newIndex < 0 || newIndex >= links.length) return;
     const updated = [...links];
-    [updated[index], updated[newIndex]] = [updated[newIndex], updated[index]];
+    const current = updated[index];
+    const target = updated[newIndex];
+    if (!current || !target) return;
+    updated[index] = target;
+    updated[newIndex] = current;
     setLinks(updated);
   }
 

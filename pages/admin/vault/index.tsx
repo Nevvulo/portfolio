@@ -34,10 +34,14 @@ import {
   unarchiveVaultFile,
   updateVaultFile,
 } from "@/src/db/client/admin-vault";
+import type { vaultFiles } from "@/src/db/schema";
 
 export const getServerSideProps = () => ({ props: {} });
 
 type TabType = "files" | "upload";
+
+// Row shape returned by listVaultFiles (JSON-serialized, so dates are strings)
+type VaultFileRow = Omit<typeof vaultFiles.$inferSelect, "createdAt"> & { createdAt: string };
 type FileType = "pdf" | "video" | "document" | "image" | "archive";
 type Visibility = "public" | "members" | "tier1" | "tier2";
 
@@ -128,7 +132,7 @@ export default function VaultAdminPage() {
 
 function FilesTab() {
   const queryClient = useQueryClient();
-  const { data: files } = useRQ({
+  const { data: files } = useRQ<VaultFileRow[]>({
     queryKey: ["admin", "vaultFiles", true],
     queryFn: () => listVaultFiles({ includeArchived: true }),
   });

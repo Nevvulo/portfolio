@@ -1,6 +1,6 @@
 "use server";
 
-import { and, count, desc, eq, gte, ilike, or, sql } from "drizzle-orm";
+import { and, count, eq, gte, sql } from "drizzle-orm";
 import { requireCreator } from "../auth";
 import { db } from "../index";
 import {
@@ -202,10 +202,10 @@ export async function getDetailedAnalytics(days: number) {
     );
 
   return {
-    totalViews: viewsResult.count,
-    totalReactions: reactionsResult.count,
-    totalComments: commentsResult.count,
-    newPosts: postsResult.count,
+    totalViews: viewsResult?.count ?? 0,
+    totalReactions: reactionsResult?.count ?? 0,
+    totalComments: commentsResult?.count ?? 0,
+    newPosts: postsResult?.count ?? 0,
   };
 }
 
@@ -320,7 +320,7 @@ export async function getMigrationStatus() {
   await requireCreator();
   const [postCount] = await db.select({ count: count() }).from(blogPosts);
   return {
-    postCount: postCount.count,
+    postCount: postCount?.count ?? 0,
     migrated: true,
   };
 }

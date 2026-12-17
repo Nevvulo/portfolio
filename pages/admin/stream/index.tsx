@@ -14,6 +14,15 @@ import {
 
 export const getServerSideProps = () => ({ props: {} });
 
+// Discord event row as returned over JSON by /api/admin/actions (Dates arrive as strings)
+interface UpcomingEvent {
+  id: number;
+  name: string;
+  description: string | null;
+  scheduledStartTime: string;
+  userCount: number | null;
+}
+
 export default function AdminStreamPage() {
   const [mounted, setMounted] = useState(false);
   const { data: me, isLoading } = useRQ({
@@ -201,7 +210,7 @@ function StreamOMeterSection() {
 function DiscordEventsSection() {
   const { data: events } = useRQ({
     queryKey: ["admin", "upcomingEvents"],
-    queryFn: () => getUpcomingEvents(),
+    queryFn: (): Promise<UpcomingEvent[]> => getUpcomingEvents(),
   });
   const [syncing, setSyncing] = useState(false);
   const [syncResult, setSyncResult] = useState<string | null>(null);

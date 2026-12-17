@@ -1,7 +1,5 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 import {
-  type BlogPostContent,
-  type BlogPostMetadata,
   blogIndex,
 } from "../../../lib/upstash-search";
 

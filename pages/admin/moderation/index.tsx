@@ -31,6 +31,32 @@ import { getMe } from "@/src/db/client/me";
 export const getServerSideProps = () => ({ props: {} });
 
 type ReportStatus = "pending" | "reviewed" | "dismissed";
+
+// Row shapes as returned over JSON by /api/admin/actions (Dates arrive as strings)
+interface CommentReport {
+  id: number;
+  status: string;
+  reason: string | null;
+  createdAt: string;
+  resolvedAt: string | null;
+  comment: {
+    id: number | null;
+    content: string | null;
+    author: { displayName: string | null; username: string | null } | null;
+  } | null;
+  reporter: { id: number | null; displayName: string | null; username: string | null; avatarUrl: string | null } | null;
+}
+
+interface ContentReport {
+  id: number;
+  status: string;
+  category: string;
+  reason: string | null;
+  createdAt: string;
+  resolvedAt: string | null;
+  post: { id: number | null; title: string | null; slug: string | null } | null;
+  reporter: { id: number | null; displayName: string | null; username: string | null } | null;
+}
 type ReportType = "comments" | "content";
 
 export default function ModerationPage() {
@@ -46,14 +72,14 @@ export default function ModerationPage() {
   // Comment reports
   const { data: allCommentReports } = useRQ({
     queryKey: ["admin", "commentReports"],
-    queryFn: () => getCommentReports(),
+    queryFn: (): Promise<CommentReport[]> => getCommentReports(),
     enabled: isCreator,
   });
 
   // Content reports (from learn posts)
   const { data: allContentReports } = useRQ({
     queryKey: ["admin", "contentReports"],
-    queryFn: () => getContentReports(),
+    queryFn: (): Promise<ContentReport[]> => getContentReports(),
     enabled: isCreator,
   });
 

@@ -27,8 +27,10 @@ const TYPE_FILTERS: { key: TypeFilter; label: string; icon: React.ReactNode }[] 
   { key: "website", label: "Websites", icon: <Globe size={14} /> },
 ];
 
+const ACTIVE_STATUS = { label: "Active", color: "#22c55e" };
+
 const STATUS_LABELS: Record<string, { label: string; color: string }> = {
-  active: { label: "Active", color: "#22c55e" },
+  active: ACTIVE_STATUS,
   beta: { label: "Beta", color: "#f59e0b" },
   "coming-soon": { label: "Coming Soon", color: "#a855f7" },
   archived: { label: "Archived", color: "#6b7280" },
@@ -72,7 +74,7 @@ export default function SoftwarePage({ software }: SoftwarePageProps) {
 
         <ProjectGrid>
           {filtered.map((item) => {
-            const status = STATUS_LABELS[item.status] ?? STATUS_LABELS.active;
+            const status = STATUS_LABELS[item.status] ?? ACTIVE_STATUS;
             const isGame = item.type === "game";
             const links = item.links as Record<string, string> | null;
             const stats = item.stats as { players?: number; downloads?: number; stars?: number } | null;

@@ -20,23 +20,6 @@ interface RecommendationResult {
   score: number;
 }
 
-// Recency boost calculation - very gentle decay for educational content
-// Educational articles don't "expire" - a 2022 article on JavaScript is still valuable
-// halfLifeDays = 365 means content loses half its recency boost after a YEAR
-function calculateRecencyBoost(publishedAt: number | undefined, halfLifeDays = 365): number {
-  if (!publishedAt) return 0.5; // Default for posts without publishedAt
-
-  const now = Date.now();
-  const ageMs = now - publishedAt;
-  const ageDays = ageMs / (24 * 60 * 60 * 1000);
-
-  // Exponential decay with very long half-life
-  const decay = Math.exp((-0.693 * ageDays) / halfLifeDays);
-
-  // Minimum boost of 0.4 for old content (educational content stays relevant)
-  return Math.max(0.4, decay);
-}
-
 function parseZrangeWithScores(arr: string[] | null): [string, number][] {
   const pairs: [string, number][] = [];
   if (!arr || arr.length === 0) return pairs;

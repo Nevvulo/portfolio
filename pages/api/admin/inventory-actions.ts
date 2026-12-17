@@ -137,11 +137,11 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
           .orderBy(desc(count()))
           .limit(10);
         return res.json({
-          totalItems: totalItems.count,
-          totalOwned: totalOwned.count,
-          totalLootboxes: totalLootboxes.count,
-          unopenedLootboxes: unopenedLootboxes.count,
-          totalClaims: totalClaims.count,
+          totalItems: totalItems?.count ?? 0,
+          totalOwned: totalOwned?.count ?? 0,
+          totalLootboxes: totalLootboxes?.count ?? 0,
+          unopenedLootboxes: unopenedLootboxes?.count ?? 0,
+          totalClaims: totalClaims?.count ?? 0,
           popularItems,
         });
       }

@@ -199,7 +199,7 @@ export default function ProjectsPage({ projects, timelineYears, technologies, ro
   useEffect(() => {
     if (hasHandledExpand || projectsList.length === 0 || yearsList.length === 0) return;
 
-    const expandSlug = searchParams.get("expand");
+    const expandSlug = searchParams?.get("expand");
     if (expandSlug) {
       const project = projectsList.find((p) => p.slug === expandSlug);
       if (project) {

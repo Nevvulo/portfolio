@@ -40,8 +40,15 @@ import {
   updateItem,
   updateLootboxTemplate,
 } from "@/src/db/client/admin-inventory";
+import type { inventoryItems, lootboxTemplates, tierClaimables } from "@/src/db/schema";
 
 export const getServerSideProps = () => ({ props: {} });
+
+// Row shapes as returned over JSON by /api/admin/inventory-actions (Dates arrive as strings)
+type Serialized<T> = { [K in keyof T]: T[K] extends Date ? string : T[K] extends Date | null ? string | null : T[K] };
+type CatalogItem = Serialized<typeof inventoryItems.$inferSelect>;
+type LootboxTemplate = Serialized<typeof lootboxTemplates.$inferSelect>;
+type TierClaimable = Serialized<typeof tierClaimables.$inferSelect> & { item: CatalogItem | null };
 
 type TabType = "items" | "lootboxes" | "ship" | "claimables" | "analytics";
 
@@ -134,7 +141,7 @@ function ItemsCatalogTab({ networkServices }: { networkServices: Array<{ slug: s
   const queryClient = useQueryClient();
   const { data: items } = useRQ({
     queryKey: ["admin", "itemCatalog", true],
-    queryFn: () => getItemCatalog({ includeArchived: true }),
+    queryFn: (): Promise<CatalogItem[]> => getItemCatalog({ includeArchived: true }),
   });
 
   const archiveMutation = useMutation({
@@ -260,7 +267,7 @@ function CreateItemModal({ onClose, networkServices }: { onClose: () => void; ne
     name: "",
     description: "",
     rarity: "common" as const,
-    type: "cosmetic" as const,
+    type: "cosmetic" as string,
     services: [] as string[],
     allServices: true,
     isStackable: false,
@@ -540,7 +547,7 @@ function EditItemModal({ itemId, onClose, networkServices }: { itemId: number; o
   const queryClient = useQueryClient();
   const { data: items } = useRQ({
     queryKey: ["admin", "itemCatalog", true],
-    queryFn: () => getItemCatalog({ includeArchived: true }),
+    queryFn: (): Promise<CatalogItem[]> => getItemCatalog({ includeArchived: true }),
   });
   const updateMutation = useMutation({
     mutationFn: ({ id, data }: { id: number; data: Parameters<typeof updateItem>[1] }) => updateItem(id, data),
@@ -828,7 +835,7 @@ function LootboxTemplatesTab() {
   const queryClient = useQueryClient();
   const { data: templates } = useRQ({
     queryKey: ["admin", "lootboxTemplates"],
-    queryFn: () => getLootboxTemplates(),
+    queryFn: (): Promise<LootboxTemplate[]> => getLootboxTemplates(),
   });
   const updateTemplateMutation = useMutation({
     mutationFn: ({ id, data }: { id: number; data: Parameters<typeof updateLootboxTemplate>[1] }) =>
@@ -900,7 +907,7 @@ function CreateLootboxModal({ onClose }: { onClose: () => void }) {
   });
   const { data: items } = useRQ({
     queryKey: ["admin", "itemCatalog", false],
-    queryFn: () => getItemCatalog({ includeArchived: false }),
+    queryFn: (): Promise<CatalogItem[]> => getItemCatalog({ includeArchived: false }),
   });
   const [saving, setSaving] = useState(false);
   const [form, setForm] = useState({
@@ -997,11 +1004,11 @@ function ShipAndSendTab() {
   const queryClient = useQueryClient();
   const { data: templates } = useRQ({
     queryKey: ["admin", "lootboxTemplates"],
-    queryFn: () => getLootboxTemplates(),
+    queryFn: (): Promise<LootboxTemplate[]> => getLootboxTemplates(),
   });
   const { data: items } = useRQ({
     queryKey: ["admin", "itemCatalog", false],
-    queryFn: () => getItemCatalog({ includeArchived: false }),
+    queryFn: (): Promise<CatalogItem[]> => getItemCatalog({ includeArchived: false }),
   });
 
   const shipLootboxMutation = useMutation({
@@ -1242,11 +1249,11 @@ function TierClaimablesTab() {
   const queryClient = useQueryClient();
   const { data: claimables } = useRQ({
     queryKey: ["admin", "tierClaimables"],
-    queryFn: () => getTierClaimables(),
+    queryFn: (): Promise<TierClaimable[]> => getTierClaimables(),
   });
   const { data: items } = useRQ({
     queryKey: ["admin", "itemCatalog", false],
-    queryFn: () => getItemCatalog({ includeArchived: false }),
+    queryFn: (): Promise<CatalogItem[]> => getItemCatalog({ includeArchived: false }),
   });
   const createClaimableMutation = useMutation({
     mutationFn: (data: Parameters<typeof createTierClaimable>[0]) => createTierClaimable(data),

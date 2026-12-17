@@ -77,7 +77,7 @@ async function getOrCreateSettings() {
     .insert(adminSettings)
     .values({ youtube: {}, discord: {}, stream: {} })
     .returning();
-  return created;
+  return created!;
 }
 
 export async function getStreamSettings() {
@@ -165,11 +165,9 @@ export async function getCommentReports() {
         content: blogComments.content,
         postId: blogComments.postId,
         authorId: blogComments.authorId,
-        author: {
-          displayName: commentAuthors.displayName,
-          username: commentAuthors.username,
-        },
       },
+      commentAuthorDisplayName: commentAuthors.displayName,
+      commentAuthorUsername: commentAuthors.username,
       reporter: {
         id: users.id,
         displayName: users.displayName,
@@ -182,7 +180,18 @@ export async function getCommentReports() {
     .leftJoin(commentAuthors, eq(blogComments.authorId, commentAuthors.id))
     .leftJoin(users, eq(blogCommentReports.reporterId, users.id))
     .orderBy(desc(blogCommentReports.createdAt));
-  return reports;
+  return reports.map(
+    ({ commentAuthorDisplayName, commentAuthorUsername, ...report }) => ({
+      ...report,
+      comment: report.comment && {
+        ...report.comment,
+        author: {
+          displayName: commentAuthorDisplayName,
+          username: commentAuthorUsername,
+        },
+      },
+    }),
+  );
 }
 
 export async function resolveCommentReport(

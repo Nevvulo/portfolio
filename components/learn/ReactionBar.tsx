@@ -294,7 +294,7 @@ export function ReactionBar({ postId, variant = "hero" }: ReactionBarProps) {
 
             if (result.action === "rate_limited") {
               triggerShakeAndGlow(type);
-              showLimitToast(result.reason === "daily_limit" ? "daily" : "post");
+              showLimitToast("post");
               // Reset optimistic offset for remaining unsent reactions
               const remainingForType = pending[type] - i;
               setOptimisticOffset((prev) => ({
@@ -339,7 +339,7 @@ export function ReactionBar({ postId, variant = "hero" }: ReactionBarProps) {
         if (result.action === "rate_limited") {
           const type = reactions[0]?.type ?? "like";
           triggerShakeAndGlow(type);
-          showLimitToast(result.reason === "daily_limit" ? "daily" : "post");
+          showLimitToast("post");
           // Reset optimistic offset since nothing was added
           setOptimisticOffset((prev) => ({
             like: Math.max(0, prev.like - pending.like),
@@ -357,7 +357,7 @@ export function ReactionBar({ postId, variant = "hero" }: ReactionBarProps) {
         if (result.action === "partial" || result.postRemaining === 0) {
           const type = reactions[0]?.type ?? "like";
           triggerShakeAndGlow(type);
-          showLimitToast(result.reason === "daily_limit" ? "daily" : "post");
+          showLimitToast("post");
 
           // Reset optimistic offset for reactions that weren't added
           if (result.action === "partial") {

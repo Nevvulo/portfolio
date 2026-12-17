@@ -1,5 +1,5 @@
 import { useQuery as useRQ } from "@tanstack/react-query";
-import { ArrowRight, Bot, Calendar, CheckCircle, Eye, Search, Sparkles } from "lucide-react";
+import { ArrowRight, Bot, Calendar, CheckCircle, Eye, Sparkles } from "lucide-react";
 import Head from "next/head";
 import Link from "next/link";
 import styled from "styled-components";
@@ -7,6 +7,9 @@ import nevuloImg from "../../assets/img/nevulo.jpg";
 import { TopNavView } from "../../components/layout/topnav";
 import { SimpleNavbar } from "../../components/navbar/simple";
 import { getPreLLMPosts } from "@/src/db/client/queries";
+
+/** Shape of getPreLLMPosts rows as received over JSON (dates are serialized to strings). */
+type PreLLMPost = { id: number; slug: string; title: string; publishedAt: string };
 
 export default function AIDisclosure() {
   const { data: preLLMPosts } = useRQ({
@@ -192,7 +195,7 @@ export default function AIDisclosure() {
               widely available or sophisticated.
             </PreLLMDescription>
             <PreLLMGrid>
-              {preLLMPosts.map((post) => (
+              {preLLMPosts.map((post: PreLLMPost) => (
                 <PreLLMCard key={post.id} href={`/blog/${post.slug}`}>
                   <PreLLMCardTitle>{post.title}</PreLLMCardTitle>
                   <PreLLMCardDate>
@@ -378,36 +381,6 @@ const Paragraph = styled.p`
   line-height: 1.7;
   color: ${(props) => props.theme.textColor};
   margin: 0 0 1rem;
-`;
-
-const List = styled.ul`
-  margin: 0 0 1rem;
-  padding-left: 0;
-  list-style: none;
-`;
-
-const ListItem = styled.li`
-  font-size: 0.9375rem;
-  line-height: 1.7;
-  color: ${(props) => props.theme.textColor};
-  margin-bottom: 0.75rem;
-  padding-left: 1.5rem;
-  position: relative;
-
-  &::before {
-    content: "";
-    position: absolute;
-    left: 0;
-    top: 0.6em;
-    width: 6px;
-    height: 6px;
-    background: rgba(144, 116, 242, 0.5);
-    border-radius: 50%;
-  }
-
-  strong {
-    color: ${(props) => props.theme.contrast};
-  }
 `;
 
 const BadgeSection = styled.div`

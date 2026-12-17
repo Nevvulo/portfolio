@@ -5,7 +5,7 @@ const DEFAULT_COLOR = "#ffffff";
 
 const hexToRgb = (hex: string): [number, number, number] => {
   const m = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
-  return m
+  return m?.[1] && m[2] && m[3]
     ? [parseInt(m[1], 16) / 255, parseInt(m[2], 16) / 255, parseInt(m[3], 16) / 255]
     : [1, 1, 1];
 };
@@ -89,7 +89,7 @@ export function LightRays({
 
     observerRef.current = new IntersectionObserver(
       (entries) => {
-        setIsVisible(entries[0].isIntersecting);
+        setIsVisible(entries[0]?.isIntersecting ?? false);
       },
       { threshold: 0.1 },
     );
@@ -381,6 +381,7 @@ void main() {
       window.addEventListener("mousemove", handleMouseMove);
       return () => window.removeEventListener("mousemove", handleMouseMove);
     }
+    return undefined;
   }, [followMouse]);
 
   return <Container ref={containerRef} className={className} />;

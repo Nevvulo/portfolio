@@ -42,7 +42,7 @@ export function LatestContentWidget({ compact, posts: externalPosts }: LatestCon
   const maxItems = compact ? 3 : 6;
   const filtered = posts
     ?.filter((p) => filter === "all" || p.contentType === filter)
-    .sort((a, b) => (b.publishedAt ?? 0) - (a.publishedAt ?? 0))
+    .sort((a, b) => Number(b.publishedAt ?? 0) - Number(a.publishedAt ?? 0))
     .slice(0, maxItems);
 
   return (
