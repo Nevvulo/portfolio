@@ -1,7 +1,8 @@
+"use client";
+
 import { EmbeddedCheckout, EmbeddedCheckoutProvider } from "@stripe/react-stripe-js";
-import { loadStripe } from "@stripe/stripe-js";
+import { loadStripe } from "@stripe/stripe-js/pure";
 import { CornerDownRight, Crown } from "lucide-react";
-import Head from "next/head";
 import Link from "next/link";
 import { type ReactNode, useEffect, useState } from "react";
 import styled, { css, keyframes } from "styled-components";
@@ -21,11 +22,21 @@ import { BadgeType } from "@/constants/badges";
 import { useSupporterStatus } from "@/hooks/useSupporterStatus";
 import { PLANS } from "@/lib/clerk";
 import { useVeil, type VeilSettings } from "@/lib/veil-store";
+import type { FounderSpotsResponse } from "@/pages/api/founder/spots";
 import { SignedIn, SignedOut } from "@/src/lib/auth";
-import type { FounderSpotsResponse } from "../api/founder/spots";
 
 const STRIPE_KEY = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY;
-const stripePromise = STRIPE_KEY ? loadStripe(STRIPE_KEY) : null;
+let stripePromise: ReturnType<typeof loadStripe> | null = null;
+
+/**
+ * Stripe.js is fetched when checkout opens, not whenever this page's code
+ * loads (the /pure entry doesn't inject the script on import).
+ */
+function getStripe() {
+  if (!STRIPE_KEY) return null;
+  stripePromise ??= loadStripe(STRIPE_KEY);
+  return stripePromise;
+}
 
 /** Spec §10.2: the warm, generous veil of the support pages */
 const SUPPORT_VEIL: Partial<VeilSettings> = {
@@ -405,7 +416,7 @@ function CustomPricingTable() {
         </BackToPlans>
         <CheckoutFrame>
           <EmbeddedCheckoutProvider
-            stripe={stripePromise}
+            stripe={getStripe()}
             options={{ clientSecret: checkoutClientSecret }}
           >
             <EmbeddedCheckout />
@@ -552,7 +563,7 @@ function SubscriberBenefits() {
   );
 }
 
-export default function Support() {
+export default function SupportPage() {
   useVeil(SUPPORT_VEIL);
 
   return (
@@ -616,34 +627,6 @@ export default function Support() {
       </Main>
 
       <PageFooter />
-
-      <Head>
-        <title>Support | Nevulo</title>
-        <meta
-          name="description"
-          content="Support my work and become a Super Legend! Help me create more content and open source projects."
-        />
-        <meta property="og:title" content="Support | Nevulo" />
-        <meta
-          property="og:description"
-          content="Support my work and become a Super Legend! Help me create more content and open source projects."
-        />
-        <meta property="og:url" content="https://nev.so/support" />
-        <meta property="og:site_name" content="Nevulo" />
-        <meta
-          property="og:image"
-          content="https://nev.so/api/og?title=Support&subtitle=Become%20a%20Super%20Legend"
-        />
-        <meta property="og:image:width" content="1200" />
-        <meta property="og:image:height" content="630" />
-        <meta name="twitter:card" content="summary_large_image" />
-        <meta name="twitter:title" content="Support | Nevulo" />
-        <meta name="twitter:description" content="Support my work and become a Super Legend!" />
-        <meta
-          name="twitter:image"
-          content="https://nev.so/api/og?title=Support&subtitle=Become%20a%20Super%20Legend"
-        />
-      </Head>
     </SupportView>
   );
 }

@@ -1,6 +1,6 @@
 import { faHeart, faLightbulb, faThumbsUp } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { useQueryClient, useQuery as useRQ } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { AnimatePresence, m, useReducedMotion } from "framer-motion";
 import { Eraser, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -10,14 +10,11 @@ import { grantReactionXp } from "@/src/db/actions/experience";
 import {
   addReaction,
   addReactionBatch,
-  getAnonymousReactionBudget,
-  getMyReactionBudget,
-  getMyReactions,
-  getReactionCounts,
   removeAllHighlightsFromPost,
   removeAllReactionsFromPost,
 } from "@/src/db/actions/reactions";
 import { useUser } from "@/src/lib/auth";
+import { postEngagementKey, usePostEngagement } from "./PostEngagement";
 import { ReactionToast } from "./ReactionToast";
 
 interface ReactionBarProps {
@@ -90,7 +87,6 @@ export function ReactionBar({ postId, variant = "hero" }: ReactionBarProps) {
   const [toastMessage, setToastMessage] = useState({ title: "", subtitle: "" });
   const [showClearDropdown, setShowClearDropdown] = useState(false);
   const [isClearing, setIsClearing] = useState(false);
-  const [clientIp, setClientIp] = useState<string | null>(null);
 
   // Track mount state to avoid flash
   useEffect(() => {
@@ -128,49 +124,20 @@ export function ReactionBar({ postId, variant = "hero" }: ReactionBarProps) {
   const isHoldingRef = useRef(false);
   const currentHoldTypeRef = useRef<ReactionType | null>(null);
 
-  // Fetch client IP for anonymous reactions
-  useEffect(() => {
-    if (!isSignedIn) {
-      fetch("/api/client-ip")
-        .then((res) => res.json())
-        .then((data) => setClientIp(data.ip))
-        .catch(() => setClientIp(null));
-    }
-  }, [isSignedIn]);
-
   const queryClient = useQueryClient();
 
-  // React Query for data fetching (replaces Convex subscriptions)
-  const { data: counts } = useRQ({
-    queryKey: ["reaction-counts", postId],
-    queryFn: () => getReactionCounts(postId),
-    staleTime: 10_000,
-  });
-  const { data: myReactions } = useRQ({
-    queryKey: ["my-reactions", postId],
-    queryFn: () => getMyReactions(postId),
-    enabled: !!isSignedIn,
-    staleTime: 10_000,
-  });
-  const { data: reactionBudget } = useRQ({
-    queryKey: ["reaction-budget", postId],
-    queryFn: () => getMyReactionBudget(postId),
-    enabled: !!isSignedIn,
-    staleTime: 10_000,
-  });
-  const { data: anonymousReactions } = useRQ({
-    queryKey: ["anon-reactions", postId, clientIp],
-    queryFn: () => (clientIp ? getAnonymousReactionBudget(postId, clientIp) : null),
-    enabled: !isSignedIn && !!clientIp,
-    staleTime: 10_000,
-  });
+  // Counts come with the page; the reader's own reactions and budget arrive
+  // with the post's one engagement request (see PostEngagement)
+  const { data: engagement } = usePostEngagement(postId);
+  const counts = engagement?.reactionCounts;
+  const viewer = engagement?.viewer;
+  const myReactions = viewer?.kind === "user" ? viewer.myReactions : undefined;
+  const reactionBudget = viewer?.kind === "user" ? viewer.reactionBudget : undefined;
+  const anonymousReactions = viewer?.kind === "anon" ? viewer.reactionBudget : undefined;
 
   // Helper to invalidate reaction queries after mutations
   const invalidateReactions = useCallback(() => {
-    queryClient.invalidateQueries({ queryKey: ["reaction-counts", postId] });
-    queryClient.invalidateQueries({ queryKey: ["my-reactions", postId] });
-    queryClient.invalidateQueries({ queryKey: ["reaction-budget", postId] });
-    queryClient.invalidateQueries({ queryKey: ["anon-reactions", postId] });
+    queryClient.invalidateQueries({ queryKey: postEngagementKey(postId) });
   }, [queryClient, postId]);
 
   const hasAnyReactions = myReactions && myReactions.total > 0;
@@ -282,18 +249,8 @@ export function ReactionBar({ postId, variant = "hero" }: ReactionBarProps) {
     // Reset pending-to-send immediately (optimistic offset remains until server confirms)
     pendingToSendRef.current = { like: 0, helpful: 0, insightful: 0 };
 
-    // Get IP for anonymous users
-    let ip = clientIp;
-    if (!isSignedIn && !ip) {
-      try {
-        const res = await fetch("/api/client-ip");
-        const data = await res.json();
-        ip = data.ip;
-        setClientIp(ip);
-      } catch {
-        // Continue anyway
-      }
-    }
+    // Anonymous reactions are limited by IP, which the server reads from the
+    // request itself
 
     try {
       if (totalPending <= BATCH_THRESHOLD) {
@@ -301,11 +258,7 @@ export function ReactionBar({ postId, variant = "hero" }: ReactionBarProps) {
         const types: ReactionType[] = ["like", "helpful", "insightful"];
         for (const type of types) {
           for (let i = 0; i < pending[type]; i++) {
-            const result = await addReaction(
-              postId,
-              type,
-              isSignedIn ? undefined : (ip ?? undefined),
-            );
+            const result = await addReaction(postId, type);
 
             if (result.action === "rate_limited") {
               triggerShakeAndGlow(type);
@@ -345,11 +298,7 @@ export function ReactionBar({ postId, variant = "hero" }: ReactionBarProps) {
           .filter((type) => pending[type] > 0)
           .map((type) => ({ type, count: pending[type] }));
 
-        const result = await addReactionBatch(
-          postId,
-          reactions,
-          isSignedIn ? undefined : (ip ?? undefined),
-        );
+        const result = await addReactionBatch(postId, reactions);
 
         if (result.action === "rate_limited") {
           const type = reactions[0]?.type ?? "like";
@@ -406,7 +355,7 @@ export function ReactionBar({ postId, variant = "hero" }: ReactionBarProps) {
       // Refresh server data
       invalidateReactions();
     }
-  }, [isSignedIn, clientIp, postId, triggerShakeAndGlow, showLimitToast, invalidateReactions]);
+  }, [isSignedIn, postId, triggerShakeAndGlow, showLimitToast, invalidateReactions]);
 
   // Add a pending reaction optimistically
   const addPendingReaction = useCallback(

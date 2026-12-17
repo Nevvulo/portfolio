@@ -4,12 +4,10 @@ import { and, count, eq } from "drizzle-orm";
 import { requestIp } from "@/lib/client-ip";
 import { getCurrentUser, requireUser } from "../auth";
 import { db } from "../index";
+import { MAX_REACTIONS_PER_POST_ANON, MAX_REACTIONS_PER_POST_AUTH } from "../reaction-limits";
 import { blogReactions, contentHighlights } from "../schema";
 
 type ReactionType = "like" | "helpful" | "insightful";
-
-const MAX_REACTIONS_PER_POST_AUTH = 50;
-const MAX_REACTIONS_PER_POST_ANON = 5;
 
 /** Get aggregated reaction counts for a post. */
 export async function getReactionCounts(postId: number) {
@@ -29,55 +27,6 @@ export async function getReactionCounts(postId: number) {
     }
   }
   return counts;
-}
-
-/** Get the current user's reaction counts on a post. */
-export async function getMyReactions(postId: number) {
-  const user = await getCurrentUser();
-  if (!user) return { like: 0, helpful: 0, insightful: 0, total: 0 };
-
-  const rows = await db
-    .select({
-      type: blogReactions.type,
-      count: count(),
-    })
-    .from(blogReactions)
-    .where(and(eq(blogReactions.postId, postId), eq(blogReactions.userId, user.id)))
-    .groupBy(blogReactions.type);
-
-  const result: Record<ReactionType, number> = { like: 0, helpful: 0, insightful: 0 };
-  let total = 0;
-  for (const row of rows) {
-    if (row.type in result) {
-      result[row.type as ReactionType] = row.count;
-      total += row.count;
-    }
-  }
-  return { ...result, total };
-}
-
-/** Get remaining reaction budget for the current user on a post. */
-export async function getMyReactionBudget(postId: number) {
-  const user = await getCurrentUser();
-  if (!user) return { postRemaining: 0 };
-
-  const [postCount] = await db
-    .select({ count: count() })
-    .from(blogReactions)
-    .where(and(eq(blogReactions.postId, postId), eq(blogReactions.userId, user.id)));
-
-  return { postRemaining: Math.max(0, MAX_REACTIONS_PER_POST_AUTH - (postCount?.count ?? 0)) };
-}
-
-/** Get remaining reaction budget for an anonymous user (by IP). */
-export async function getAnonymousReactionBudget(postId: number, _clientIp?: string) {
-  const ip = await requestIp();
-  const [ipCount] = await db
-    .select({ count: count() })
-    .from(blogReactions)
-    .where(and(eq(blogReactions.postId, postId), eq(blogReactions.ip, ip)));
-
-  return { postRemaining: Math.max(0, MAX_REACTIONS_PER_POST_ANON - (ipCount?.count ?? 0)) };
 }
 
 /** Add a single reaction. Returns status with remaining budget. */

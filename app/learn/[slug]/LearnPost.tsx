@@ -24,6 +24,7 @@ import { BentoCard, type BentoCardProps } from "@/components/learn/BentoCard";
 import { CommentSection } from "@/components/learn/CommentSection";
 import { MobileTOCBar } from "@/components/learn/MobileTOCBar";
 import { CreditsModal, ShareModal } from "@/components/learn/modals";
+import { PostEngagementProvider } from "@/components/learn/PostEngagement";
 import { ReactionBar } from "@/components/learn/ReactionBar";
 import { TableOfContents, type TOCItem } from "@/components/learn/TableOfContents";
 import { FloatingToolbar, MobileToolbarContent, ReportModal } from "@/components/learn/toolbar";
@@ -35,9 +36,11 @@ import { UserPopout, UserPopoutProvider, UserPopoutTrigger } from "@/components/
 import { Button } from "@/components/ui/Button";
 import { TextLink } from "@/components/ui/TextLink";
 import { avatarFor } from "@/lib/brand";
+import { ARTICLE_FONTS_URL } from "@/lib/theme-boot";
 import { useVeil } from "@/lib/veil-store";
 import { getPostsBySlugs, recordView } from "@/src/db/actions/blog";
 import { grantPostViewXp } from "@/src/db/actions/experience";
+import type { PublicEngagement } from "@/src/db/queries/engagement";
 import { useUser } from "@/src/lib/auth";
 
 interface AuthorInfo {
@@ -79,13 +82,6 @@ interface PostData {
 }
 
 /**
- * Article-only faces (spec §3.1): Playfair Display (opinion titles, drop cap)
- * and Stack Sans Text (article body). React hoists the link into <head>.
- */
-const ARTICLE_FONTS_URL =
-  "https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;800;900&family=Stack+Sans+Text:wght@200..700&display=swap";
-
-/**
  * The reading face: set as `--font-sans` on the reading surface only (the
  * masthead and the article body), so the site chrome around it — buttons,
  * meta, TOC, toolbar, modals, comments — keeps Figtree (spec §3.1, §3.3)
@@ -106,11 +102,14 @@ type LearnPostProps = {
   enableTitleAnimation: boolean;
   hasDuplicateTitle: boolean;
   hasDuplicateDescription: boolean;
+  /** Reaction counts and first page of comments, rendered into the page */
+  engagement?: PublicEngagement | null;
 };
 
 export default function LearnPost({
   post,
   contentHtml,
+  engagement = null,
   enableTitleAnimation,
   hasDuplicateTitle,
   hasDuplicateDescription,
@@ -240,20 +239,22 @@ export default function LearnPost({
   }
 
   return (
-    <UserPopoutProvider>
-      <link rel="stylesheet" precedence="default" href={ARTICLE_FONTS_URL} />
-      <CircleIndicator onComplete={() => setCompleted(true)} />
-      <PostBody
-        post={post}
-        contentHtml={contentHtml}
-        similarArticles={similarArticles}
-        enableTitleAnimation={enableTitleAnimation}
-        hasDuplicateTitle={hasDuplicateTitle}
-        hasDuplicateDescription={hasDuplicateDescription}
-      />
-      {/* UserPopout rendered at root level for portal positioning */}
-      <UserPopout />
-    </UserPopoutProvider>
+    <PostEngagementProvider postId={post.id} initial={engagement}>
+      <UserPopoutProvider>
+        <link rel="stylesheet" precedence="default" href={ARTICLE_FONTS_URL} />
+        <CircleIndicator onComplete={() => setCompleted(true)} />
+        <PostBody
+          post={post}
+          contentHtml={contentHtml}
+          similarArticles={similarArticles}
+          enableTitleAnimation={enableTitleAnimation}
+          hasDuplicateTitle={hasDuplicateTitle}
+          hasDuplicateDescription={hasDuplicateDescription}
+        />
+        {/* UserPopout rendered at root level for portal positioning */}
+        <UserPopout />
+      </UserPopoutProvider>
+    </PostEngagementProvider>
   );
 }
 

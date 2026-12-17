@@ -447,23 +447,6 @@ export async function getCommentReactionsForPost(postId: number) {
   return result;
 }
 
-/** Get current user's reactions on comments in a post. */
-export async function getMyCommentReactionsForPost(postId: number) {
-  const user = await getCurrentUser();
-  if (!user) return {};
-
-  const rows = await db.query.blogCommentReactions.findMany({
-    where: and(eq(blogCommentReactions.postId, postId), eq(blogCommentReactions.userId, user.id)),
-    columns: { commentId: true, type: true },
-  });
-
-  const result: Record<string, string> = {};
-  for (const row of rows) {
-    result[String(row.commentId)] = row.type;
-  }
-  return result;
-}
-
 // ============================================
 // BLOG DATA HELPERS (callable from Client Components)
 // ============================================

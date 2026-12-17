@@ -6,6 +6,7 @@ import type { SearchResult } from "../../hooks/useBlogSearch";
 import { Label, Labels } from "../blog/labels";
 import { SkeletonImage } from "../blog/skeleton-image";
 import { formatMinutes } from "./card-media";
+import { usePostIntentPrefetch } from "./usePostIntentPrefetch";
 
 type Difficulty = "beginner" | "intermediate" | "advanced";
 
@@ -22,9 +23,10 @@ interface SearchResultCardProps {
 /** A search hit: an image-led clickable object, so it uses the card recipe (spec §7.5) */
 export function SearchResultCard({ result, prioritizeImage }: SearchResultCardProps) {
   const difficulty = toDifficulty(result.difficulty);
+  const prefetchOnIntent = usePostIntentPrefetch()(`/learn/${result.slug}`);
 
   return (
-    <CardLink href={`/learn/${result.slug}`} prefetch={false}>
+    <CardLink href={`/learn/${result.slug}`} prefetch={false} {...prefetchOnIntent}>
       <Card>
         <Content>
           <CardTitle>{result.title}</CardTitle>
