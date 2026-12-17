@@ -24,6 +24,7 @@ import { BentoCard, type BentoCardProps } from "@/components/learn/BentoCard";
 import { CommentSection } from "@/components/learn/CommentSection";
 import { MobileTOCBar } from "@/components/learn/MobileTOCBar";
 import { CreditsModal, ShareModal } from "@/components/learn/modals";
+import { PostEngagementProvider } from "@/components/learn/PostEngagement";
 import { ReactionBar } from "@/components/learn/ReactionBar";
 import { TableOfContents, type TOCItem } from "@/components/learn/TableOfContents";
 import { FloatingToolbar, MobileToolbarContent, ReportModal } from "@/components/learn/toolbar";
@@ -39,6 +40,7 @@ import { ARTICLE_FONTS_URL } from "@/lib/theme-boot";
 import { useVeil } from "@/lib/veil-store";
 import { getPostsBySlugs, recordView } from "@/src/db/actions/blog";
 import { grantPostViewXp } from "@/src/db/actions/experience";
+import type { PublicEngagement } from "@/src/db/queries/engagement";
 import { useUser } from "@/src/lib/auth";
 
 interface AuthorInfo {
@@ -100,11 +102,14 @@ type LearnPostProps = {
   enableTitleAnimation: boolean;
   hasDuplicateTitle: boolean;
   hasDuplicateDescription: boolean;
+  /** Reaction counts and first page of comments, rendered into the page */
+  engagement?: PublicEngagement | null;
 };
 
 export default function LearnPost({
   post,
   contentHtml,
+  engagement = null,
   enableTitleAnimation,
   hasDuplicateTitle,
   hasDuplicateDescription,
@@ -234,20 +239,22 @@ export default function LearnPost({
   }
 
   return (
-    <UserPopoutProvider>
-      <link rel="stylesheet" precedence="default" href={ARTICLE_FONTS_URL} />
-      <CircleIndicator onComplete={() => setCompleted(true)} />
-      <PostBody
-        post={post}
-        contentHtml={contentHtml}
-        similarArticles={similarArticles}
-        enableTitleAnimation={enableTitleAnimation}
-        hasDuplicateTitle={hasDuplicateTitle}
-        hasDuplicateDescription={hasDuplicateDescription}
-      />
-      {/* UserPopout rendered at root level for portal positioning */}
-      <UserPopout />
-    </UserPopoutProvider>
+    <PostEngagementProvider postId={post.id} initial={engagement}>
+      <UserPopoutProvider>
+        <link rel="stylesheet" precedence="default" href={ARTICLE_FONTS_URL} />
+        <CircleIndicator onComplete={() => setCompleted(true)} />
+        <PostBody
+          post={post}
+          contentHtml={contentHtml}
+          similarArticles={similarArticles}
+          enableTitleAnimation={enableTitleAnimation}
+          hasDuplicateTitle={hasDuplicateTitle}
+          hasDuplicateDescription={hasDuplicateDescription}
+        />
+        {/* UserPopout rendered at root level for portal positioning */}
+        <UserPopout />
+      </UserPopoutProvider>
+    </PostEngagementProvider>
   );
 }
 

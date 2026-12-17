@@ -11,6 +11,7 @@ import { unified } from "unified";
 import { getCurrentUser } from "@/src/db/auth";
 import { canAccessTier } from "@/src/db/auth-utils";
 import { getPostBySlug, getPublishedSlugs } from "@/src/db/queries/blog";
+import { getPublicEngagement } from "@/src/db/queries/engagement";
 import { countWords } from "@/utils/count-words";
 import LearnPost from "./LearnPost";
 
@@ -242,6 +243,11 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
   // making article content visible to crawlers, LLMs, and link unfurlers.
   // The BlogStyle global CSS in LearnPost handles styling.
   // rehype-slug adds IDs to headings for TOC navigation.
+  // Reaction counts and the first page of comments go into the ISR HTML, so
+  // they show with no request; the client refreshes them once it's idle.
+  // Fetched alongside the markdown compile below.
+  const engagementPromise = getPublicEngagement(post.id).catch(() => null);
+
   let contentHtml: string | null = null;
   try {
     const result = await unified()
@@ -257,6 +263,8 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
     console.error("MDX compilation error:", mdxError);
   }
 
+  const engagement = await engagementPromise;
+
   return (
     <LearnPost
       post={{
@@ -271,6 +279,7 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
       enableTitleAnimation={enableTitleAnimation}
       hasDuplicateTitle={hasDuplicateTitle}
       hasDuplicateDescription={hasDuplicateDescription}
+      engagement={engagement}
     />
   );
 }

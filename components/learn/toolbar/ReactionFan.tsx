@@ -1,4 +1,4 @@
-import { useQueryClient, useQuery as useRQ } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { AnimatePresence, m, useReducedMotion } from "framer-motion";
 import { Heart, Lightbulb, Smile, ThumbsUp } from "lucide-react";
 import type React from "react";
@@ -6,12 +6,8 @@ import { useEffect, useRef, useState } from "react";
 import styled, { css, keyframes } from "styled-components";
 import { DUR, EASE_ARRAY } from "@/constants/motion";
 import { addAnonymousReaction, toggleReaction } from "@/src/db/actions/blog";
-import {
-  getAnonymousReactionBudget,
-  getMyReactions,
-  getReactionCounts,
-} from "@/src/db/actions/reactions";
 import { useUser } from "@/src/lib/auth";
+import { postEngagementKey, usePostEngagement } from "../PostEngagement";
 
 type ReactionType = "like" | "helpful" | "insightful";
 
@@ -66,7 +62,6 @@ export function ReactionFan({
   const queryClient = useQueryClient();
   const reduceMotion = useReducedMotion() ?? false;
   const [isLoading, setIsLoading] = useState(false);
-  const [clientIp, setClientIp] = useState<string | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
 
   // Track reaction animations
@@ -80,39 +75,17 @@ export function ReactionFan({
     lastCount: { like: 0, helpful: 0, insightful: 0 },
   });
 
-  // Fetch client IP for anonymous reactions
-  useEffect(() => {
-    if (!isSignedIn) {
-      fetch("/api/client-ip")
-        .then((res) => res.json())
-        .then((data) => setClientIp(data.ip))
-        .catch(() => setClientIp(null));
-    }
-  }, [isSignedIn]);
-
-  // Same query keys as ReactionBar, so both share one fetch and one cache
-  const { data: counts } = useRQ({
-    queryKey: ["reaction-counts", postId],
-    queryFn: () => getReactionCounts(postId),
-    staleTime: 5_000,
-  });
-  const { data: myReactions } = useRQ({
-    queryKey: ["my-reactions", postId],
-    queryFn: () => getMyReactions(postId),
-    staleTime: 5_000,
-    enabled: isSignedIn,
-  });
+  // Shares the post's one engagement query with ReactionBar and comments
+  const { data: engagement } = usePostEngagement(postId);
+  const counts = engagement?.reactionCounts;
+  const viewer = engagement?.viewer;
+  const myReactions = viewer?.kind === "user" ? viewer.myReactions : undefined;
   // Derive the active reaction type (the one with count > 0)
   const myReaction: ReactionType | null = myReactions
     ? ((["like", "helpful", "insightful"] as ReactionType[]).find((t) => myReactions[t] > 0) ??
       null)
     : null;
-  const { data: anonymousReactions } = useRQ({
-    queryKey: ["anon-reactions", postId, clientIp],
-    queryFn: () => (clientIp ? getAnonymousReactionBudget(postId, clientIp) : null),
-    enabled: !isSignedIn && !!clientIp,
-    staleTime: 5_000,
-  });
+  const anonymousReactions = viewer?.kind === "anon" ? viewer.reactionBudget : undefined;
 
   const totalReactions = counts ? counts.like + counts.helpful + counts.insightful : 0;
 
@@ -158,26 +131,11 @@ export function ReactionFan({
       if (isSignedIn) {
         await toggleReaction(postId, type);
       } else {
-        let ip = clientIp;
-        if (!ip) {
-          try {
-            const res = await fetch("/api/client-ip");
-            const data = await res.json();
-            ip = data.ip;
-            setClientIp(ip);
-          } catch {
-            // If IP fetch fails, still try
-          }
-        }
-        if (ip) {
-          await addAnonymousReaction(postId, type, ip);
-        }
+        // Limited by IP, which the server reads from the request itself
+        await addAnonymousReaction(postId, type);
       }
       // Invalidate reaction queries to refetch
-      queryClient.invalidateQueries({ queryKey: ["reaction-counts", postId] });
-      queryClient.invalidateQueries({ queryKey: ["my-reactions", postId] });
-      queryClient.invalidateQueries({ queryKey: ["reaction-budget", postId] });
-      queryClient.invalidateQueries({ queryKey: ["anon-reactions", postId] });
+      queryClient.invalidateQueries({ queryKey: postEngagementKey(postId) });
     } catch (error) {
       console.error("Failed to react:", error);
     } finally {

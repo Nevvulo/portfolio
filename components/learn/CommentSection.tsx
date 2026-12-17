@@ -20,11 +20,8 @@ import { avatarFor } from "@/lib/brand";
 import {
   addComment,
   deleteComment,
-  getCommentCountForPost,
-  getCommentReactionsForPost,
   getCommentsForPost,
   getMe,
-  getMyCommentReactionsForPost,
   reportComment,
   toggleCommentReaction,
 } from "@/src/db/actions/blog";
@@ -33,6 +30,7 @@ import { useUser } from "@/src/lib/auth";
 import { BadgeType } from "../../constants/badges";
 import { SupporterBadge } from "../badges/supporter-badge";
 import { UserPopoutTrigger } from "../shared/UserPopout";
+import { postEngagementKey, usePostEngagement } from "./PostEngagement";
 
 // Reaction types for comments
 const COMMENT_REACTIONS = [
@@ -98,39 +96,25 @@ export function CommentSection({ postId }: CommentSectionProps) {
     staleTime: 60_000,
   });
 
-  // Paginated comments
-  const { data: commentsResponse } = useRQ({
+  // The first page, count and reactions come with the post's one engagement
+  // query (rendered into the page, then refreshed once). Later pages are
+  // fetched as the reader asks for them.
+  const { data: engagement } = usePostEngagement(postId);
+  const { data: laterPage } = useRQ({
     queryKey: ["comments", postId, offset],
     queryFn: () => getCommentsForPost(postId, 20, offset),
+    enabled: offset > 0,
     staleTime: 10_000,
   });
-
-  // Comment count
-  const { data: commentCount } = useRQ({
-    queryKey: ["comment-count", postId],
-    queryFn: () => getCommentCountForPost(postId),
-    staleTime: 10_000,
-  });
-
-  // Comment reactions
-  const { data: commentReactions } = useRQ({
-    queryKey: ["comment-reactions", postId],
-    queryFn: () => getCommentReactionsForPost(postId),
-    staleTime: 10_000,
-  });
-
-  const { data: myCommentReactions } = useRQ({
-    queryKey: ["my-comment-reactions", postId],
-    queryFn: () => getMyCommentReactionsForPost(postId),
-    enabled: !!isSignedIn,
-    staleTime: 10_000,
-  });
+  const commentsResponse = offset === 0 ? engagement?.comments : laterPage;
+  const commentCount = engagement?.commentCount;
+  const commentReactions = engagement?.commentReactions;
+  const myCommentReactions =
+    engagement?.viewer?.kind === "user" ? engagement.viewer.myCommentReactions : undefined;
 
   const invalidateComments = () => {
+    queryClient.invalidateQueries({ queryKey: postEngagementKey(postId) });
     queryClient.invalidateQueries({ queryKey: ["comments", postId] });
-    queryClient.invalidateQueries({ queryKey: ["comment-count", postId] });
-    queryClient.invalidateQueries({ queryKey: ["comment-reactions", postId] });
-    queryClient.invalidateQueries({ queryKey: ["my-comment-reactions", postId] });
   };
 
   // Update local comments when response changes
