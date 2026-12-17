@@ -21,15 +21,15 @@ import Link from "next/link";
 import { useCallback, useState } from "react";
 import styled from "styled-components";
 import { LOUNGE_COLORS } from "@/constants/theme";
+import { renderSafeMarkdown } from "@/lib/safeMd";
 import {
-  toggleFeedReaction,
   deleteFeedPost,
-  repostFeedPost,
+  getReplies,
   getUserReaction,
   hasUserReposted,
-  getReplies,
+  repostFeedPost,
+  toggleFeedReaction,
 } from "@/src/db/actions/feed";
-import { renderSafeMarkdown } from "@/lib/safeMd";
 import { FeedComposer } from "./FeedComposer";
 
 interface Author {
@@ -150,8 +150,10 @@ export function FeedPost({
   });
 
   // Use fetched replies if we don't have them inline
-  const effectiveReplies =
-    post.replies && post.replies.length > 0 ? post.replies : (fetchedReplies?.replies ?? []);
+  const effectiveReplies: FeedPostData[] =
+    post.replies && post.replies.length > 0
+      ? post.replies
+      : ((fetchedReplies?.replies ?? []) as FeedPostData[]);
 
   const canDelete = currentUserId === post.authorId || isProfileOwner;
   const canEdit = currentUserId === post.authorId;
@@ -310,8 +312,8 @@ export function FeedPost({
 
         {post.media && post.media.length > 0 && (
           <MediaGrid $count={post.media.length}>
-            {post.media.map((media, index) => (
-              <MediaItem key={index}>
+            {post.media.map((media) => (
+              <MediaItem key={media.url}>
                 {media.type === "image" ? (
                   <MediaImage src={media.url} alt={media.filename} />
                 ) : (
@@ -358,8 +360,8 @@ export function FeedPost({
             />
             {post.repostedFeedPost.media && post.repostedFeedPost.media.length > 0 && (
               <MediaGrid $count={post.repostedFeedPost.media.length}>
-                {post.repostedFeedPost.media.map((media, index) => (
-                  <MediaItem key={index}>
+                {post.repostedFeedPost.media.map((media) => (
+                  <MediaItem key={media.url}>
                     {media.type === "image" ? (
                       <MediaImage src={media.url} alt={media.filename} />
                     ) : (

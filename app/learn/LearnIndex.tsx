@@ -1,7 +1,7 @@
 "use client";
 
+import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useSearchParams, useRouter } from "next/navigation";
 import styled from "styled-components";
 import { Skeleton } from "@/components/generics/skeleton";
 import { BlogView } from "@/components/layout/blog";
@@ -16,8 +16,8 @@ import {
   useTimeTracking,
 } from "@/components/learn";
 import { SimpleNavbar } from "@/components/navbar/simple";
-import { useDebounce } from "@/hooks/useDebounce";
 import type { SearchResult } from "@/hooks/useBlogSearch";
+import { useDebounce } from "@/hooks/useDebounce";
 import type { getPostsForBento } from "@/src/db/queries/blog";
 
 // ---------------------------------------------------------------------------
@@ -38,8 +38,7 @@ const POSTS_PER_PAGE = 20;
 
 function toBentoCard(post: ServerPost): BentoCardProps {
   return {
-    // BentoGrid/BentoCard uses _id only as a React key, so cast is safe
-    _id: post.id as unknown as BentoCardProps["_id"],
+    id: post.id,
     slug: post.slug,
     title: post.title,
     description: post.description ?? "",
@@ -51,7 +50,7 @@ function toBentoCard(post: ServerPost): BentoCardProps {
     readTimeMins: post.readTimeMins ?? undefined,
     bentoSize: (post.bentoSize ?? "medium") as BentoCardProps["bentoSize"],
     viewCount: post.viewCount ?? 0,
-    publishedAt: post.publishedAt ? new Date(post.publishedAt).getTime() : undefined,
+    publishedAt: post.publishedAt ? new Date(post.publishedAt) : undefined,
     visibility: (post.visibility ?? "public") as BentoCardProps["visibility"],
   };
 }
@@ -117,7 +116,7 @@ export default function LearnIndex({ posts }: LearnIndexProps) {
 
   const [query, setQuery] = useState("");
   const [selectedLabels, setSelectedLabels] = useState<string[]>(() => {
-    const param = searchParams.get("label");
+    const param = searchParams?.get("label");
     return param ? param.split(",").filter(Boolean) : [];
   });
   const [results, setResults] = useState<SearchResult[] | null>(null);
@@ -157,55 +156,52 @@ export default function LearnIndex({ posts }: LearnIndexProps) {
     }
     const qs = params.toString();
     router.replace(`/learn${qs ? `?${qs}` : ""}`, { scroll: false });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedLabels]);
+    // `router` from next/navigation is a stable singleton, so this only re-runs on label changes.
+  }, [selectedLabels, router]);
 
   // Perform search via /api/blog/search
-  const performSearch = useCallback(
-    async (searchQuery: string, labels: string[]) => {
-      if (!searchQuery.trim() && labels.length === 0) {
-        setResults(null);
-        setSearchError(null);
-        return;
-      }
-
-      setIsSearching(true);
+  const performSearch = useCallback(async (searchQuery: string, labels: string[]) => {
+    if (!searchQuery.trim() && labels.length === 0) {
+      setResults(null);
       setSearchError(null);
+      return;
+    }
 
-      try {
-        const params = new URLSearchParams();
-        if (searchQuery.trim()) {
-          params.set("q", searchQuery.trim());
-        }
-        if (labels.length > 0) {
-          params.set("labels", labels.join(","));
-        }
-        params.set("limit", "20");
+    setIsSearching(true);
+    setSearchError(null);
 
-        const response = await fetch(`/api/blog/search?${params.toString()}`);
-
-        const contentType = response.headers.get("content-type");
-        if (!contentType?.includes("application/json")) {
-          throw new Error("Search service unavailable");
-        }
-
-        const data = await response.json();
-
-        if (!response.ok) {
-          throw new Error(data.error || "Search failed");
-        }
-
-        setResults(data.results);
-      } catch (err) {
-        console.error("[LearnIndex search] Error:", err);
-        setSearchError(err instanceof Error ? err.message : "Search failed");
-        setResults([]);
-      } finally {
-        setIsSearching(false);
+    try {
+      const params = new URLSearchParams();
+      if (searchQuery.trim()) {
+        params.set("q", searchQuery.trim());
       }
-    },
-    [],
-  );
+      if (labels.length > 0) {
+        params.set("labels", labels.join(","));
+      }
+      params.set("limit", "20");
+
+      const response = await fetch(`/api/blog/search?${params.toString()}`);
+
+      const contentType = response.headers.get("content-type");
+      if (!contentType?.includes("application/json")) {
+        throw new Error("Search service unavailable");
+      }
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error || "Search failed");
+      }
+
+      setResults(data.results);
+    } catch (err) {
+      console.error("[LearnIndex search] Error:", err);
+      setSearchError(err instanceof Error ? err.message : "Search failed");
+      setResults([]);
+    } finally {
+      setIsSearching(false);
+    }
+  }, []);
 
   useEffect(() => {
     performSearch(debouncedQuery, selectedLabels);
@@ -600,8 +596,8 @@ function LoadingSkeleton() {
         {/* Label filter skeleton */}
         <SkeletonFilterContainer>
           <SkeletonLabelsRow>
-            {SKELETON_LABEL_WIDTHS.map((width, i) => (
-              <SkeletonLabelPill key={i} $width={width} />
+            {SKELETON_LABEL_WIDTHS.map((width) => (
+              <SkeletonLabelPill key={width} $width={width} />
             ))}
           </SkeletonLabelsRow>
         </SkeletonFilterContainer>
@@ -646,19 +642,6 @@ const SkeletonName = styled(Skeleton)`
 
 const SkeletonXpBadge = styled(Skeleton)`
   width: 90px;
-  height: 28px;
-  border-radius: 6px;
-`;
-
-const SkeletonNotificationBtn = styled(Skeleton)`
-  width: 28px;
-  height: 28px;
-  border-radius: 6px;
-  margin-left: auto;
-`;
-
-const SkeletonSectionTitle = styled(Skeleton)`
-  width: 80px;
   height: 28px;
   border-radius: 6px;
 `;

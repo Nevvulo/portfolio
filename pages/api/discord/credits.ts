@@ -1,5 +1,5 @@
 import { timingSafeEqual } from "crypto";
-import { and, eq, gte, isNotNull, or } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import type { NextApiRequest, NextApiResponse } from "next";
 import { db } from "@/src/db";
 import { users } from "@/src/db/schema";

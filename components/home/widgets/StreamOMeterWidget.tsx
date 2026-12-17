@@ -5,11 +5,14 @@ import { getStreamSettingsAction, getUpcomingEventsAction } from "@/src/db/actio
 import { WidgetContainer } from "./WidgetContainer";
 
 interface StreamOMeterWidgetProps {
-  streamSettings?: any;
-  upcomingEvents?: any[];
+  streamSettings?: Awaited<ReturnType<typeof getStreamSettingsAction>>;
+  upcomingEvents?: Awaited<ReturnType<typeof getUpcomingEventsAction>>;
 }
 
-export function StreamOMeterWidget({ streamSettings: externalSettings, upcomingEvents: externalEvents }: StreamOMeterWidgetProps = {}) {
+export function StreamOMeterWidget({
+  streamSettings: externalSettings,
+  upcomingEvents: externalEvents,
+}: StreamOMeterWidgetProps = {}) {
   const { data: fetchedSettings } = useRQ({
     queryKey: ["streamSettings"],
     queryFn: () => getStreamSettingsAction(),
@@ -74,7 +77,6 @@ export function StreamOMeterWidget({ streamSettings: externalSettings, upcomingE
           </EventsList>
         </EventsSection>
       )}
-
     </WidgetContainer>
   );
 }
@@ -187,4 +189,3 @@ const EventTime = styled.span`
   opacity: 0.5;
   white-space: nowrap;
 `;
-

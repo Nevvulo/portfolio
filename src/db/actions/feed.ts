@@ -1,9 +1,9 @@
 "use server";
 
-import { and, eq, desc, sql, isNull, lt } from "drizzle-orm";
-import { db } from "../index";
-import { userFeedPosts, userFeedReactions, users, blogPosts } from "../schema";
+import { and, desc, eq, isNull, lt, sql } from "drizzle-orm";
 import { getCurrentUser, requireUser } from "../auth";
+import { db } from "../index";
+import { userFeedPosts, userFeedReactions } from "../schema";
 
 /** List feed posts for a profile. */
 export async function listFeedPosts(args: {
@@ -62,7 +62,7 @@ export async function listFeedPosts(args: {
   return {
     posts: postsWithReactions,
     hasMore,
-    nextCursor: hasMore && sliced.length > 0 ? sliced[sliced.length - 1].id : null,
+    nextCursor: hasMore ? (sliced[sliced.length - 1]?.id ?? null) : null,
   };
 }
 
@@ -71,10 +71,7 @@ export async function getReplies(args: { parentId: number; limit: number }) {
   const { parentId, limit } = args;
 
   const replies = await db.query.userFeedPosts.findMany({
-    where: and(
-      eq(userFeedPosts.parentId, parentId),
-      eq(userFeedPosts.isDeleted, false),
-    ),
+    where: and(eq(userFeedPosts.parentId, parentId), eq(userFeedPosts.isDeleted, false)),
     orderBy: [userFeedPosts.createdAt],
     limit: limit + 1,
     with: {
@@ -162,10 +159,7 @@ export async function toggleFeedReaction(args: {
   const user = await requireUser();
 
   const existing = await db.query.userFeedReactions.findFirst({
-    where: and(
-      eq(userFeedReactions.postId, args.postId),
-      eq(userFeedReactions.userId, user.id),
-    ),
+    where: and(eq(userFeedReactions.postId, args.postId), eq(userFeedReactions.userId, user.id)),
   });
 
   if (existing) {
@@ -195,10 +189,7 @@ export async function getUserReaction(postId: number) {
   if (!user) return null;
 
   const reaction = await db.query.userFeedReactions.findFirst({
-    where: and(
-      eq(userFeedReactions.postId, postId),
-      eq(userFeedReactions.userId, user.id),
-    ),
+    where: and(eq(userFeedReactions.postId, postId), eq(userFeedReactions.userId, user.id)),
   });
 
   return reaction?.type ?? null;
@@ -233,10 +224,7 @@ export async function deleteFeedPost(postId: number) {
     throw new Error("Not authorized to delete this post");
   }
 
-  await db
-    .update(userFeedPosts)
-    .set({ isDeleted: true })
-    .where(eq(userFeedPosts.id, postId));
+  await db.update(userFeedPosts).set({ isDeleted: true }).where(eq(userFeedPosts.id, postId));
 }
 
 /** Repost a feed post to user's own feed. */

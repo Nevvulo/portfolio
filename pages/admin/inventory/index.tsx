@@ -1,8 +1,4 @@
-import {
-  useMutation,
-  useQuery as useRQ,
-  useQueryClient,
-} from "@tanstack/react-query";
+import { useMutation, useQueryClient, useQuery as useRQ } from "@tanstack/react-query";
 import {
   Archive,
   Box,
@@ -19,10 +15,6 @@ import {
 import Head from "next/head";
 import { useMemo, useState } from "react";
 import styled from "styled-components";
-import { BlogView } from "../../../components/layout/blog";
-import { SimpleNavbar } from "../../../components/navbar/simple";
-import { RARITY_COLORS, type Rarity } from "../../../constants/rarity";
-import { getMe } from "@/src/db/client/me";
 import { searchUsers } from "@/src/db/client/admin";
 import {
   archiveItem,
@@ -40,8 +32,21 @@ import {
   updateItem,
   updateLootboxTemplate,
 } from "@/src/db/client/admin-inventory";
+import { getMe } from "@/src/db/client/me";
+import type { inventoryItems, lootboxTemplates, tierClaimables } from "@/src/db/schema";
+import { BlogView } from "../../../components/layout/blog";
+import { SimpleNavbar } from "../../../components/navbar/simple";
+import { RARITY_COLORS, type Rarity } from "../../../constants/rarity";
 
 export const getServerSideProps = () => ({ props: {} });
+
+// Row shapes as returned over JSON by /api/admin/inventory-actions (Dates arrive as strings)
+type Serialized<T> = {
+  [K in keyof T]: T[K] extends Date ? string : T[K] extends Date | null ? string | null : T[K];
+};
+type CatalogItem = Serialized<typeof inventoryItems.$inferSelect>;
+type LootboxTemplate = Serialized<typeof lootboxTemplates.$inferSelect>;
+type TierClaimable = Serialized<typeof tierClaimables.$inferSelect> & { item: CatalogItem | null };
 
 type TabType = "items" | "lootboxes" | "ship" | "claimables" | "analytics";
 
@@ -130,11 +135,15 @@ export default function InventoryAdminPage() {
 // Items Catalog Tab
 // ============================================
 
-function ItemsCatalogTab({ networkServices }: { networkServices: Array<{ slug: string; name: string }> }) {
+function ItemsCatalogTab({
+  networkServices,
+}: {
+  networkServices: Array<{ slug: string; name: string }>;
+}) {
   const queryClient = useQueryClient();
   const { data: items } = useRQ({
     queryKey: ["admin", "itemCatalog", true],
-    queryFn: () => getItemCatalog({ includeArchived: true }),
+    queryFn: (): Promise<CatalogItem[]> => getItemCatalog({ includeArchived: true }),
   });
 
   const archiveMutation = useMutation({
@@ -159,7 +168,11 @@ function ItemsCatalogTab({ networkServices }: { networkServices: Array<{ slug: s
   const filteredItems = useMemo(() => {
     if (!items) return [];
     return items.filter((item) => {
-      if (searchQuery && !item.name.toLowerCase().includes(searchQuery.toLowerCase()) && !item.slug.includes(searchQuery.toLowerCase())) {
+      if (
+        searchQuery &&
+        !item.name.toLowerCase().includes(searchQuery.toLowerCase()) &&
+        !item.slug.includes(searchQuery.toLowerCase())
+      ) {
         return false;
       }
       if (filterRarity !== "all" && item.rarity !== filterRarity) return false;
@@ -211,7 +224,7 @@ function ItemsCatalogTab({ networkServices }: { networkServices: Array<{ slug: s
               <ItemName>{item.name}</ItemName>
               <ItemSlug>{item.slug}</ItemSlug>
               <ItemDesc>{item.description}</ItemDesc>
-              {(!item.services || (item.services as string[]).length === 0) ? (
+              {!item.services || (item.services as string[]).length === 0 ? (
                 <CategoryBadge>All Services</CategoryBadge>
               ) : (
                 <ServiceBadges>
@@ -240,13 +253,27 @@ function ItemsCatalogTab({ networkServices }: { networkServices: Array<{ slug: s
         </ItemsGrid>
       )}
 
-      {showCreate && <CreateItemModal onClose={() => setShowCreate(false)} networkServices={networkServices} />}
-      {editingItem && <EditItemModal itemId={editingItem} onClose={() => setEditingItem(null)} networkServices={networkServices} />}
+      {showCreate && (
+        <CreateItemModal onClose={() => setShowCreate(false)} networkServices={networkServices} />
+      )}
+      {editingItem && (
+        <EditItemModal
+          itemId={editingItem}
+          onClose={() => setEditingItem(null)}
+          networkServices={networkServices}
+        />
+      )}
     </div>
   );
 }
 
-function CreateItemModal({ onClose, networkServices }: { onClose: () => void; networkServices: Array<{ slug: string; name: string }> }) {
+function CreateItemModal({
+  onClose,
+  networkServices,
+}: {
+  onClose: () => void;
+  networkServices: Array<{ slug: string; name: string }>;
+}) {
   const queryClient = useQueryClient();
   const createMutation = useMutation({
     mutationFn: (data: Parameters<typeof createItem>[0]) => createItem(data),
@@ -259,8 +286,8 @@ function CreateItemModal({ onClose, networkServices }: { onClose: () => void; ne
     slug: "",
     name: "",
     description: "",
-    rarity: "common" as const,
-    type: "cosmetic" as const,
+    rarity: "common" as Rarity,
+    type: "cosmetic" as string,
     services: [] as string[],
     allServices: true,
     isStackable: false,
@@ -349,32 +376,48 @@ function CreateItemModal({ onClose, networkServices }: { onClose: () => void; ne
       <ModalContent onClick={(e) => e.stopPropagation()}>
         <ModalHeader>
           <ModalTitle>Create Item</ModalTitle>
-          <CloseButton onClick={onClose}><X size={20} /></CloseButton>
+          <CloseButton onClick={onClose}>
+            <X size={20} />
+          </CloseButton>
         </ModalHeader>
 
         <FormGroup>
           <Label>Slug *</Label>
           <Input
             value={form.slug}
-            onChange={(e) => setForm({ ...form, slug: e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "-") })}
+            onChange={(e) =>
+              setForm({ ...form, slug: e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "-") })
+            }
             placeholder="golden-crown"
           />
         </FormGroup>
 
         <FormGroup>
           <Label>Name *</Label>
-          <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Golden Crown" />
+          <Input
+            value={form.name}
+            onChange={(e) => setForm({ ...form, name: e.target.value })}
+            placeholder="Golden Crown"
+          />
         </FormGroup>
 
         <FormGroup>
           <Label>Description *</Label>
-          <Textarea value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} placeholder="A shimmering crown..." rows={2} />
+          <Textarea
+            value={form.description}
+            onChange={(e) => setForm({ ...form, description: e.target.value })}
+            placeholder="A shimmering crown..."
+            rows={2}
+          />
         </FormGroup>
 
         <FormRow>
           <FormGroup>
             <Label>Rarity</Label>
-            <Select value={form.rarity} onChange={(e) => setForm({ ...form, rarity: e.target.value as any })}>
+            <Select
+              value={form.rarity}
+              onChange={(e) => setForm({ ...form, rarity: e.target.value as Rarity })}
+            >
               <option value="common">Common</option>
               <option value="uncommon">Uncommon</option>
               <option value="rare">Rare</option>
@@ -384,7 +427,7 @@ function CreateItemModal({ onClose, networkServices }: { onClose: () => void; ne
           </FormGroup>
           <FormGroup>
             <Label>Type</Label>
-            <Select value={form.type} onChange={(e) => setForm({ ...form, type: e.target.value as any })}>
+            <Select value={form.type} onChange={(e) => setForm({ ...form, type: e.target.value })}>
               <option value="cosmetic">Cosmetic</option>
               <option value="wallpaper">Wallpaper</option>
               <option value="consumable">Consumable</option>
@@ -433,14 +476,23 @@ function CreateItemModal({ onClose, networkServices }: { onClose: () => void; ne
 
         <FormGroup>
           <Label>Icon URL</Label>
-          <Input value={form.iconUrl} onChange={(e) => setForm({ ...form, iconUrl: e.target.value })} placeholder="https://..." />
+          <Input
+            value={form.iconUrl}
+            onChange={(e) => setForm({ ...form, iconUrl: e.target.value })}
+            placeholder="https://..."
+          />
         </FormGroup>
 
         {form.type === "wallpaper" && (
           <WallpaperConfigSection>
             <Label>Background Config</Label>
             <FormGroup>
-              <Select value={form.backgroundType} onChange={(e) => setForm({ ...form, backgroundType: e.target.value as any })}>
+              <Select
+                value={form.backgroundType}
+                onChange={(e) =>
+                  setForm({ ...form, backgroundType: e.target.value as typeof form.backgroundType })
+                }
+              >
                 <option value="solid">Solid Color</option>
                 <option value="gradient">Gradient</option>
                 <option value="image">Image</option>
@@ -450,8 +502,16 @@ function CreateItemModal({ onClose, networkServices }: { onClose: () => void; ne
               <FormGroup>
                 <Label>Color</Label>
                 <ColorRow>
-                  <ColorInput type="color" value={form.bgColor} onChange={(e) => setForm({ ...form, bgColor: e.target.value })} />
-                  <Input value={form.bgColor} onChange={(e) => setForm({ ...form, bgColor: e.target.value })} placeholder="#1a1a2e" />
+                  <ColorInput
+                    type="color"
+                    value={form.bgColor}
+                    onChange={(e) => setForm({ ...form, bgColor: e.target.value })}
+                  />
+                  <Input
+                    value={form.bgColor}
+                    onChange={(e) => setForm({ ...form, bgColor: e.target.value })}
+                    placeholder="#1a1a2e"
+                  />
                 </ColorRow>
               </FormGroup>
             )}
@@ -461,21 +521,38 @@ function CreateItemModal({ onClose, networkServices }: { onClose: () => void; ne
                   <FormGroup>
                     <Label>From</Label>
                     <ColorRow>
-                      <ColorInput type="color" value={form.bgGradientFrom} onChange={(e) => setForm({ ...form, bgGradientFrom: e.target.value })} />
-                      <Input value={form.bgGradientFrom} onChange={(e) => setForm({ ...form, bgGradientFrom: e.target.value })} />
+                      <ColorInput
+                        type="color"
+                        value={form.bgGradientFrom}
+                        onChange={(e) => setForm({ ...form, bgGradientFrom: e.target.value })}
+                      />
+                      <Input
+                        value={form.bgGradientFrom}
+                        onChange={(e) => setForm({ ...form, bgGradientFrom: e.target.value })}
+                      />
                     </ColorRow>
                   </FormGroup>
                   <FormGroup>
                     <Label>To</Label>
                     <ColorRow>
-                      <ColorInput type="color" value={form.bgGradientTo} onChange={(e) => setForm({ ...form, bgGradientTo: e.target.value })} />
-                      <Input value={form.bgGradientTo} onChange={(e) => setForm({ ...form, bgGradientTo: e.target.value })} />
+                      <ColorInput
+                        type="color"
+                        value={form.bgGradientTo}
+                        onChange={(e) => setForm({ ...form, bgGradientTo: e.target.value })}
+                      />
+                      <Input
+                        value={form.bgGradientTo}
+                        onChange={(e) => setForm({ ...form, bgGradientTo: e.target.value })}
+                      />
                     </ColorRow>
                   </FormGroup>
                 </FormRow>
                 <FormGroup>
                   <Label>Direction</Label>
-                  <Select value={form.bgGradientDirection} onChange={(e) => setForm({ ...form, bgGradientDirection: e.target.value })}>
+                  <Select
+                    value={form.bgGradientDirection}
+                    onChange={(e) => setForm({ ...form, bgGradientDirection: e.target.value })}
+                  >
                     <option value="to bottom">Top to Bottom</option>
                     <option value="to right">Left to Right</option>
                     <option value="to bottom right">Diagonal (Top-Left to Bottom-Right)</option>
@@ -500,15 +577,23 @@ function CreateItemModal({ onClose, networkServices }: { onClose: () => void; ne
                 {uploading && <HintText>Uploading...</HintText>}
               </FormGroup>
             )}
-            <BgPreviewCard style={
-              form.backgroundType === "solid"
-                ? { backgroundColor: form.bgColor }
-                : form.backgroundType === "gradient"
-                ? { backgroundImage: `linear-gradient(${form.bgGradientDirection}, ${form.bgGradientFrom}, ${form.bgGradientTo})` }
-                : form.bgImageUrl
-                ? { backgroundImage: `url(${form.bgImageUrl})`, backgroundSize: "cover", backgroundPosition: "center" }
-                : { backgroundColor: "#0a0a0f" }
-            }>
+            <BgPreviewCard
+              style={
+                form.backgroundType === "solid"
+                  ? { backgroundColor: form.bgColor }
+                  : form.backgroundType === "gradient"
+                    ? {
+                        backgroundImage: `linear-gradient(${form.bgGradientDirection}, ${form.bgGradientFrom}, ${form.bgGradientTo})`,
+                      }
+                    : form.bgImageUrl
+                      ? {
+                          backgroundImage: `url(${form.bgImageUrl})`,
+                          backgroundSize: "cover",
+                          backgroundPosition: "center",
+                        }
+                      : { backgroundColor: "#0a0a0f" }
+              }
+            >
               <BgPreviewLabel>Preview</BgPreviewLabel>
             </BgPreviewCard>
           </WallpaperConfigSection>
@@ -516,18 +601,29 @@ function CreateItemModal({ onClose, networkServices }: { onClose: () => void; ne
 
         <FormRow>
           <CheckboxLabel>
-            <input type="checkbox" checked={form.isStackable} onChange={(e) => setForm({ ...form, isStackable: e.target.checked })} />
+            <input
+              type="checkbox"
+              checked={form.isStackable}
+              onChange={(e) => setForm({ ...form, isStackable: e.target.checked })}
+            />
             Stackable
           </CheckboxLabel>
           <CheckboxLabel>
-            <input type="checkbox" checked={form.isConsumable} onChange={(e) => setForm({ ...form, isConsumable: e.target.checked })} />
+            <input
+              type="checkbox"
+              checked={form.isConsumable}
+              onChange={(e) => setForm({ ...form, isConsumable: e.target.checked })}
+            />
             Consumable
           </CheckboxLabel>
         </FormRow>
 
         <ModalActions>
           <SecondaryButton onClick={onClose}>Cancel</SecondaryButton>
-          <PrimaryButton onClick={handleSave} disabled={saving || !form.slug || !form.name || !form.description}>
+          <PrimaryButton
+            onClick={handleSave}
+            disabled={saving || !form.slug || !form.name || !form.description}
+          >
             {saving ? "Creating..." : "Create Item"}
           </PrimaryButton>
         </ModalActions>
@@ -536,14 +632,23 @@ function CreateItemModal({ onClose, networkServices }: { onClose: () => void; ne
   );
 }
 
-function EditItemModal({ itemId, onClose, networkServices }: { itemId: number; onClose: () => void; networkServices: Array<{ slug: string; name: string }> }) {
+function EditItemModal({
+  itemId,
+  onClose,
+  networkServices,
+}: {
+  itemId: number;
+  onClose: () => void;
+  networkServices: Array<{ slug: string; name: string }>;
+}) {
   const queryClient = useQueryClient();
   const { data: items } = useRQ({
     queryKey: ["admin", "itemCatalog", true],
-    queryFn: () => getItemCatalog({ includeArchived: true }),
+    queryFn: (): Promise<CatalogItem[]> => getItemCatalog({ includeArchived: true }),
   });
   const updateMutation = useMutation({
-    mutationFn: ({ id, data }: { id: number; data: Parameters<typeof updateItem>[1] }) => updateItem(id, data),
+    mutationFn: ({ id, data }: { id: number; data: Parameters<typeof updateItem>[1] }) =>
+      updateItem(id, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["admin", "itemCatalog"] });
     },
@@ -572,7 +677,14 @@ function EditItemModal({ itemId, onClose, networkServices }: { itemId: number; o
 
   // Initialize form when item loads
   if (item && form.name === "" && item.name !== "") {
-    const meta = (item as any).metadata as Record<string, any> | undefined;
+    const meta = item.metadata as {
+      backgroundType?: "solid" | "gradient" | "image";
+      color?: string;
+      gradientFrom?: string;
+      gradientTo?: string;
+      gradientDirection?: string;
+      imageUrl?: string;
+    } | null;
     const services = item.services as string[] | null;
     setForm({
       name: item.name,
@@ -653,7 +765,9 @@ function EditItemModal({ itemId, onClose, networkServices }: { itemId: number; o
       <ModalContent onClick={(e) => e.stopPropagation()}>
         <ModalHeader>
           <ModalTitle>Edit Item</ModalTitle>
-          <CloseButton onClick={onClose}><X size={20} /></CloseButton>
+          <CloseButton onClick={onClose}>
+            <X size={20} />
+          </CloseButton>
         </ModalHeader>
 
         <FormGroup>
@@ -663,13 +777,20 @@ function EditItemModal({ itemId, onClose, networkServices }: { itemId: number; o
 
         <FormGroup>
           <Label>Description</Label>
-          <Textarea value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} rows={2} />
+          <Textarea
+            value={form.description}
+            onChange={(e) => setForm({ ...form, description: e.target.value })}
+            rows={2}
+          />
         </FormGroup>
 
         <FormRow>
           <FormGroup>
             <Label>Rarity</Label>
-            <Select value={form.rarity} onChange={(e) => setForm({ ...form, rarity: e.target.value })}>
+            <Select
+              value={form.rarity}
+              onChange={(e) => setForm({ ...form, rarity: e.target.value })}
+            >
               <option value="common">Common</option>
               <option value="uncommon">Uncommon</option>
               <option value="rare">Rare</option>
@@ -728,14 +849,22 @@ function EditItemModal({ itemId, onClose, networkServices }: { itemId: number; o
 
         <FormGroup>
           <Label>Icon URL</Label>
-          <Input value={form.iconUrl} onChange={(e) => setForm({ ...form, iconUrl: e.target.value })} />
+          <Input
+            value={form.iconUrl}
+            onChange={(e) => setForm({ ...form, iconUrl: e.target.value })}
+          />
         </FormGroup>
 
         {form.type === "wallpaper" && (
           <WallpaperConfigSection>
             <Label>Background Config</Label>
             <FormGroup>
-              <Select value={form.backgroundType} onChange={(e) => setForm({ ...form, backgroundType: e.target.value as any })}>
+              <Select
+                value={form.backgroundType}
+                onChange={(e) =>
+                  setForm({ ...form, backgroundType: e.target.value as typeof form.backgroundType })
+                }
+              >
                 <option value="solid">Solid Color</option>
                 <option value="gradient">Gradient</option>
                 <option value="image">Image</option>
@@ -745,8 +874,15 @@ function EditItemModal({ itemId, onClose, networkServices }: { itemId: number; o
               <FormGroup>
                 <Label>Color</Label>
                 <ColorRow>
-                  <ColorInput type="color" value={form.bgColor} onChange={(e) => setForm({ ...form, bgColor: e.target.value })} />
-                  <Input value={form.bgColor} onChange={(e) => setForm({ ...form, bgColor: e.target.value })} />
+                  <ColorInput
+                    type="color"
+                    value={form.bgColor}
+                    onChange={(e) => setForm({ ...form, bgColor: e.target.value })}
+                  />
+                  <Input
+                    value={form.bgColor}
+                    onChange={(e) => setForm({ ...form, bgColor: e.target.value })}
+                  />
                 </ColorRow>
               </FormGroup>
             )}
@@ -756,21 +892,38 @@ function EditItemModal({ itemId, onClose, networkServices }: { itemId: number; o
                   <FormGroup>
                     <Label>From</Label>
                     <ColorRow>
-                      <ColorInput type="color" value={form.bgGradientFrom} onChange={(e) => setForm({ ...form, bgGradientFrom: e.target.value })} />
-                      <Input value={form.bgGradientFrom} onChange={(e) => setForm({ ...form, bgGradientFrom: e.target.value })} />
+                      <ColorInput
+                        type="color"
+                        value={form.bgGradientFrom}
+                        onChange={(e) => setForm({ ...form, bgGradientFrom: e.target.value })}
+                      />
+                      <Input
+                        value={form.bgGradientFrom}
+                        onChange={(e) => setForm({ ...form, bgGradientFrom: e.target.value })}
+                      />
                     </ColorRow>
                   </FormGroup>
                   <FormGroup>
                     <Label>To</Label>
                     <ColorRow>
-                      <ColorInput type="color" value={form.bgGradientTo} onChange={(e) => setForm({ ...form, bgGradientTo: e.target.value })} />
-                      <Input value={form.bgGradientTo} onChange={(e) => setForm({ ...form, bgGradientTo: e.target.value })} />
+                      <ColorInput
+                        type="color"
+                        value={form.bgGradientTo}
+                        onChange={(e) => setForm({ ...form, bgGradientTo: e.target.value })}
+                      />
+                      <Input
+                        value={form.bgGradientTo}
+                        onChange={(e) => setForm({ ...form, bgGradientTo: e.target.value })}
+                      />
                     </ColorRow>
                   </FormGroup>
                 </FormRow>
                 <FormGroup>
                   <Label>Direction</Label>
-                  <Select value={form.bgGradientDirection} onChange={(e) => setForm({ ...form, bgGradientDirection: e.target.value })}>
+                  <Select
+                    value={form.bgGradientDirection}
+                    onChange={(e) => setForm({ ...form, bgGradientDirection: e.target.value })}
+                  >
                     <option value="to bottom">Top to Bottom</option>
                     <option value="to right">Left to Right</option>
                     <option value="to bottom right">Diagonal (Top-Left to Bottom-Right)</option>
@@ -795,15 +948,23 @@ function EditItemModal({ itemId, onClose, networkServices }: { itemId: number; o
                 {uploading && <HintText>Uploading...</HintText>}
               </FormGroup>
             )}
-            <BgPreviewCard style={
-              form.backgroundType === "solid"
-                ? { backgroundColor: form.bgColor }
-                : form.backgroundType === "gradient"
-                ? { backgroundImage: `linear-gradient(${form.bgGradientDirection}, ${form.bgGradientFrom}, ${form.bgGradientTo})` }
-                : form.bgImageUrl
-                ? { backgroundImage: `url(${form.bgImageUrl})`, backgroundSize: "cover", backgroundPosition: "center" }
-                : { backgroundColor: "#0a0a0f" }
-            }>
+            <BgPreviewCard
+              style={
+                form.backgroundType === "solid"
+                  ? { backgroundColor: form.bgColor }
+                  : form.backgroundType === "gradient"
+                    ? {
+                        backgroundImage: `linear-gradient(${form.bgGradientDirection}, ${form.bgGradientFrom}, ${form.bgGradientTo})`,
+                      }
+                    : form.bgImageUrl
+                      ? {
+                          backgroundImage: `url(${form.bgImageUrl})`,
+                          backgroundSize: "cover",
+                          backgroundPosition: "center",
+                        }
+                      : { backgroundColor: "#0a0a0f" }
+              }
+            >
               <BgPreviewLabel>Preview</BgPreviewLabel>
             </BgPreviewCard>
           </WallpaperConfigSection>
@@ -828,7 +989,7 @@ function LootboxTemplatesTab() {
   const queryClient = useQueryClient();
   const { data: templates } = useRQ({
     queryKey: ["admin", "lootboxTemplates"],
-    queryFn: () => getLootboxTemplates(),
+    queryFn: (): Promise<LootboxTemplate[]> => getLootboxTemplates(),
   });
   const updateTemplateMutation = useMutation({
     mutationFn: ({ id, data }: { id: number; data: Parameters<typeof updateLootboxTemplate>[1] }) =>
@@ -863,7 +1024,7 @@ function LootboxTemplatesTab() {
                 <div>
                   <TemplateName>{template.name}</TemplateName>
                   <TemplateMeta>
-                    {(template.items as any[]).length} items &middot; Super Legends
+                    {(template.items as unknown[]).length} items &middot; Super Legends
                   </TemplateMeta>
                 </div>
               </TemplateCardHeader>
@@ -874,7 +1035,10 @@ function LootboxTemplatesTab() {
                 </StatusBadge>
                 <ActionButton
                   onClick={() =>
-                    updateTemplateMutation.mutate({ id: template.id, data: { isActive: !template.isActive } })
+                    updateTemplateMutation.mutate({
+                      id: template.id,
+                      data: { isActive: !template.isActive },
+                    })
                   }
                 >
                   {template.isActive ? "Deactivate" : "Activate"}
@@ -900,16 +1064,14 @@ function CreateLootboxModal({ onClose }: { onClose: () => void }) {
   });
   const { data: items } = useRQ({
     queryKey: ["admin", "itemCatalog", false],
-    queryFn: () => getItemCatalog({ includeArchived: false }),
+    queryFn: (): Promise<CatalogItem[]> => getItemCatalog({ includeArchived: false }),
   });
   const [saving, setSaving] = useState(false);
   const [form, setForm] = useState({
     name: "",
     description: "",
   });
-  const [selectedItems, setSelectedItems] = useState<
-    Array<{ itemId: number; name: string }>
-  >([]);
+  const [selectedItems, setSelectedItems] = useState<Array<{ itemId: number; name: string }>>([]);
 
   const handleAddItem = (itemId: number, name: string) => {
     if (selectedItems.some((i) => i.itemId === itemId)) return;
@@ -938,17 +1100,27 @@ function CreateLootboxModal({ onClose }: { onClose: () => void }) {
       <LargeModalContent onClick={(e) => e.stopPropagation()}>
         <ModalHeader>
           <ModalTitle>Create Lootbox Template</ModalTitle>
-          <CloseButton onClick={onClose}><X size={20} /></CloseButton>
+          <CloseButton onClick={onClose}>
+            <X size={20} />
+          </CloseButton>
         </ModalHeader>
 
         <FormGroup>
           <Label>Name *</Label>
-          <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="January 2026 Legend Loot" />
+          <Input
+            value={form.name}
+            onChange={(e) => setForm({ ...form, name: e.target.value })}
+            placeholder="January 2026 Legend Loot"
+          />
         </FormGroup>
 
         <FormGroup>
           <Label>Description</Label>
-          <Textarea value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} rows={2} />
+          <Textarea
+            value={form.description}
+            onChange={(e) => setForm({ ...form, description: e.target.value })}
+            rows={2}
+          />
         </FormGroup>
 
         <FormGroup>
@@ -956,7 +1128,9 @@ function CreateLootboxModal({ onClose }: { onClose: () => void }) {
           {selectedItems.map((si, idx) => (
             <SelectedItemRow key={si.itemId}>
               <span>{si.name}</span>
-              <SmallButton onClick={() => setSelectedItems(selectedItems.filter((_, i) => i !== idx))}>
+              <SmallButton
+                onClick={() => setSelectedItems(selectedItems.filter((_, i) => i !== idx))}
+              >
                 <X size={12} />
               </SmallButton>
             </SelectedItemRow>
@@ -964,15 +1138,21 @@ function CreateLootboxModal({ onClose }: { onClose: () => void }) {
 
           {items && (
             <ItemPickerDropdown>
-              <Select onChange={(e) => {
-                const item = items.find((i) => i.id === Number(e.target.value));
-                if (item) handleAddItem(item.id, item.name);
-                e.target.value = "";
-              }}>
+              <Select
+                onChange={(e) => {
+                  const item = items.find((i) => i.id === Number(e.target.value));
+                  if (item) handleAddItem(item.id, item.name);
+                  e.target.value = "";
+                }}
+              >
                 <option value="">+ Add item...</option>
-                {items.filter((i) => !selectedItems.some((si) => si.itemId === i.id)).map((item) => (
-                  <option key={item.id} value={item.id}>{item.name} ({item.rarity})</option>
-                ))}
+                {items
+                  .filter((i) => !selectedItems.some((si) => si.itemId === i.id))
+                  .map((item) => (
+                    <option key={item.id} value={item.id}>
+                      {item.name} ({item.rarity})
+                    </option>
+                  ))}
               </Select>
             </ItemPickerDropdown>
           )}
@@ -980,7 +1160,10 @@ function CreateLootboxModal({ onClose }: { onClose: () => void }) {
 
         <ModalActions>
           <SecondaryButton onClick={onClose}>Cancel</SecondaryButton>
-          <PrimaryButton onClick={handleSave} disabled={saving || !form.name || selectedItems.length === 0}>
+          <PrimaryButton
+            onClick={handleSave}
+            disabled={saving || !form.name || selectedItems.length === 0}
+          >
             {saving ? "Creating..." : "Create Template"}
           </PrimaryButton>
         </ModalActions>
@@ -997,11 +1180,11 @@ function ShipAndSendTab() {
   const queryClient = useQueryClient();
   const { data: templates } = useRQ({
     queryKey: ["admin", "lootboxTemplates"],
-    queryFn: () => getLootboxTemplates(),
+    queryFn: (): Promise<LootboxTemplate[]> => getLootboxTemplates(),
   });
   const { data: items } = useRQ({
     queryKey: ["admin", "itemCatalog", false],
-    queryFn: () => getItemCatalog({ includeArchived: false }),
+    queryFn: (): Promise<CatalogItem[]> => getItemCatalog({ includeArchived: false }),
   });
 
   const shipLootboxMutation = useMutation({
@@ -1101,19 +1284,28 @@ function ShipAndSendTab() {
       {result && <ResultBanner>{result}</ResultBanner>}
 
       <ShipSection>
-        <SectionTitle><Box size={20} /> Ship Lootbox</SectionTitle>
+        <SectionTitle>
+          <Box size={20} /> Ship Lootbox
+        </SectionTitle>
         <FormGroup>
           <Label>Template</Label>
           <Select value={shipTemplateId} onChange={(e) => setShipTemplateId(e.target.value)}>
             <option value="">Select template...</option>
-            {templates?.filter((t) => t.isActive).map((t) => (
-              <option key={t.id} value={t.id}>{t.name}</option>
-            ))}
+            {templates
+              ?.filter((t) => t.isActive)
+              .map((t) => (
+                <option key={t.id} value={t.id}>
+                  {t.name}
+                </option>
+              ))}
           </Select>
         </FormGroup>
         <FormGroup>
           <Label>Recipients</Label>
-          <Select value={shipTarget} onChange={(e) => setShipTarget(e.target.value as any)}>
+          <Select
+            value={shipTarget}
+            onChange={(e) => setShipTarget(e.target.value as typeof shipTarget)}
+          >
             <option value="all">All Subscribers</option>
             <option value="tier1">Tier 1+</option>
             <option value="tier2">Tier 2 Only</option>
@@ -1138,19 +1330,26 @@ function ShipAndSendTab() {
       </ShipSection>
 
       <ShipSection>
-        <SectionTitle><Send size={20} /> Direct Send Item</SectionTitle>
+        <SectionTitle>
+          <Send size={20} /> Direct Send Item
+        </SectionTitle>
         <FormGroup>
           <Label>Item</Label>
           <Select value={sendItemId} onChange={(e) => setSendItemId(e.target.value)}>
             <option value="">Select item...</option>
             {items?.map((item) => (
-              <option key={item.id} value={item.id}>{item.name} ({item.rarity})</option>
+              <option key={item.id} value={item.id}>
+                {item.name} ({item.rarity})
+              </option>
             ))}
           </Select>
         </FormGroup>
         <FormGroup>
           <Label>Recipients</Label>
-          <Select value={sendTarget} onChange={(e) => setSendTarget(e.target.value as any)}>
+          <Select
+            value={sendTarget}
+            onChange={(e) => setSendTarget(e.target.value as typeof sendTarget)}
+          >
             <option value="all">All Subscribers</option>
             <option value="tier1">Tier 1+</option>
             <option value="tier2">Tier 2 Only</option>
@@ -1242,11 +1441,11 @@ function TierClaimablesTab() {
   const queryClient = useQueryClient();
   const { data: claimables } = useRQ({
     queryKey: ["admin", "tierClaimables"],
-    queryFn: () => getTierClaimables(),
+    queryFn: (): Promise<TierClaimable[]> => getTierClaimables(),
   });
   const { data: items } = useRQ({
     queryKey: ["admin", "itemCatalog", false],
-    queryFn: () => getItemCatalog({ includeArchived: false }),
+    queryFn: (): Promise<CatalogItem[]> => getItemCatalog({ includeArchived: false }),
   });
   const createClaimableMutation = useMutation({
     mutationFn: (data: Parameters<typeof createTierClaimable>[0]) => createTierClaimable(data),
@@ -1316,11 +1515,11 @@ function TierClaimablesTab() {
                 {c.headline && <ClaimableHeadline>{c.headline}</ClaimableHeadline>}
               </ClaimableInfo>
               <ClaimableActions>
-                <StatusBadge $active={c.isActive}>
-                  {c.isActive ? "Active" : "Inactive"}
-                </StatusBadge>
+                <StatusBadge $active={c.isActive}>{c.isActive ? "Active" : "Inactive"}</StatusBadge>
                 {c.isActive && (
-                  <ActionButton onClick={() => deactivateMutation.mutate(c.id)}>Deactivate</ActionButton>
+                  <ActionButton onClick={() => deactivateMutation.mutate(c.id)}>
+                    Deactivate
+                  </ActionButton>
                 )}
               </ClaimableActions>
             </ClaimableCard>
@@ -1333,27 +1532,38 @@ function TierClaimablesTab() {
           <ModalContent onClick={(e) => e.stopPropagation()}>
             <ModalHeader>
               <ModalTitle>Create Tier Claimable</ModalTitle>
-              <CloseButton onClick={() => setShowCreate(false)}><X size={20} /></CloseButton>
+              <CloseButton onClick={() => setShowCreate(false)}>
+                <X size={20} />
+              </CloseButton>
             </ModalHeader>
             <FormGroup>
               <Label>Item</Label>
               <Select value={newItemId} onChange={(e) => setNewItemId(e.target.value)}>
                 <option value="">Select item...</option>
                 {items?.map((item) => (
-                  <option key={item.id} value={item.id}>{item.name} ({item.rarity})</option>
+                  <option key={item.id} value={item.id}>
+                    {item.name} ({item.rarity})
+                  </option>
                 ))}
               </Select>
             </FormGroup>
             <FormGroup>
               <Label>Required Tier</Label>
-              <Select value={newTier} onChange={(e) => setNewTier(e.target.value as any)}>
+              <Select
+                value={newTier}
+                onChange={(e) => setNewTier(e.target.value as typeof newTier)}
+              >
                 <option value="tier1">Super Legend (Tier 1+)</option>
                 <option value="tier2">Super Legend II (Tier 2)</option>
               </Select>
             </FormGroup>
             <FormGroup>
               <Label>Headline</Label>
-              <Input value={newHeadline} onChange={(e) => setNewHeadline(e.target.value)} placeholder="Claim your crown!" />
+              <Input
+                value={newHeadline}
+                onChange={(e) => setNewHeadline(e.target.value)}
+                placeholder="Claim your crown!"
+              />
             </FormGroup>
             <ModalActions>
               <SecondaryButton onClick={() => setShowCreate(false)}>Cancel</SecondaryButton>
@@ -1402,7 +1612,9 @@ function AnalyticsTab() {
       </StatCards>
 
       <AnalyticsSection>
-        <SectionTitle><Box size={20} /> Lootboxes</SectionTitle>
+        <SectionTitle>
+          <Box size={20} /> Lootboxes
+        </SectionTitle>
         <StatRow>
           <StatPair>
             <StatPairLabel>Total</StatPairLabel>
@@ -1425,7 +1637,6 @@ function AnalyticsTab() {
 // ============================================
 // Helpers
 // ============================================
-
 
 // ============================================
 // Styled Components
@@ -1862,7 +2073,6 @@ const AnalyticsSection = styled.div`
   border-radius: 12px;
   padding: 20px;
 `;
-
 
 const StatRow = styled.div`
   display: flex;

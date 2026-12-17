@@ -1,10 +1,11 @@
 /**
  * Pages Router API route for admin software management.
  */
-import type { NextApiRequest, NextApiResponse } from "next";
+
 import { eq } from "drizzle-orm";
-import { requireCreatorApi } from "@/src/db/api-auth";
+import type { NextApiRequest, NextApiResponse } from "next";
 import { db } from "@/src/db";
+import { requireCreatorApi } from "@/src/db/api-auth";
 import { software } from "@/src/db/schema";
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
@@ -43,9 +44,10 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       default:
         return res.status(400).json({ error: `Unknown action: ${action}` });
     }
-  } catch (err: any) {
-    if (err.message?.includes("required")) return res.status(401).json({ error: err.message });
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : undefined;
+    if (message?.includes("required")) return res.status(401).json({ error: message });
     console.error("[/api/admin/software-actions] Error:", err);
-    return res.status(500).json({ error: err.message || "Internal server error" });
+    return res.status(500).json({ error: message || "Internal server error" });
   }
 }

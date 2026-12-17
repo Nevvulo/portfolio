@@ -1,11 +1,5 @@
 import { AnimatePresence, m } from "framer-motion";
-import {
-  Check,
-  Copy,
-  Share2,
-  X,
-} from "lucide-react";
-import type React from "react";
+import { Check, Copy, Share2, X } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import styled from "styled-components";
@@ -19,7 +13,7 @@ interface ShareModalProps {
   postTitle: string;
 }
 
-export function ShareModal({ isOpen, onClose, postId, postSlug, postTitle }: ShareModalProps) {
+export function ShareModal({ isOpen, onClose, postSlug, postTitle }: ShareModalProps) {
   const [mounted, setMounted] = useState(false);
   const [copied, setCopied] = useState(false);
 
@@ -86,9 +80,9 @@ export function ShareModal({ isOpen, onClose, postId, postSlug, postTitle }: Sha
         text: `Check out "${postTitle}" on Nevulo`,
         url: postUrl,
       });
-    } catch (err: any) {
+    } catch (err: unknown) {
       // User cancelled or share failed
-      if (err.name !== "AbortError") {
+      if ((err as { name?: string }).name !== "AbortError") {
         console.error("Share failed:", err);
       }
     }
@@ -135,9 +129,7 @@ export function ShareModal({ isOpen, onClose, postId, postSlug, postTitle }: Sha
 
                 <OptionsList>
                   <OptionButton onClick={handleCopyLink}>
-                    <OptionIcon>
-                      {copied ? <Check size={18} /> : <Copy size={18} />}
-                    </OptionIcon>
+                    <OptionIcon>{copied ? <Check size={18} /> : <Copy size={18} />}</OptionIcon>
                     <OptionText>
                       <OptionLabel>{copied ? "Copied!" : "Copy Link"}</OptionLabel>
                       <OptionDescription>Copy the article URL to clipboard</OptionDescription>
@@ -151,9 +143,7 @@ export function ShareModal({ isOpen, onClose, postId, postSlug, postTitle }: Sha
                     <OptionText>
                       <OptionLabel>Share</OptionLabel>
                       <OptionDescription>
-                        {canNativeShare
-                          ? "Share via system dialog"
-                          : "Copy link to clipboard"}
+                        {canNativeShare ? "Share via system dialog" : "Copy link to clipboard"}
                       </OptionDescription>
                     </OptionText>
                   </OptionButton>
@@ -345,4 +335,3 @@ const OptionDescription = styled.div`
   font-size: 12px;
   color: rgba(255, 255, 255, 0.5);
 `;
-

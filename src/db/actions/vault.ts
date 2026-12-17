@@ -1,10 +1,10 @@
 "use server";
 
-import { and, eq, sql, desc } from "drizzle-orm";
-import { db } from "../index";
-import { vaultFiles } from "../schema";
+import { desc, eq } from "drizzle-orm";
 import { getCurrentUser } from "../auth";
 import { canAccessTier } from "../auth-utils";
+import { db } from "../index";
+import { vaultFiles } from "../schema";
 
 /** Get paginated vault content. */
 export async function getVaultContent(limit: number, offset: number) {
@@ -17,9 +17,7 @@ export async function getVaultContent(limit: number, offset: number) {
   });
 
   // Filter by visibility based on user tier
-  const accessible = allFiles.filter((f) =>
-    canAccessTier(userTier, f.visibility),
-  );
+  const accessible = allFiles.filter((f) => canAccessTier(userTier, f.visibility));
 
   const items = accessible.slice(offset, offset + limit);
   const hasMore = accessible.length > offset + limit;

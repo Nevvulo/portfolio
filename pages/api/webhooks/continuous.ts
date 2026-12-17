@@ -94,7 +94,6 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   // Get signature headers
   const timestamp = req.headers["x-continuous-timestamp"] as string;
   const signature = req.headers["x-continuous-signature"] as string;
-  const event = req.headers["x-continuous-event"] as string;
 
   if (!timestamp || !signature) {
     console.warn("Missing Continuous webhook headers");

@@ -1,6 +1,6 @@
 /// <reference lib="dom" />
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, type RenderOptions } from "@testing-library/react";
+import { type RenderOptions, render } from "@testing-library/react";
 import type { ReactElement, ReactNode } from "react";
 import { ThemeProvider } from "styled-components";
 import { LightTheme } from "../constants/theme";
@@ -35,10 +35,7 @@ function FullProvider({ children }: { children: ReactNode }) {
  * Render with all providers (ReactQuery, Theme)
  * Use this for complex pages that need all providers
  */
-export function renderWithProviders(
-  ui: ReactElement,
-  options?: Omit<RenderOptions, "wrapper">,
-) {
+export function renderWithProviders(ui: ReactElement, options?: Omit<RenderOptions, "wrapper">) {
   return render(ui, { wrapper: FullProvider, ...options });
 }
 
@@ -46,10 +43,7 @@ export function renderWithProviders(
  * Render with theme only
  * Use for simple presentational components
  */
-export function renderWithTheme(
-  ui: ReactElement,
-  options?: Omit<RenderOptions, "wrapper">,
-) {
+export function renderWithTheme(ui: ReactElement, options?: Omit<RenderOptions, "wrapper">) {
   return render(ui, { wrapper: ThemeOnlyProvider, ...options });
 }
 

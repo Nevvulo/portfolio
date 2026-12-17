@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useRef } from "react";
-import NProgress from "nprogress";
 import { usePathname, useSearchParams } from "next/navigation";
+import NProgress from "nprogress";
+import { useEffect, useRef } from "react";
 
 NProgress.configure({ showSpinner: false });
 
@@ -17,6 +17,7 @@ export function NavigationProgress() {
   const prevPath = useRef(pathname);
 
   // Finish progress bar when navigation completes
+  // biome-ignore lint/correctness/useExhaustiveDependencies: searchParams is an intentional trigger so query-only navigations also finish the bar
   useEffect(() => {
     NProgress.done();
     prevPath.current = pathname;

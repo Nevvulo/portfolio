@@ -1,8 +1,4 @@
-import {
-  useQuery as useRQ,
-  useMutation,
-  useQueryClient,
-} from "@tanstack/react-query";
+import { useMutation, useQueryClient, useQuery as useRQ } from "@tanstack/react-query";
 import {
   AlertCircle,
   Check,
@@ -20,20 +16,21 @@ import {
 import Head from "next/head";
 import { useEffect, useState } from "react";
 import styled from "styled-components";
-import { BlogView } from "../../../components/layout/blog";
-import { SimpleNavbar } from "../../../components/navbar/simple";
-import { getMe } from "@/src/db/client/me";
+import type { listProjects as listProjectsAction } from "@/src/db/actions/admin-projects";
 import {
-  listTechnologies,
-  listRoles,
-  listProjects,
-  seedTechnologies,
-  seedRoles,
-  seedProjects,
-  toggleProjectStatus,
   deleteProject,
+  listProjects,
+  listRoles,
+  listTechnologies,
+  seedProjects,
+  seedRoles,
+  seedTechnologies,
+  toggleProjectStatus,
   updateProject,
 } from "@/src/db/client/admin-projects";
+import { getMe } from "@/src/db/client/me";
+import { BlogView } from "../../../components/layout/blog";
+import { SimpleNavbar } from "../../../components/navbar/simple";
 
 // Migration data for seeding
 const TECHNOLOGIES_SEED = [
@@ -511,7 +508,7 @@ function MigrationSection() {
   );
 }
 
-type ProjectItem = Awaited<ReturnType<typeof listProjects>>[number];
+type ProjectItem = Awaited<ReturnType<typeof listProjectsAction>>[number];
 type TechnologyItem = Awaited<ReturnType<typeof listTechnologies>>[number];
 type RoleItem = Awaited<ReturnType<typeof listRoles>>[number];
 
@@ -555,7 +552,7 @@ function ProjectsListSection() {
   const [editingProject, setEditingProject] = useState<ProjectItem | null>(null);
 
   const filteredProjects =
-    projects?.filter((p) => {
+    projects?.filter((p: ProjectItem) => {
       if (filter === "all") return true;
       return p.status === filter;
     }) ?? [];
@@ -597,7 +594,7 @@ function ProjectsListSection() {
         </EmptyState>
       ) : (
         <ProjectsList>
-          {filteredProjects.map((project) => (
+          {filteredProjects.map((project: ProjectItem) => (
             <ProjectCard key={project.id} $background={project.background}>
               <ProjectCardLeft>
                 <DragHandle>
@@ -608,9 +605,9 @@ function ProjectsListSection() {
                   <ProjectMeta>
                     {project.shortDescription}
                     <TimelineBadge>
-                      {(project.timeline as any).startYear}
-                      {(project.timeline as any).endYear
-                        ? ` — ${(project.timeline as any).endYear}`
+                      {(project.timeline as ProjectTimeline).startYear}
+                      {(project.timeline as ProjectTimeline).endYear
+                        ? ` — ${(project.timeline as ProjectTimeline).endYear}`
                         : " — Present"}
                     </TimelineBadge>
                   </ProjectMeta>
@@ -697,6 +694,11 @@ interface EditProjectModalProps {
   }) => Promise<void>;
 }
 
+type ProjectUpdates = Parameters<EditProjectModalProps["onSave"]>[0];
+type ProjectTimeline = NonNullable<ProjectUpdates["timeline"]>;
+type ProjectLinks = NonNullable<ProjectUpdates["links"]>;
+type ProjectContentSection = NonNullable<ProjectUpdates["contentSections"]>[number];
+
 function EditProjectModal({
   project,
   technologies,
@@ -709,8 +711,8 @@ function EditProjectModal({
     "basic",
   );
 
-  const timeline = project.timeline as any;
-  const links = project.links as any;
+  const timeline = project.timeline as ProjectTimeline;
+  const links = project.links as ProjectLinks | null;
 
   // Form state
   const [slug, setSlug] = useState(project.slug);
@@ -742,13 +744,11 @@ function EditProjectModal({
   const [selectedTechs, setSelectedTechs] = useState<string[]>(
     (project.technologies as string[]) ?? [],
   );
-  const [selectedRoles, setSelectedRoles] = useState<string[]>(
-    (project.roles as string[]) ?? [],
-  );
+  const [selectedRoles, setSelectedRoles] = useState<string[]>((project.roles as string[]) ?? []);
 
   // Content sections
-  const [contentSections, setContentSections] = useState(
-    (project.contentSections as any[]) ?? [],
+  const [contentSections, setContentSections] = useState<ProjectContentSection[]>(
+    (project.contentSections as ProjectContentSection[]) ?? [],
   );
 
   const handleSave = async () => {
@@ -801,12 +801,12 @@ function EditProjectModal({
     updates: Partial<(typeof contentSections)[number]>,
   ) => {
     const newSections = [...contentSections];
-    newSections[index] = { ...newSections[index], ...updates };
+    newSections[index] = { ...newSections[index], ...updates } as ProjectContentSection;
     setContentSections(newSections);
   };
 
   const removeContentSection = (index: number) => {
-    setContentSections(contentSections.filter((_: any, i: number) => i !== index));
+    setContentSections(contentSections.filter((_, i) => i !== index));
   };
 
   return (
@@ -1088,7 +1088,7 @@ function EditProjectModal({
           {activeTab === "content" && (
             <FormSection>
               <Label>Content Sections</Label>
-              {contentSections.map((section: any, index: number) => (
+              {contentSections.map((section, index) => (
                 <ContentSectionCard key={section.id}>
                   <ContentSectionHeader>
                     <ContentSectionTitle>Section {index + 1}</ContentSectionTitle>

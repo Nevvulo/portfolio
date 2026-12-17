@@ -110,7 +110,7 @@ export default async function handler(
       } else {
         result.action = "block";
       }
-    } catch (parseError) {
+    } catch {
       console.error("Failed to parse moderation response:", text);
       // Default to safe if parsing fails
       result = {

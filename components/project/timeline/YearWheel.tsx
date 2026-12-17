@@ -178,6 +178,7 @@ export function YearTicker({ year, position }: YearTickerProps) {
 
       {/* Individual digit tickers */}
       {digits.map((digit, i) => (
+        // biome-ignore lint/suspicious/noArrayIndexKey: each ticker is a fixed digit slot (thousands, hundreds, ...); keying by value would remount it and skip the roll animation
         <TickerDigit key={i} value={digit} position={[(i - 1.5) * 0.6, 0, 0]} />
       ))}
     </group>

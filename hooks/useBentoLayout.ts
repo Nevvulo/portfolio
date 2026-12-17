@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import {
   BENTO_SIZES,
-  WIDGET_DEFINITIONS,
-  downsizeWidget,
   type BentoWidgetSize,
+  downsizeWidget,
+  WIDGET_DEFINITIONS,
   type WidgetDefinition,
 } from "../components/home/widgets/bento-config";
 
@@ -107,9 +107,7 @@ function sizeOrder(s: BentoWidgetSize): number {
  * Snapshots interaction data on first load — ignores live Convex updates
  * so the layout doesn't shift while the user is on the page.
  */
-export function useBentoLayout(
-  interactions: InteractionRecord[] | undefined
-): BentoWidget[] {
+export function useBentoLayout(interactions: InteractionRecord[] | undefined): BentoWidget[] {
   const snapshotRef = useRef<InteractionRecord[] | null>(null);
   const [snapshot, setSnapshot] = useState<InteractionRecord[] | null>(null);
 
@@ -131,9 +129,7 @@ export function useBentoLayout(
   const widgets: BentoWidget[] = WIDGET_DEFINITIONS.map((def: WidgetDefinition) => {
     const count = counts.get(def.id) ?? 0;
     const promoted =
-      def.promotedSize &&
-      def.promotionThreshold != null &&
-      count >= def.promotionThreshold;
+      def.promotedSize && def.promotionThreshold != null && count >= def.promotionThreshold;
     return {
       id: def.id,
       effectiveSize: promoted ? def.promotedSize! : def.defaultSize,

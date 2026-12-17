@@ -6,12 +6,12 @@ import { SupporterBadges } from "../badges/supporter-badges";
 
 // Level color tiers
 function getLevelColor(level: number): string {
-  if (level <= 5) return "#b0b0b0";       // light grey
-  if (level <= 15) return "#5b8def";       // blue
-  if (level <= 25) return "#9074f2";       // purple
-  if (level <= 35) return "#f5c842";       // yellow
-  if (level <= 45) return "#f87171";       // light red
-  return "#f9a8d4";                         // light pink
+  if (level <= 5) return "#b0b0b0"; // light grey
+  if (level <= 15) return "#5b8def"; // blue
+  if (level <= 25) return "#9074f2"; // purple
+  if (level <= 35) return "#f5c842"; // yellow
+  if (level <= 45) return "#f87171"; // light red
+  return "#f9a8d4"; // light pink
 }
 
 interface LevelProgressProps {
@@ -36,7 +36,9 @@ export function LevelProgress({ displayName, compact, showBadges, mockLevel }: L
     return (
       <Container>
         <WelcomeRow>
-          <WelcomeText>Welcome back{displayName ? `, ${displayName.split(" ")[0]}` : ""}!</WelcomeText>
+          <WelcomeText>
+            Welcome back{displayName ? `, ${displayName.split(" ")[0]}` : ""}!
+          </WelcomeText>
         </WelcomeRow>
         <SkeletonBar />
       </Container>
@@ -58,7 +60,9 @@ export function LevelProgress({ displayName, compact, showBadges, mockLevel }: L
             <span>Level {level}</span>
           )}
         </CompactLevelBadge>
-        <CompactXp>{experience.currentXp} / {experience.xpForNextLevel} XP</CompactXp>
+        <CompactXp>
+          {experience.currentXp} / {experience.xpForNextLevel} XP
+        </CompactXp>
         <CompactProgressBar>
           <CompactProgressFill $percent={experience.progressPercent} $color={levelColor} />
         </CompactProgressBar>

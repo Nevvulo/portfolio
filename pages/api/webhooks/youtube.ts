@@ -1,5 +1,5 @@
 import { createHmac } from "crypto";
-import { and, eq } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import type { NextApiRequest, NextApiResponse } from "next";
 import { db } from "@/src/db";
 import { blogPosts, users } from "@/src/db/schema";
@@ -35,7 +35,8 @@ function parseYouTubeAtom(
 ): { videoId: string; title: string; channelId: string } | null {
   // Extract video ID
   const videoIdMatch = xml.match(/<yt:videoId>([^<]+)<\/yt:videoId>/);
-  if (!videoIdMatch) return null;
+  const videoId = videoIdMatch?.[1];
+  if (!videoId) return null;
 
   // Extract title
   const titleMatch = xml.match(/<title>([^<]+)<\/title>/);
@@ -44,7 +45,7 @@ function parseYouTubeAtom(
   const channelIdMatch = xml.match(/<yt:channelId>([^<]+)<\/yt:channelId>/);
 
   return {
-    videoId: videoIdMatch[1],
+    videoId,
     title: titleMatch?.[1] || "Untitled Video",
     channelId: channelIdMatch?.[1] || "",
   };
@@ -150,6 +151,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
           labels: [],
         })
         .returning({ id: blogPosts.id, slug: blogPosts.slug });
+      if (!newPost) throw new Error("Failed to create video post");
 
       console.log("Created video post:", newPost);
 

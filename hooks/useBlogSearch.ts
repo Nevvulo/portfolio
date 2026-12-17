@@ -71,11 +71,12 @@ export function useBlogSearch(): UseBlogSearchReturn {
       selectedLabels.every((l) => currentLabels.includes(l));
 
     if (!labelsMatch) {
-      const newQuery = { ...router.query };
+      let newQuery = { ...router.query };
       if (selectedLabels.length > 0) {
         newQuery.label = selectedLabels.length === 1 ? selectedLabels[0] : selectedLabels;
       } else {
-        delete newQuery.label;
+        const { label: _removedLabel, ...queryWithoutLabel } = newQuery;
+        newQuery = queryWithoutLabel;
       }
       router.replace({ pathname: router.pathname, query: newQuery }, undefined, { shallow: true });
     }

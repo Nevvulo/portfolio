@@ -3,12 +3,13 @@
 import { useUser } from "@clerk/nextjs";
 import { faDev, faHashnode, faMedium } from "@fortawesome/free-brands-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { useQuery as useRQ, useQueryClient } from "@tanstack/react-query";
+import { useQuery as useRQ } from "@tanstack/react-query";
 import { m, useScroll, useSpring, useTransform } from "framer-motion";
 import { FileText, Share2 } from "lucide-react";
 import Link from "next/link";
-import { memo, useCallback, useEffect, useRef, useState } from "react";
+import { memo, useEffect, useRef, useState } from "react";
 import styled, { createGlobalStyle } from "styled-components";
+import type { AIDisclosureStatus } from "@/components/badges/ai-disclosure-badge";
 import { CircleIndicator } from "@/components/blog/circle-indicator";
 import { Label, Labels } from "@/components/blog/labels";
 import { PostHeader } from "@/components/blog/post-header";
@@ -20,16 +21,6 @@ import { Avatar } from "@/components/generics/avatar";
 import { BlogView } from "@/components/layout/blog";
 import { BentoCard } from "@/components/learn/BentoCard";
 import { CommentSection } from "@/components/learn/CommentSection";
-import {
-  HighlightCount,
-  HighlightModal,
-  HighlightOverlay,
-  InlineCommentBubble,
-  SelectionCommentInput,
-  SelectionToolbar,
-  type TextAnchor,
-  useTextSelection,
-} from "@/components/learn/highlights";
 import { MobileTOCBar } from "@/components/learn/MobileTOCBar";
 import { CreditsModal, ShareModal } from "@/components/learn/modals";
 import { ReactionBar } from "@/components/learn/ReactionBar";
@@ -37,25 +28,16 @@ import { TableOfContents, type TOCItem } from "@/components/learn/TableOfContent
 import { FloatingToolbar, MobileToolbarContent, ReportModal } from "@/components/learn/toolbar";
 import { useArticleWatchTime } from "@/components/learn/useArticleWatchTime";
 import { useTimeTracking } from "@/components/learn/useTimeTracking";
-import {
-  UserPopout,
-  UserPopoutProvider,
-  UserPopoutTrigger,
-} from "@/components/shared/UserPopout";
 import { SimpleNavbar } from "@/components/navbar/simple";
+import { UserPopout, UserPopoutProvider, UserPopoutTrigger } from "@/components/shared/UserPopout";
 import {
+  getHighlightCommentCountsForPost,
+  getHighlightCountsForPost,
+  getHighlightReactionsForPost,
+  getHighlightsForPostAction,
+  getHighlightsWithDetailsForPost,
   getMe,
   getPostsBySlugs,
-  getHighlightsForPostAction,
-  getHighlightCountsForPost,
-  getHighlightsWithDetailsForPost,
-  getHighlightReactionsForPost,
-  getHighlightCommentCountsForPost,
-  getCommentsForHighlight,
-  createHighlight,
-  deleteHighlight,
-  createContentComment,
-  reactToHighlight,
   recordView,
 } from "@/src/db/actions/blog";
 import { grantPostViewXp } from "@/src/db/actions/experience";
@@ -109,7 +91,6 @@ type LearnPostProps = {
 export default function LearnPost({
   post,
   contentHtml,
-  discordWidget,
   enableTitleAnimation,
   hasDuplicateTitle,
   hasDuplicateDescription,
@@ -125,10 +106,16 @@ export default function LearnPost({
   // Get similar articles via vector search (with session-based exclusion to avoid loops)
   const [similarSlugs, setSimilarSlugs] = useState<string[]>([]);
 
-  const postLabels = (post?.labels ?? []) as string[];
+  const postSlug = post?.slug;
+  const postTitle = post?.title;
+  const postDescription = post?.description;
+  const postContentType = post?.contentType;
+  const rawPostLabels = post?.labels;
 
   useEffect(() => {
-    if (!post || (post.contentType !== "article" && post.contentType !== "opinion")) return;
+    if (postSlug === undefined || (postContentType !== "article" && postContentType !== "opinion"))
+      return;
+    const labels = (rawPostLabels ?? []) as string[];
 
     // Track viewed articles in sessionStorage to break recommendation loops
     let viewed: string[] = [];
@@ -138,24 +125,24 @@ export default function LearnPost({
       viewed = viewedRaw ? JSON.parse(viewedRaw) : [];
 
       // Add current article to viewed list (keep last 20 to avoid unbounded growth)
-      if (!viewed.includes(post.slug)) {
-        viewed.push(post.slug);
+      if (!viewed.includes(postSlug)) {
+        viewed.push(postSlug);
         if (viewed.length > 20) viewed.shift();
         sessionStorage.setItem(VIEWED_KEY, JSON.stringify(viewed));
       }
     } catch {
       // sessionStorage not available (SSR, incognito, etc.)
-      viewed = [post.slug];
+      viewed = [postSlug];
     }
 
     fetch("/api/recommendations/similar", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        title: post.title,
-        description: post.description,
-        labels: postLabels,
-        currentSlug: post.slug,
+        title: postTitle,
+        description: postDescription,
+        labels,
+        currentSlug: postSlug,
         excludeSlugs: viewed, // Exclude previously viewed articles
       }),
     })
@@ -166,7 +153,7 @@ export default function LearnPost({
         }
       })
       .catch(() => {});
-  }, [post?.slug, post?.title, post?.description, post?.labels, post?.contentType]);
+  }, [postSlug, postTitle, postDescription, rawPostLabels, postContentType]);
 
   const { data: similarArticles } = useRQ({
     queryKey: ["similar-articles", similarSlugs],
@@ -245,7 +232,7 @@ interface SimilarArticle {
   contentType: string;
   coverImage?: string | null;
   labels: unknown;
-  difficulty?: "beginner" | "intermediate" | "advanced" | null;
+  difficulty?: string | null;
   readTimeMins?: number | null;
   viewCount: number | null;
   publishedAt?: Date | null;
@@ -273,20 +260,12 @@ function PostBody({
   const isLongForm = post.contentType === "article" || isOpinion;
 
   // Auth state
-  const { isSignedIn, user } = useUser();
-
-  // React Query client for invalidation
-  const queryClient = useQueryClient();
+  const { isSignedIn } = useUser();
 
   // Refs for measuring positions
   const heroContainerRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   const thanksSectionRef = useRef<HTMLDivElement>(null);
-
-  // Highlights state
-  const [highlightModalOpen, setHighlightModalOpen] = useState(false);
-  const [newHighlightIds, setNewHighlightIds] = useState<Set<string>>(new Set());
-  const [isHighlighting, setIsHighlighting] = useState(false);
 
   // Toolbar state
   const [tocHeadings, setTocHeadings] = useState<TOCItem[]>([]);
@@ -350,16 +329,8 @@ function PostBody({
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
-  // Comment input state
-  const [pendingComment, setPendingComment] = useState<{
-    anchor: TextAnchor;
-    position: { top: number; left: number };
-    selectedText: string;
-  } | null>(null);
-  const [isSubmittingComment, setIsSubmittingComment] = useState(false);
-
   // Get current user for highlight ownership checks (only when signed in)
-  const { data: currentUser } = useRQ({
+  useRQ({
     queryKey: ["me"],
     queryFn: () => getMe(),
     enabled: !!isSignedIn,
@@ -367,348 +338,37 @@ function PostBody({
   });
 
   // Highlight queries
-  const { data: highlights } = useRQ({
+  useRQ({
     queryKey: ["highlights", post.id],
     queryFn: () => getHighlightsForPostAction(post.id),
     staleTime: 10_000,
   });
 
-  const { data: highlightCounts } = useRQ({
+  useRQ({
     queryKey: ["highlight-counts", post.id],
     queryFn: () => getHighlightCountsForPost(post.id),
     staleTime: 10_000,
   });
 
-  const { data: highlightsWithDetails } = useRQ({
+  useRQ({
     queryKey: ["highlights-details", post.id],
     queryFn: () => getHighlightsWithDetailsForPost(post.id),
     staleTime: 10_000,
   });
 
   // Reactions query - for showing in modal
-  const { data: highlightReactions } = useRQ({
+  useRQ({
     queryKey: ["highlight-reactions", post.id],
     queryFn: () => getHighlightReactionsForPost(post.id),
     staleTime: 10_000,
   });
 
   // Comment counts for highlights
-  const { data: highlightCommentCounts } = useRQ({
+  useRQ({
     queryKey: ["highlight-comment-counts", post.id],
     queryFn: () => getHighlightCommentCountsForPost(post.id),
     staleTime: 10_000,
   });
-
-  // State for viewing comments on a highlight
-  const [activeHighlightId, setActiveHighlightId] = useState<string | null>(null);
-  const [activeHighlightElement, setActiveHighlightElement] = useState<Element | null>(null);
-  const [activeHighlightRect, setActiveHighlightRect] = useState<DOMRect | null>(null);
-
-  // Keep bubble position synced with element during scroll
-  useEffect(() => {
-    if (!activeHighlightElement) {
-      setActiveHighlightRect(null);
-      return;
-    }
-
-    // Initial position
-    setActiveHighlightRect(activeHighlightElement.getBoundingClientRect());
-
-    // Update on scroll/resize using passive listener + RAF
-    let rafId: number;
-    const updatePosition = () => {
-      cancelAnimationFrame(rafId);
-      rafId = requestAnimationFrame(() => {
-        if (activeHighlightElement) {
-          setActiveHighlightRect(activeHighlightElement.getBoundingClientRect());
-        }
-      });
-    };
-
-    window.addEventListener("scroll", updatePosition, { passive: true });
-    window.addEventListener("resize", updatePosition, { passive: true });
-
-    return () => {
-      window.removeEventListener("scroll", updatePosition);
-      window.removeEventListener("resize", updatePosition);
-      cancelAnimationFrame(rafId);
-    };
-  }, [activeHighlightElement]);
-
-  // Query comments for active highlight
-  const { data: activeHighlightComments } = useRQ({
-    queryKey: ["highlight-comments", activeHighlightId],
-    queryFn: () => getCommentsForHighlight(Number(activeHighlightId)),
-    enabled: !!activeHighlightId,
-    staleTime: 5_000,
-  });
-
-  // Get highlighted text for the active highlight (with user details)
-  const activeHighlight = highlightsWithDetails?.highlights?.find(
-    (h) => String(h.id) === activeHighlightId,
-  );
-
-  // Invalidate all highlight-related queries
-  const invalidateHighlights = useCallback(() => {
-    queryClient.invalidateQueries({ queryKey: ["highlights", post.id] });
-    queryClient.invalidateQueries({ queryKey: ["highlight-counts", post.id] });
-    queryClient.invalidateQueries({ queryKey: ["highlights-details", post.id] });
-    queryClient.invalidateQueries({ queryKey: ["highlight-reactions", post.id] });
-    queryClient.invalidateQueries({ queryKey: ["highlight-comment-counts", post.id] });
-  }, [queryClient, post.id]);
-
-  // Text selection hook
-  // TODO: Highlights disabled — interfering with text selection
-  const selection = { isActive: false, rect: null, anchor: null, clear: () => {} } as ReturnType<typeof useTextSelection>;
-
-  // Handle creating a highlight
-  const handleHighlight = useCallback(
-    async (anchor: TextAnchor) => {
-      if (!isSignedIn) return;
-      setIsHighlighting(true);
-      try {
-        const result = await createHighlight(
-          post.id,
-          anchor.highlightedText,
-          anchor.prefix,
-          anchor.suffix,
-        );
-        const newId = String(result!.id);
-        // Mark as new for animation
-        setNewHighlightIds((prev) => new Set([...prev, newId]));
-        // Clear after animation
-        setTimeout(() => {
-          setNewHighlightIds((prev) => {
-            const next = new Set(prev);
-            next.delete(newId);
-            return next;
-          });
-        }, 1000);
-        invalidateHighlights();
-        selection.clearSelection();
-      } catch (error) {
-        console.error("Failed to create highlight:", error);
-      } finally {
-        setIsHighlighting(false);
-      }
-    },
-    [isSignedIn, post.id, selection, invalidateHighlights],
-  );
-
-  // Handle comment button click - shows comment input
-  const handleComment = useCallback(
-    (anchor: TextAnchor) => {
-      if (!isSignedIn) return;
-
-      // Use selection.rect if available, otherwise calculate from anchor text position
-      const scrollY = window.scrollY;
-      let position: { top: number; left: number };
-
-      if (selection.rect) {
-        position = {
-          top: selection.rect.bottom + scrollY + 12,
-          left: selection.rect.left + selection.rect.width / 2,
-        };
-      } else {
-        // Fallback: center of viewport
-        position = {
-          top: scrollY + window.innerHeight / 3,
-          left: window.innerWidth / 2,
-        };
-      }
-
-      setPendingComment({
-        anchor,
-        position,
-        selectedText: anchor.highlightedText,
-      });
-
-      // Clear the text selection so toolbar hides
-      selection.clearSelection();
-    },
-    [isSignedIn, selection],
-  );
-
-  // Handle comment submission - creates highlight + comment
-  const handleCommentSubmit = useCallback(
-    async (content: string) => {
-      if (!pendingComment || !isSignedIn) return;
-
-      setIsSubmittingComment(true);
-      try {
-        // First create the highlight
-        const result = await createHighlight(
-          post.id,
-          pendingComment.anchor.highlightedText,
-          pendingComment.anchor.prefix,
-          pendingComment.anchor.suffix,
-        );
-
-        const newId = String(result!.id);
-
-        // Then create the comment on that highlight
-        await createContentComment(result!.id, content);
-
-        // Mark as new for animation
-        setNewHighlightIds((prev) => new Set([...prev, newId]));
-        setTimeout(() => {
-          setNewHighlightIds((prev) => {
-            const next = new Set(prev);
-            next.delete(newId);
-            return next;
-          });
-        }, 1000);
-
-        invalidateHighlights();
-
-        // Close the comment input
-        setPendingComment(null);
-      } catch (error) {
-        console.error("Failed to create comment:", error);
-      } finally {
-        setIsSubmittingComment(false);
-      }
-    },
-    [pendingComment, isSignedIn, post.id, invalidateHighlights],
-  );
-
-  // Handle canceling comment
-  const handleCommentCancel = useCallback(() => {
-    setPendingComment(null);
-  }, []);
-
-  // Handle deleting a highlight
-  const handleDeleteHighlight = useCallback(
-    async (highlightId: string) => {
-      if (!isSignedIn) return;
-      await deleteHighlight(Number(highlightId));
-      invalidateHighlights();
-    },
-    [isSignedIn, invalidateHighlights],
-  );
-
-  // Handle reaction on highlight - creates reaction-only anchor then adds reaction
-  const handleReact = useCallback(
-    async (anchor: TextAnchor, type: string) => {
-      if (!isSignedIn) return;
-
-      try {
-        // Create a reaction-only anchor (no visible highlight mark)
-        const result = await createHighlight(
-          post.id,
-          anchor.highlightedText,
-          anchor.prefix,
-          anchor.suffix,
-          true, // isReactionOnly
-        );
-
-        // Then add the reaction
-        await reactToHighlight(
-          result!.id,
-          type as "fire" | "heart" | "plus1" | "eyes" | "question",
-        );
-
-        invalidateHighlights();
-        selection.clearSelection();
-      } catch (error) {
-        console.error("Failed to create reaction:", error);
-      }
-    },
-    [isSignedIn, post.id, selection, invalidateHighlights],
-  );
-
-  // Scroll to highlight - find the text in content and scroll to it
-  const scrollToHighlight = useCallback(
-    (highlightId: string) => {
-      // Small delay to allow modal to close and body overflow to reset
-      setTimeout(() => {
-        // First try to find the highlight mark overlay
-        const mark = document.querySelector(`[data-highlight-id="${highlightId}"]`);
-        if (mark) {
-          // Get the mark's position relative to the viewport
-          const markRect = mark.getBoundingClientRect();
-          const scrollTarget = window.scrollY + markRect.top - window.innerHeight / 2;
-
-          // Scroll to center the highlight in the viewport
-          window.scrollTo({
-            top: Math.max(0, scrollTarget),
-            behavior: "smooth",
-          });
-
-          // Flash the highlight to make it more visible
-          mark.classList.add("highlight-flash");
-          setTimeout(() => mark.classList.remove("highlight-flash"), 2000);
-          return;
-        }
-
-        // Fallback: find by searching in the content using the highlight data
-        const mappedH = mappedHighlights?.find((h) => h.id === highlightId);
-        if (mappedH && contentRef.current) {
-          const container = contentRef.current;
-          const fullText = container.textContent || "";
-          const index = fullText.indexOf(mappedH.highlightedText);
-
-          if (index !== -1) {
-            // Find the text node containing this text
-            const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT, null);
-            let currentPos = 0;
-            let node: Text | null;
-
-            while ((node = walker.nextNode() as Text | null)) {
-              const nodeLength = node.textContent?.length || 0;
-              if (currentPos + nodeLength > index) {
-                // Found the node, scroll to its parent element
-                const parentEl = node.parentElement;
-                if (parentEl) {
-                  parentEl.scrollIntoView({ behavior: "smooth", block: "center" });
-                }
-                break;
-              }
-              currentPos += nodeLength;
-            }
-          }
-        }
-      }, 150);
-    },
-    [highlights],
-  );
-
-  // Handle clicking on a highlight to view/add comments
-  const handleHighlightClick = useCallback((highlightId: string) => {
-    // Find the highlight element to position the bubble
-    const marks = document.querySelectorAll(`[data-highlight-ids*="${highlightId}"]`);
-    if (marks.length > 0) {
-      setActiveHighlightId(highlightId);
-      setActiveHighlightElement(marks[0]); // Store element, rect is computed by scroll effect
-    } else {
-      // Fallback if no mark found
-      setActiveHighlightId(highlightId);
-      setActiveHighlightElement(null);
-    }
-  }, []);
-
-  // Handle submitting a comment on an existing highlight
-  const handleInlineCommentSubmit = useCallback(
-    async (content: string) => {
-      if (!activeHighlightId || !isSignedIn) return;
-
-      try {
-        await createContentComment(Number(activeHighlightId), content);
-        invalidateHighlights();
-        queryClient.invalidateQueries({ queryKey: ["highlight-comments", activeHighlightId] });
-      } catch (error) {
-        console.error("Failed to add comment:", error);
-        alert(`Failed to add comment: ${error instanceof Error ? error.message : "Unknown error"}`);
-      }
-    },
-    [activeHighlightId, isSignedIn, invalidateHighlights, queryClient],
-  );
-
-  // Close inline comment bubble
-  const handleCloseInlineComment = useCallback(() => {
-    setActiveHighlightId(null);
-    setActiveHighlightElement(null);
-  }, []);
 
   // Track scroll and create smooth spring-based progress
   const { scrollY } = useScroll();
@@ -793,72 +453,6 @@ function PostBody({
   // When animation is disabled, use static values
   const heroExtraPadding = enableTitleAnimation ? heroExtraPaddingAnimated : isMobile ? 100 : 70;
   const contentPullUp = enableTitleAnimation ? contentPullUpAnimated : 0;
-
-  // Map highlights for overlay (Drizzle shape -> component expected shape)
-  const mappedHighlights = highlights?.map((h) => ({
-    id: String(h.id),
-    highlightedText: h.highlightedText,
-    prefix: h.prefix,
-    suffix: h.suffix,
-    userId: String(h.userId),
-    isReactionOnly: h.isReactionOnly,
-    user: h.user
-      ? {
-          id: String(h.user.id),
-          displayName: h.user.displayName ?? "",
-          avatarUrl: h.user.avatarUrl ?? undefined,
-        }
-      : null,
-  }));
-
-  // Map highlights for modal (byUser groups)
-  const mappedByUser = highlightsWithDetails?.byUser?.map((group) => ({
-    user: {
-      id: String(group.user.id),
-      displayName: group.user.displayName ?? "",
-      username: group.user.username ?? undefined,
-      avatarUrl: group.user.avatarUrl ?? undefined,
-    },
-    highlights: group.highlights.map((h) => ({
-      id: String(h.id),
-      highlightedText: h.highlightedText,
-      prefix: h.prefix,
-      suffix: h.suffix,
-      createdAt: new Date(h.createdAt).getTime(),
-      user: h.user
-        ? {
-            id: String(h.user.id),
-            displayName: h.user.displayName ?? "",
-            username: h.user.username ?? undefined,
-            avatarUrl: h.user.avatarUrl ?? undefined,
-          }
-        : null,
-    })),
-  }));
-
-  // Map comments for inline bubble
-  const mappedComments = activeHighlightComments?.map((c) => ({
-    id: String(c.id),
-    content: c.content,
-    createdAt: new Date(c.createdAt).getTime(),
-    isEdited: c.isEdited,
-    author: c.author
-      ? {
-          id: String(c.author.id),
-          displayName: c.author.displayName ?? "",
-          username: c.author.username ?? undefined,
-          avatarUrl: c.author.avatarUrl ?? undefined,
-          tier: c.author.tier ?? "",
-          isCreator: c.author.isCreator ?? false,
-        }
-      : null,
-  }));
-
-  // Map highlight reactions keys from numeric IDs to string IDs
-  const mappedHighlightReactions = highlightReactions ?? {};
-
-  // Map highlight comment counts keys
-  const mappedHighlightCommentCounts = highlightCommentCounts ?? {};
 
   return (
     <BlogView data-content-type={isOpinion ? "opinion" : undefined}>
@@ -966,10 +560,10 @@ function PostBody({
         </OpinionHeroContainer>
       ) : (
         <PostHeroImg
-          coverAuthor={post.coverAuthor}
-          coverAuthorUrl={post.coverAuthorUrl}
+          coverAuthor={post.coverAuthor ?? undefined}
+          coverAuthorUrl={post.coverAuthorUrl ?? undefined}
           src={post.coverImage || ""}
-          gradientIntensity={post.coverGradientIntensity}
+          gradientIntensity={post.coverGradientIntensity ?? undefined}
           style={{ paddingBottom: heroExtraPadding }}
         >
           <PostHeader ref={heroContainerRef}>
@@ -1041,7 +635,10 @@ function PostBody({
               </HeroActionsRow>
 
               <IconContainer direction="row">
-                <HeroActionButton onClick={() => setShareModalOpen(true)} title="Share this article">
+                <HeroActionButton
+                  onClick={() => setShareModalOpen(true)}
+                  title="Share this article"
+                >
                   <Share2 />
                 </HeroActionButton>
                 <HeroActionButton onClick={() => setCreditsModalOpen(true)} title="View credits">
@@ -1176,18 +773,24 @@ function PostBody({
             {similarArticles.map((article) => (
               <BentoCard
                 key={article.id}
-                _id={article.id}
+                id={article.id}
                 slug={article.slug}
                 title={article.title}
                 description={article.description}
                 contentType={article.contentType as "article" | "video" | "news" | "opinion"}
                 coverImage={article.coverImage ?? undefined}
                 labels={(article.labels ?? []) as string[]}
-                difficulty={article.difficulty ?? undefined}
+                difficulty={
+                  (article.difficulty ?? undefined) as
+                    | "beginner"
+                    | "intermediate"
+                    | "advanced"
+                    | undefined
+                }
                 readTimeMins={article.readTimeMins ?? undefined}
                 bentoSize="medium"
                 viewCount={article.viewCount ?? 0}
-                publishedAt={article.publishedAt ? article.publishedAt.getTime() : undefined}
+                publishedAt={article.publishedAt}
                 author={
                   article.author
                     ? {
@@ -1233,7 +836,7 @@ function PostBody({
           content: post.body ?? "",
           author: post.author
             ? {
-                _id: post.author.id,
+                id: post.author.id,
                 displayName: post.author.displayName ?? "",
                 username: post.author.username ?? undefined,
                 avatarUrl: post.author.avatarUrl ?? undefined,
@@ -1243,7 +846,7 @@ function PostBody({
           coverAuthor: post.coverAuthor ?? undefined,
           coverAuthorUrl: post.coverAuthorUrl ?? undefined,
           labels: postLabels,
-          aiDisclosureStatus: post.aiDisclosureStatus as any,
+          aiDisclosureStatus: post.aiDisclosureStatus as AIDisclosureStatus | undefined,
           publishedAt: post.publishedAt ? post.publishedAt.getTime() : undefined,
           createdAt: post.createdAt ? post.createdAt.getTime() : undefined,
         }}
@@ -1561,14 +1164,6 @@ const AuthorTrigger = styled(UserPopoutTrigger)`
   &:hover strong {
     text-decoration: underline;
   }
-`;
-
-const AuthorSeparator = styled.span`
-  display: inline;
-  position: relative;
-  top: -2px;
-  color: rgba(255, 255, 255, 0.7);
-  margin: 0 2px;
 `;
 
 const NotFoundContainer = styled.div`

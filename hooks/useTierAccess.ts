@@ -97,8 +97,8 @@ export function useTierAccess() {
     const discordAccount = user.externalAccounts?.find((account) => account.provider === "discord");
     // Clerk stores Discord ID in providerUserId (preferred) or externalId
     return (
-      (discordAccount as any)?.providerUserId === "246574843460321291" ||
-      (discordAccount as any)?.externalId === "246574843460321291"
+      discordAccount?.providerUserId === "246574843460321291" ||
+      (discordAccount as { externalId?: string } | undefined)?.externalId === "246574843460321291"
     );
   };
 

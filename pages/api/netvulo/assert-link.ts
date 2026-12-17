@@ -1,6 +1,6 @@
+import { getAuth } from "@clerk/nextjs/server";
 import { eq } from "drizzle-orm";
 import type { NextApiRequest, NextApiResponse } from "next";
-import { getAuth } from "@clerk/nextjs/server";
 import { db } from "@/src/db";
 import { users } from "@/src/db/schema";
 
@@ -11,10 +11,7 @@ type AssertLinkResponse = {
   error?: string;
 };
 
-export default async function handler(
-  req: NextApiRequest,
-  res: NextApiResponse
-) {
+export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   if (req.method !== "POST") {
     return res.status(405).json({ error: "Method not allowed" });
   }
@@ -42,7 +39,7 @@ export default async function handler(
     if (clerkRes.ok) {
       const clerkUser = await clerkRes.json();
       const discordAccount = clerkUser.external_accounts?.find(
-        (a: { provider: string }) => a.provider === "oauth_discord"
+        (a: { provider: string }) => a.provider === "oauth_discord",
       );
       discordId = discordAccount?.provider_user_id || discordAccount?.external_id;
     }
@@ -86,9 +83,23 @@ export default async function handler(
         });
 
         if (user) {
-          const existing = (user.linkedServices as Array<{ slug: string; serviceUserId?: string; serviceUsername?: string; linkedAt: number }> | null) ?? [];
+          const existing =
+            (user.linkedServices as Array<{
+              slug: string;
+              serviceUserId?: string;
+              serviceUsername?: string;
+              linkedAt: number;
+            }> | null) ?? [];
           if (!existing.some((s) => s.slug === slug)) {
-            const updated = [...existing, { slug, serviceUserId: data.service_user_id, serviceUsername: data.service_username, linkedAt: Date.now() }];
+            const updated = [
+              ...existing,
+              {
+                slug,
+                serviceUserId: data.service_user_id,
+                serviceUsername: data.service_username,
+                linkedAt: Date.now(),
+              },
+            ];
             await db.update(users).set({ linkedServices: updated }).where(eq(users.id, user.id));
           }
         }

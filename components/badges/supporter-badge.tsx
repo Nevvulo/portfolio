@@ -92,7 +92,9 @@ export function SupporterBadge({
         <FontAwesomeIcon icon={icon} style={{ width: size === "small" ? 12 : 14, flexShrink: 0 }} />
       )}
       {(showLabel || expandOnHover) && (
-        <BadgeLabel $expandOnHover={expandOnHover} $isSuperLegend={isSuperLegend}>{label}</BadgeLabel>
+        <BadgeLabel $expandOnHover={expandOnHover} $isSuperLegend={isSuperLegend}>
+          {label}
+        </BadgeLabel>
       )}
     </BadgeContainer>
   );
@@ -109,18 +111,18 @@ const BadgeContainer = styled.div<{
 	align-items: center;
 	gap: 4px;
 	padding: ${(p) => (p.$size === "small" ? "2px 6px" : "4px 10px")};
-	background: ${(p) => p.$isSuperLegend ? "linear-gradient(135deg, #f7be5c, #e6a030, #d4912a)" : `${p.$color}22`};
-	border: 1px solid ${(p) => p.$isSuperLegend ? "#d4912a" : `${p.$color}44`};
+	background: ${(p) => (p.$isSuperLegend ? "linear-gradient(135deg, #f7be5c, #e6a030, #d4912a)" : `${p.$color}22`)};
+	border: 1px solid ${(p) => (p.$isSuperLegend ? "#d4912a" : `${p.$color}44`)};
 	border-radius: 4px;
 	font-size: ${(p) => (p.$size === "small" ? "10px" : "12px")};
-	color: ${(p) => p.$isSuperLegend ? "#2a2a2a" : p.$color};
+	color: ${(p) => (p.$isSuperLegend ? "#2a2a2a" : p.$color)};
 	transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 	cursor: ${(p) => (p.$expandOnHover ? "pointer" : "default")};
 	overflow: hidden;
 
 	&:hover {
-		background: ${(p) => p.$isSuperLegend ? "linear-gradient(135deg, #fcc96e, #e6a030, #c4811a)" : `${p.$color}33`};
-		border-color: ${(p) => p.$isSuperLegend ? "#c4811a" : `${p.$color}66`};
+		background: ${(p) => (p.$isSuperLegend ? "linear-gradient(135deg, #fcc96e, #e6a030, #c4811a)" : `${p.$color}33`)};
+		border-color: ${(p) => (p.$isSuperLegend ? "#c4811a" : `${p.$color}66`)};
 	}
 
 	/* Founder badge shimmer effect */

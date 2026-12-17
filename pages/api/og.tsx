@@ -20,7 +20,7 @@ const interFontPromise = fetch(
 // Skull SVG component reused across templates
 function SkullSvg({ size }: { size: number }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 1024 1024">
+    <svg width={size} height={size} viewBox="0 0 1024 1024" aria-hidden="true">
       <g transform="matrix(2.059211,0,0,2.059211,-553.177632,-525.519737)">
         <path
           d="M615,544C615,544 613.521,533.902 594,523C577.112,513.569 570.175,518.633 572,494C574.342,462.378 576,437 576,437"

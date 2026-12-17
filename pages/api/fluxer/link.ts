@@ -37,7 +37,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
     if (!user) {
       return res.status(404).json({
         success: false,
-        error: "No linked account found. Please link your Fluxer account at https://nev.so/account first.",
+        error:
+          "No linked account found. Please link your Fluxer account at https://nev.so/account first.",
       });
     }
 

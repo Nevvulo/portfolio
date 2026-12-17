@@ -11,30 +11,58 @@ import NevuloLogoSrc from "@/assets/svg/nevulo-huge-bold-svg.svg";
 import { GrainOverlay } from "@/components/backgrounds/GrainOverlay";
 import { SupporterBadge } from "@/components/badges/supporter-badge";
 import { SupporterBadges } from "@/components/badges/supporter-badges";
-import { BadgeType } from "@/constants/badges";
 import { SocialLinks } from "@/components/generics";
 import { AnnouncementBanner } from "@/components/generics/announcement-banner";
 import { Skeleton } from "@/components/generics/skeleton";
-import { FadeIn, FadeUp } from "@/components/home/animation";
 import { AuthenticatedHome } from "@/components/home/AuthenticatedHome";
+import { FadeIn, FadeUp } from "@/components/home/animation";
 import { CanvasIntro } from "@/components/home/canvas-intro";
 import { type BentoCardProps, BentoGrid } from "@/components/learn";
 import { FeaturedProjectCard } from "@/components/project/featured-project";
+import { BadgeType } from "@/constants/badges";
 import { ROUTES } from "@/constants/routes";
+import type { getPostsForBento } from "@/src/db/queries/blog";
+import type { getActiveProjects } from "@/src/db/queries/projects";
+import type { getFeaturedGames, getFeaturedSoftware } from "@/src/db/queries/software";
+import type { featuredContent } from "@/src/db/schema";
 import type { DiscordWidget } from "@/types/discord";
-import { fetchDiscordWidget } from "@/utils/discord-widget";
+
+/** `labels` is a jsonb column that always holds an array of strings. */
+type StaticLearnPost = Omit<Awaited<ReturnType<typeof getPostsForBento>>[number], "labels"> & {
+  labels: string[];
+};
+
+/** Featured software row with its jsonb columns narrowed to the shapes stored in them. */
+type StaticSoftware = Omit<
+  Awaited<ReturnType<typeof getFeaturedSoftware>>[number],
+  "links" | "platforms" | "stats" | "displaySize"
+> & {
+  /** Legacy (Convex) field; not present on database rows. */
+  order?: number;
+  displaySize: "featured" | "medium" | "small" | null;
+  links: { github?: string; website?: string; roblox?: string } | null;
+  platforms: string[];
+  stats: { players?: number; downloads?: number; stars?: number } | null;
+};
 
 interface HomeProps {
   discordWidget: DiscordWidget | null;
   // Static data for unauthenticated homepage (fetched at build/ISR time)
-  staticLearnPosts: any[] | null;
-  staticProjects: any[] | null;
-  staticFeaturedSoftware: any[] | null;
-  staticFeaturedGames: any[] | null;
-  staticFeaturedContent: any[] | null;
+  staticLearnPosts: Awaited<ReturnType<typeof getPostsForBento>> | null;
+  staticProjects: Awaited<ReturnType<typeof getActiveProjects>> | null;
+  staticFeaturedSoftware: Awaited<ReturnType<typeof getFeaturedSoftware>> | null;
+  staticFeaturedGames: Awaited<ReturnType<typeof getFeaturedGames>> | null;
+  staticFeaturedContent: (typeof featuredContent.$inferSelect)[] | null;
 }
 
-export default function Home({ discordWidget, staticLearnPosts, staticProjects, staticFeaturedSoftware, staticFeaturedGames, staticFeaturedContent }: HomeProps) {
+export default function Home({
+  discordWidget,
+  staticLearnPosts,
+  staticProjects,
+  staticFeaturedSoftware,
+  staticFeaturedGames,
+  staticFeaturedContent,
+}: HomeProps) {
   const [showCanvasIntro, setShowCanvasIntro] = useState(false);
   const [showContent, setShowContent] = useState(true);
   const [bannerOpacity, setBannerOpacity] = useState(1);
@@ -78,8 +106,8 @@ export default function Home({ discordWidget, staticLearnPosts, staticProjects, 
   }, []);
 
   // Use static data from ISR (no Convex subscription for anonymous visitors)
-  const allLearnPosts = staticLearnPosts;
-  const learnPosts = allLearnPosts?.filter((p: any) => p.contentType !== "news");
+  const allLearnPosts = staticLearnPosts as StaticLearnPost[] | null;
+  const learnPosts = allLearnPosts?.filter((p) => p.contentType !== "news");
 
   const handleIntroComplete = () => {
     setShowCanvasIntro(false);
@@ -87,16 +115,15 @@ export default function Home({ discordWidget, staticLearnPosts, staticProjects, 
   };
 
   // Get first 5 posts for homepage learn section (excluding shorts)
-  const latestLearnPosts = learnPosts?.filter((p) => !p.labels?.includes("short"))?.slice(0, 5) ?? [];
-
+  const latestLearnPosts =
+    learnPosts?.filter((p) => !p.labels?.includes("short"))?.slice(0, 5) ?? [];
 
   // Use static data from ISR
   const projects = staticProjects;
-  const featuredProjects = projects?.filter((p: any) =>
-    p.slug === "unloan" || p.slug === "flux" || p.slug === "compass"
-  ) ?? [];
+  const featuredProjects =
+    projects?.filter((p) => p.slug === "unloan" || p.slug === "flux" || p.slug === "compass") ?? [];
 
-  const featuredSoftware = staticFeaturedSoftware;
+  const featuredSoftware = staticFeaturedSoftware as StaticSoftware[] | null;
 
   return (
     <>
@@ -104,9 +131,9 @@ export default function Home({ discordWidget, staticLearnPosts, staticProjects, 
       <SignedIn>
         <AuthenticatedHome
           discordWidget={discordWidget}
-          allWidgetPosts={allLearnPosts}
-          featuredContent={staticFeaturedContent}
-          featuredGames={staticFeaturedGames}
+          allWidgetPosts={allLearnPosts ?? undefined}
+          featuredContent={staticFeaturedContent ?? undefined}
+          featuredGames={staticFeaturedGames ?? undefined}
         />
       </SignedIn>
 
@@ -117,448 +144,480 @@ export default function Home({ discordWidget, staticLearnPosts, staticProjects, 
         {showContent && (
           <>
             <TopNavBar>
-            {/* Mobile hamburger menu */}
-            <MobileMenuWrapper ref={mobileMenuRef}>
-              <HamburgerButton
-                onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-                aria-label="Toggle menu"
-              >
-                {mobileMenuOpen ? <X size={20} /> : <Menu size={20} />}
-              </HamburgerButton>
-              {mobileMenuOpen && (
-                <MobileMenu>
-                  <MobileNavLink href={ROUTES.ABOUT} onClick={() => setMobileMenuOpen(false)}>
-                    About
-                  </MobileNavLink>
-                  <MobileNavLink href={ROUTES.CONTACT} onClick={() => setMobileMenuOpen(false)}>
-                    Contact
-                  </MobileNavLink>
-                  <MobileNavLink href={ROUTES.BLOG.ROOT} onClick={() => setMobileMenuOpen(false)}>
-                    Explore
-                  </MobileNavLink>
-                  <MobileNavLink
-                    href={ROUTES.PROJECTS.ROOT}
-                    onClick={() => setMobileMenuOpen(false)}
-                  >
-                    Work
-                  </MobileNavLink>
-                  <MobileNavLink href="/software" onClick={() => setMobileMenuOpen(false)}>
-                    Software
-                  </MobileNavLink>
-                  <MobileNavLink href="/support" onClick={() => setMobileMenuOpen(false)}>
-                    Support
-                  </MobileNavLink>
-                  <SignedIn>
-                    <MobileMenuSeparator />
-                    <MobileBadgesSection>
-                      <SupporterBadges direction="column" showLabels size="small" />
-                    </MobileBadgesSection>
-                  </SignedIn>
-                </MobileMenu>
-              )}
-            </MobileMenuWrapper>
-
-            {/* Desktop nav links */}
-            <DesktopNavLinks>
-              <NavLink href={ROUTES.ABOUT}>About</NavLink>
-              <NavLink href={ROUTES.CONTACT}>Contact</NavLink>
-              <NavLink href={ROUTES.BLOG.ROOT}>Explore</NavLink>
-              <NavLink href={ROUTES.PROJECTS.ROOT}>Work</NavLink>
-              <NavLink href="/software">Software</NavLink>
-              <NavLink href="/support">Support</NavLink>
-            </DesktopNavLinks>
-
-            {/* Auth container - always visible */}
-            <AuthContainer>
-              <SignedOut>
-                <SignInButton mode="modal">
-                  <LoginButton>login</LoginButton>
-                </SignInButton>
-              </SignedOut>
-              <SignedIn>
-                <DesktopOnly>
-                  <SupporterBadges size="small" expandOnHover />
-                </DesktopOnly>
-                <UserButton
-                  afterSignOutUrl="/"
-                  appearance={{
-                    elements: {
-                      avatarBox: {
-                        width: "28px",
-                        height: "28px",
-                      },
-                    },
-                  }}
+              {/* Mobile hamburger menu */}
+              <MobileMenuWrapper ref={mobileMenuRef}>
+                <HamburgerButton
+                  onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+                  aria-label="Toggle menu"
                 >
-                  <UserButton.MenuItems>
-                    <UserButton.Link
-                      href="/account"
-                      label="My Account"
-                      labelIcon={<AccountIcon />}
-                    />
-                  </UserButton.MenuItems>
-                </UserButton>
-              </SignedIn>
-            </AuthContainer>
-          </TopNavBar>
+                  {mobileMenuOpen ? <X size={20} /> : <Menu size={20} />}
+                </HamburgerButton>
+                {mobileMenuOpen && (
+                  <MobileMenu>
+                    <MobileNavLink href={ROUTES.ABOUT} onClick={() => setMobileMenuOpen(false)}>
+                      About
+                    </MobileNavLink>
+                    <MobileNavLink href={ROUTES.CONTACT} onClick={() => setMobileMenuOpen(false)}>
+                      Contact
+                    </MobileNavLink>
+                    <MobileNavLink href={ROUTES.BLOG.ROOT} onClick={() => setMobileMenuOpen(false)}>
+                      Explore
+                    </MobileNavLink>
+                    <MobileNavLink
+                      href={ROUTES.PROJECTS.ROOT}
+                      onClick={() => setMobileMenuOpen(false)}
+                    >
+                      Work
+                    </MobileNavLink>
+                    <MobileNavLink href="/software" onClick={() => setMobileMenuOpen(false)}>
+                      Software
+                    </MobileNavLink>
+                    <MobileNavLink href="/support" onClick={() => setMobileMenuOpen(false)}>
+                      Support
+                    </MobileNavLink>
+                    <SignedIn>
+                      <MobileMenuSeparator />
+                      <MobileBadgesSection>
+                        <SupporterBadges direction="column" showLabels size="small" />
+                      </MobileBadgesSection>
+                    </SignedIn>
+                  </MobileMenu>
+                )}
+              </MobileMenuWrapper>
 
-          <BackgroundImage aria-hidden="true" />
-          <GrainOverlay />
+              {/* Desktop nav links */}
+              <DesktopNavLinks>
+                <NavLink href={ROUTES.ABOUT}>About</NavLink>
+                <NavLink href={ROUTES.CONTACT}>Contact</NavLink>
+                <NavLink href={ROUTES.BLOG.ROOT}>Explore</NavLink>
+                <NavLink href={ROUTES.PROJECTS.ROOT}>Work</NavLink>
+                <NavLink href="/software">Software</NavLink>
+                <NavLink href="/support">Support</NavLink>
+              </DesktopNavLinks>
 
-          {/* Hero Section */}
-          <Section>
-            <SectionContent>
-              <HeroContainer>
-                <SocialContainer>
-                  <FadeIn $delay={500}>
-                    <BannerWrapper
+              {/* Auth container - always visible */}
+              <AuthContainer>
+                <SignedOut>
+                  <SignInButton mode="modal">
+                    <LoginButton>login</LoginButton>
+                  </SignInButton>
+                </SignedOut>
+                <SignedIn>
+                  <DesktopOnly>
+                    <SupporterBadges size="small" expandOnHover />
+                  </DesktopOnly>
+                  <UserButton
+                    afterSignOutUrl="/"
+                    appearance={{
+                      elements: {
+                        avatarBox: {
+                          width: "28px",
+                          height: "28px",
+                        },
+                      },
+                    }}
+                  >
+                    <UserButton.MenuItems>
+                      <UserButton.Link
+                        href="/account"
+                        label="My Account"
+                        labelIcon={<AccountIcon />}
+                      />
+                    </UserButton.MenuItems>
+                  </UserButton>
+                </SignedIn>
+              </AuthContainer>
+            </TopNavBar>
+
+            <BackgroundImage aria-hidden="true" />
+            <GrainOverlay />
+
+            {/* Hero Section */}
+            <Section>
+              <SectionContent>
+                <HeroContainer>
+                  <SocialContainer>
+                    <FadeIn $delay={500}>
+                      <BannerWrapper
+                        style={{
+                          opacity: bannerOpacity,
+                          pointerEvents: bannerOpacity === 0 ? "none" : "auto",
+                        }}
+                      >
+                        <AnnouncementBanner discordWidget={discordWidget} />
+                      </BannerWrapper>
+                    </FadeIn>
+
+                    <FadeIn $delay={545}>
+                      <SocialLinks direction="row" onHoverChange={setIsSocialHovered} />
+                    </FadeIn>
+                    {/* IndieWeb h-card microformat for identity verification */}
+                    <div
+                      className="h-card"
                       style={{
-                        opacity: bannerOpacity,
-                        pointerEvents: bannerOpacity === 0 ? "none" : "auto",
+                        position: "absolute",
+                        width: 1,
+                        height: 1,
+                        overflow: "hidden",
+                        clip: "rect(0,0,0,0)",
+                        whiteSpace: "nowrap",
                       }}
                     >
-                      <AnnouncementBanner discordWidget={discordWidget} />
-                    </BannerWrapper>
-                  </FadeIn>
+                      <a className="u-url" rel="me" href="https://nev.so">
+                        Blake
+                      </a>
+                      <a rel="me" href="https://lounge.nev.so/@nevulo">
+                        Mastodon
+                      </a>
+                      <a rel="me" href="https://github.com/Nevvulo">
+                        GitHub
+                      </a>
+                    </div>
+                  </SocialContainer>
 
-                  <FadeIn $delay={545}>
-                    <SocialLinks
-                      direction="row"
-                      onHoverChange={setIsSocialHovered}
-                    />
-                  </FadeIn>
-                  {/* IndieWeb h-card microformat for identity verification */}
-                  <div className="h-card" style={{ position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0,0,0,0)", whiteSpace: "nowrap" }}>
-                    <a className="u-url" rel="me" href="https://nev.so">Blake</a>
-                    <a rel="me" href="https://lounge.nev.so/@nevulo">Mastodon</a>
-                    <a rel="me" href="https://github.com/Nevvulo">GitHub</a>
-                  </div>
-                </SocialContainer>
-
-                <HeaderContainer>
-                  <TitleRow>
-                    <FadeUp
-                      $delay={100}
-                      style={{ display: "flex", alignItems: "center", gap: "12px" }}
-                    >
-                      <LogoWrapper>
-                        <Image
-                          src={NevuloLogoSrc}
-                          alt="Nevulo Logo"
-                          width={48}
-                          height={48}
-                          priority
-                        />
-                      </LogoWrapper>
-                      <NevuloTitle>
-                        nev<ExtraV $show={isSocialHovered}>v</ExtraV>ulo
-                      </NevuloTitle>
-                    </FadeUp>
-                  </TitleRow>
-                  <TopRow>
-                    <FadeUp $delay={50}>
-                      <Badge>engineer</Badge>
-                    </FadeUp>
-                    <FadeUp $delay={150}>
-                      <Badge>producer / dj</Badge>
-                    </FadeUp>
-                    <FadeUp $delay={250}>
-                      <Badge>artist</Badge>
-                    </FadeUp>
-                  </TopRow>
-                  <TopRow>
-                    <FadeUp $delay={350}>
-                      <NavButton href={ROUTES.ABOUT}>about me</NavButton>
-                    </FadeUp>
-                    <FadeUp $delay={400}>
-                      <NavButton href={ROUTES.CONTACT}>contact</NavButton>
-                    </FadeUp>
-                  </TopRow>
-                </HeaderContainer>
-              </HeroContainer>
-
-              <FadeUp $delay={650}>
-                <ScrollHint>
-                  <ScrollText>scroll to explore</ScrollText>
-                  <ScrollArrow>↓</ScrollArrow>
-                </ScrollHint>
-              </FadeUp>
-            </SectionContent>
-          </Section>
-
-          {/* Learn Section */}
-          <Section>
-            <LearnSectionContent>
-              <LearnSectionHeader>
-                <LearnTitle>explore</LearnTitle>
-                <ViewAllLink href="/learn">View all →</ViewAllLink>
-              </LearnSectionHeader>
-
-              {latestLearnPosts.length > 0 ? (
-                <BentoGrid posts={latestLearnPosts as BentoCardProps[]} />
-              ) : (
-                <SkeletonBentoGrid>
-                  <SkeletonBentoCard $cols={3} $rows={2} />
-                  <SkeletonBentoCard $cols={2} $rows={2} />
-                  <SkeletonBentoCard $cols={2} $rows={1} />
-                  <SkeletonBentoCard $cols={2} $rows={1} />
-                  <SkeletonBentoCard $cols={1} $rows={1} />
-                </SkeletonBentoGrid>
-              )}
-            </LearnSectionContent>
-          </Section>
-
-          {/* Software & Games Section */}
-          <Section>
-            <SoftwareSectionContent>
-              <SectionHeader>
-                <SectionTitle>
-                  <SectionTitleSecondary>software & games</SectionTitleSecondary>
-                </SectionTitle>
-              </SectionHeader>
-
-              <SoftwareGrid>
-                {!featuredSoftware ? (
-                  // Loading skeleton
-                  <>
-                    <SoftwareCardSkeleton $size="featured" />
-                    <SoftwareCardSkeleton $size="medium" />
-                    <SoftwareCardSkeleton $size="medium" />
-                    <SoftwareCardSkeleton $size="small" />
-                    <SoftwareCardSkeleton $size="small" />
-                  </>
-                ) : (
-                  featuredSoftware.map((sw) => {
-                    const accent = sw.accentColor ?? "#6366f1";
-                    // Only order exactly 0 should be hero (strict check)
-                    const isHero = typeof sw.order === "number" && sw.order === 0;
-                    const size = isHero ? "hero" : (sw.displaySize ?? "medium");
-                    const isComingSoon = sw.status === "coming-soon";
-                    const isGame = sw.type === "game";
-                    const hasBanner = !!sw.bannerUrl;
-
-                    // Determine href based on openExternally flag
-                    const getHref = () => {
-                      if (sw.openExternally) {
-                        if (isGame && sw.links?.roblox) return sw.links.roblox;
-                        if (sw.links?.website) return sw.links.website;
-                        if (sw.links?.github) return sw.links.github;
-                      }
-                      return isComingSoon ? undefined : `/software/${sw.slug}`;
-                    };
-                    const href = getHref();
-                    const isExternal = href?.startsWith("http");
-                    const statusMap: Record<string, "active" | "beta" | "soon"> = {
-                      "active": "active",
-                      "beta": "beta",
-                      "coming-soon": "soon",
-                    };
-                    const statusLabel: Record<string, string> = {
-                      "active": "Active",
-                      "beta": "WIP",
-                      "coming-soon": "Idea",
-                    };
-
-                    // Hero cards use different content wrapper with banner as full background
-                    const ContentWrapper = isHero ? SoftwareHeroContent : (hasBanner ? SoftwareCardContentWithBanner : SoftwareCardContent);
-
-                    return (
-                      <SoftwareCard
-                        key={sw.id}
-                        $size={size}
-                        $accent={accent}
-                        $comingSoon={isComingSoon}
-                        $hasBanner={hasBanner}
-                        $isHero={isHero}
-                        $heroBanner={isHero ? sw.bannerUrl : undefined}
-                        href={isComingSoon ? undefined : href}
-                        target={isExternal ? "_blank" : undefined}
+                  <HeaderContainer>
+                    <TitleRow>
+                      <FadeUp
+                        $delay={100}
+                        style={{ display: "flex", alignItems: "center", gap: "12px" }}
                       >
-                        <SoftwareCardGlow $color={accent} />
-                        {hasBanner && !isHero && <SoftwareCardBanner $src={sw.bannerUrl!} />}
-                        <ContentWrapper>
-                          {!hasBanner && !isHero && (
-                            <SoftwareIcon $color={accent} $hasLogo={!!sw.logoUrl}>
-                              {sw.logoUrl ? (
-                                <img src={sw.logoUrl} alt={sw.name} style={{ width: "100%", height: "100%", objectFit: "cover", borderRadius: 10 }} />
-                              ) : (
-                                <Package size={28} />
-                              )}
-                            </SoftwareIcon>
-                          )}
-                          <SoftwareBadgeRow>
-                            <SoftwareBadge $color={accent}>{sw.type.toUpperCase()}</SoftwareBadge>
-                            {sw.status !== "archived" && (
-                              <SoftwareStatus $status={statusMap[sw.status] ?? "active"}>
-                                {statusLabel[sw.status] ?? sw.status}
-                              </SoftwareStatus>
-                            )}
-                            {sw.platforms?.map((platform) => (
-                              <SoftwarePlatformBadge key={platform}>{platform}</SoftwarePlatformBadge>
-                            ))}
-                          </SoftwareBadgeRow>
-                          {isHero ? (
-                            <>
-                              <SoftwareHeroTitleRow>
-                                {sw.logoUrl && (
-                                  <SoftwareHeroIcon>
-                                    <img src={sw.logoUrl} alt={sw.name} style={{ width: "100%", height: "100%", objectFit: "cover", borderRadius: 10 }} />
-                                  </SoftwareHeroIcon>
+                        <LogoWrapper>
+                          <Image
+                            src={NevuloLogoSrc}
+                            alt="Nevulo Logo"
+                            width={48}
+                            height={48}
+                            priority
+                          />
+                        </LogoWrapper>
+                        <NevuloTitle>
+                          nev<ExtraV $show={isSocialHovered}>v</ExtraV>ulo
+                        </NevuloTitle>
+                      </FadeUp>
+                    </TitleRow>
+                    <TopRow>
+                      <FadeUp $delay={50}>
+                        <Badge>engineer</Badge>
+                      </FadeUp>
+                      <FadeUp $delay={150}>
+                        <Badge>producer / dj</Badge>
+                      </FadeUp>
+                      <FadeUp $delay={250}>
+                        <Badge>artist</Badge>
+                      </FadeUp>
+                    </TopRow>
+                    <TopRow>
+                      <FadeUp $delay={350}>
+                        <NavButton href={ROUTES.ABOUT}>about me</NavButton>
+                      </FadeUp>
+                      <FadeUp $delay={400}>
+                        <NavButton href={ROUTES.CONTACT}>contact</NavButton>
+                      </FadeUp>
+                    </TopRow>
+                  </HeaderContainer>
+                </HeroContainer>
+
+                <FadeUp $delay={650}>
+                  <ScrollHint>
+                    <ScrollText>scroll to explore</ScrollText>
+                    <ScrollArrow>↓</ScrollArrow>
+                  </ScrollHint>
+                </FadeUp>
+              </SectionContent>
+            </Section>
+
+            {/* Learn Section */}
+            <Section>
+              <LearnSectionContent>
+                <LearnSectionHeader>
+                  <LearnTitle>explore</LearnTitle>
+                  <ViewAllLink href="/learn">View all →</ViewAllLink>
+                </LearnSectionHeader>
+
+                {latestLearnPosts.length > 0 ? (
+                  <BentoGrid posts={latestLearnPosts as BentoCardProps[]} />
+                ) : (
+                  <SkeletonBentoGrid>
+                    <SkeletonBentoCard $cols={3} $rows={2} />
+                    <SkeletonBentoCard $cols={2} $rows={2} />
+                    <SkeletonBentoCard $cols={2} $rows={1} />
+                    <SkeletonBentoCard $cols={2} $rows={1} />
+                    <SkeletonBentoCard $cols={1} $rows={1} />
+                  </SkeletonBentoGrid>
+                )}
+              </LearnSectionContent>
+            </Section>
+
+            {/* Software & Games Section */}
+            <Section>
+              <SoftwareSectionContent>
+                <SectionHeader>
+                  <SectionTitle>
+                    <SectionTitleSecondary>software & games</SectionTitleSecondary>
+                  </SectionTitle>
+                </SectionHeader>
+
+                <SoftwareGrid>
+                  {!featuredSoftware ? (
+                    // Loading skeleton
+                    <>
+                      <SoftwareCardSkeleton $size="featured" />
+                      <SoftwareCardSkeleton $size="medium" />
+                      <SoftwareCardSkeleton $size="medium" />
+                      <SoftwareCardSkeleton $size="small" />
+                      <SoftwareCardSkeleton $size="small" />
+                    </>
+                  ) : (
+                    featuredSoftware.map((sw) => {
+                      const accent = sw.accentColor ?? "#6366f1";
+                      // Only order exactly 0 should be hero (strict check)
+                      const isHero = typeof sw.order === "number" && sw.order === 0;
+                      const size = isHero ? "hero" : (sw.displaySize ?? "medium");
+                      const isComingSoon = sw.status === "coming-soon";
+                      const isGame = sw.type === "game";
+                      const hasBanner = !!sw.bannerUrl;
+
+                      // Determine href based on openExternally flag
+                      const getHref = () => {
+                        if (sw.openExternally) {
+                          if (isGame && sw.links?.roblox) return sw.links.roblox;
+                          if (sw.links?.website) return sw.links.website;
+                          if (sw.links?.github) return sw.links.github;
+                        }
+                        return isComingSoon ? undefined : `/software/${sw.slug}`;
+                      };
+                      const href = getHref();
+                      const isExternal = href?.startsWith("http");
+                      const statusMap: Record<string, "active" | "beta" | "soon"> = {
+                        active: "active",
+                        beta: "beta",
+                        "coming-soon": "soon",
+                      };
+                      const statusLabel: Record<string, string> = {
+                        active: "Active",
+                        beta: "WIP",
+                        "coming-soon": "Idea",
+                      };
+
+                      // Hero cards use different content wrapper with banner as full background
+                      const ContentWrapper = isHero
+                        ? SoftwareHeroContent
+                        : hasBanner
+                          ? SoftwareCardContentWithBanner
+                          : SoftwareCardContent;
+
+                      return (
+                        <SoftwareCard
+                          key={sw.id}
+                          $size={size}
+                          $accent={accent}
+                          $comingSoon={isComingSoon}
+                          $hasBanner={hasBanner}
+                          $isHero={isHero}
+                          $heroBanner={isHero ? (sw.bannerUrl ?? undefined) : undefined}
+                          href={isComingSoon ? undefined : href}
+                          target={isExternal ? "_blank" : undefined}
+                        >
+                          <SoftwareCardGlow $color={accent} />
+                          {hasBanner && !isHero && <SoftwareCardBanner $src={sw.bannerUrl!} />}
+                          <ContentWrapper>
+                            {!hasBanner && !isHero && (
+                              <SoftwareIcon $color={accent} $hasLogo={!!sw.logoUrl}>
+                                {sw.logoUrl ? (
+                                  <img
+                                    src={sw.logoUrl}
+                                    alt={sw.name}
+                                    style={{
+                                      width: "100%",
+                                      height: "100%",
+                                      objectFit: "cover",
+                                      borderRadius: 10,
+                                    }}
+                                  />
+                                ) : (
+                                  <Package size={28} />
                                 )}
-                                <SoftwareHeroTitle>{sw.name}</SoftwareHeroTitle>
-                              </SoftwareHeroTitleRow>
-                              <SoftwareHeroDesc>{sw.shortDescription}</SoftwareHeroDesc>
-                            </>
-                          ) : (
-                            <>
-                              <SoftwareTitle>{sw.name}</SoftwareTitle>
-                              <SoftwareDesc>{sw.shortDescription}</SoftwareDesc>
-                            </>
-                          )}
-                          {sw.stats && (sw.stats.players || sw.stats.downloads || sw.stats.stars) && (
-                            <SoftwareStats>
-                              {sw.stats.players != null && (
-                                <SoftwareStat>
-                                  <span>{sw.stats.players.toLocaleString()}</span>
-                                  <label>Players</label>
-                                </SoftwareStat>
+                              </SoftwareIcon>
+                            )}
+                            <SoftwareBadgeRow>
+                              <SoftwareBadge $color={accent}>{sw.type.toUpperCase()}</SoftwareBadge>
+                              {sw.status !== "archived" && (
+                                <SoftwareStatus $status={statusMap[sw.status] ?? "active"}>
+                                  {statusLabel[sw.status] ?? sw.status}
+                                </SoftwareStatus>
                               )}
-                              {sw.stats.downloads != null && (
-                                <SoftwareStat>
-                                  <span>{sw.stats.downloads.toLocaleString()}</span>
-                                  <label>Downloads</label>
-                                </SoftwareStat>
+                              {sw.platforms?.map((platform: string) => (
+                                <SoftwarePlatformBadge key={platform}>
+                                  {platform}
+                                </SoftwarePlatformBadge>
+                              ))}
+                            </SoftwareBadgeRow>
+                            {isHero ? (
+                              <>
+                                <SoftwareHeroTitleRow>
+                                  {sw.logoUrl && (
+                                    <SoftwareHeroIcon>
+                                      <img
+                                        src={sw.logoUrl}
+                                        alt={sw.name}
+                                        style={{
+                                          width: "100%",
+                                          height: "100%",
+                                          objectFit: "cover",
+                                          borderRadius: 10,
+                                        }}
+                                      />
+                                    </SoftwareHeroIcon>
+                                  )}
+                                  <SoftwareHeroTitle>{sw.name}</SoftwareHeroTitle>
+                                </SoftwareHeroTitleRow>
+                                <SoftwareHeroDesc>{sw.shortDescription}</SoftwareHeroDesc>
+                              </>
+                            ) : (
+                              <>
+                                <SoftwareTitle>{sw.name}</SoftwareTitle>
+                                <SoftwareDesc>{sw.shortDescription}</SoftwareDesc>
+                              </>
+                            )}
+                            {sw.stats &&
+                              (sw.stats.players || sw.stats.downloads || sw.stats.stars) && (
+                                <SoftwareStats>
+                                  {sw.stats.players != null && (
+                                    <SoftwareStat>
+                                      <span>{sw.stats.players.toLocaleString()}</span>
+                                      <small>Players</small>
+                                    </SoftwareStat>
+                                  )}
+                                  {sw.stats.downloads != null && (
+                                    <SoftwareStat>
+                                      <span>{sw.stats.downloads.toLocaleString()}</span>
+                                      <small>Downloads</small>
+                                    </SoftwareStat>
+                                  )}
+                                  {sw.stats.stars != null && (
+                                    <SoftwareStat>
+                                      <span>{sw.stats.stars.toLocaleString()}</span>
+                                      <small>Stars</small>
+                                    </SoftwareStat>
+                                  )}
+                                </SoftwareStats>
                               )}
-                              {sw.stats.stars != null && (
-                                <SoftwareStat>
-                                  <span>{sw.stats.stars.toLocaleString()}</span>
-                                  <label>Stars</label>
-                                </SoftwareStat>
-                              )}
-                            </SoftwareStats>
-                          )}
-                        </ContentWrapper>
-                        <SoftwareCardScanlines />
-                      </SoftwareCard>
-                    );
-                  })
-                )}
-              </SoftwareGrid>
-            </SoftwareSectionContent>
-          </Section>
+                          </ContentWrapper>
+                          <SoftwareCardScanlines />
+                        </SoftwareCard>
+                      );
+                    })
+                  )}
+                </SoftwareGrid>
+              </SoftwareSectionContent>
+            </Section>
 
-          {/* Work History Section */}
-          <Section>
-            <WorkSectionContent>
-              <SectionHeader>
-                <SectionTitle>
-                  <SectionTitleSecondary>work</SectionTitleSecondary>
-                </SectionTitle>
-                <ViewAllLink href={ROUTES.PROJECTS.ROOT}>View full timeline →</ViewAllLink>
-              </SectionHeader>
+            {/* Work History Section */}
+            <Section>
+              <WorkSectionContent>
+                <SectionHeader>
+                  <SectionTitle>
+                    <SectionTitleSecondary>work</SectionTitleSecondary>
+                  </SectionTitle>
+                  <ViewAllLink href={ROUTES.PROJECTS.ROOT}>View full timeline →</ViewAllLink>
+                </SectionHeader>
 
-              <WorkGrid>
-                {/* Featured Current Work - Unloan */}
-                {featuredProjects[0] && (
-                  <FeaturedProjectCard
-                    project={featuredProjects[0]}
-                    href={`/projects?expand=${featuredProjects[0].slug}`}
-                  />
-                )}
-
-                {/* Side Cards - Flux then Compass */}
-                <WorkSideCards>
-                  {/* Flux */}
-                  {featuredProjects.find(p => p.slug === "flux") && (
+                <WorkGrid>
+                  {/* Featured Current Work - Unloan */}
+                  {featuredProjects[0] && (
                     <FeaturedProjectCard
-                      project={featuredProjects.find(p => p.slug === "flux")!}
-                      href="/projects?expand=flux"
-                      isSmaller
+                      project={featuredProjects[0]}
+                      href={`/projects?expand=${featuredProjects[0].slug}`}
                     />
                   )}
-                  {/* Compass - smallest */}
-                  {featuredProjects.find(p => p.slug === "compass") && (
-                    <FeaturedProjectCard
-                      project={featuredProjects.find(p => p.slug === "compass")!}
-                      href="/projects?expand=compass"
-                      isSmallest
-                    />
-                  )}
-                </WorkSideCards>
-              </WorkGrid>
-            </WorkSectionContent>
-          </Section>
 
-          {/* Support Section */}
-          <Section>
-            <SupportSectionContent>
-              <SupportHeader>
-                <SupportTitle>
-                  <span>support</span>
-                  <SupportNevuloGroup>
-                    <SupportLogo src={NevuloLogoSrc.src ?? NevuloLogoSrc} alt="Nevulo Logo" />
-                    nevulo
-                  </SupportNevuloGroup>
-                </SupportTitle>
-                <SupportSubtitle>
-                  Get exclusive perks, early access, and help support my work
-                </SupportSubtitle>
-              </SupportHeader>
+                  {/* Side Cards - Flux then Compass */}
+                  <WorkSideCards>
+                    {/* Flux */}
+                    {featuredProjects.find((p) => p.slug === "flux") && (
+                      <FeaturedProjectCard
+                        project={featuredProjects.find((p) => p.slug === "flux")!}
+                        href="/projects?expand=flux"
+                        isSmaller
+                      />
+                    )}
+                    {/* Compass - smallest */}
+                    {featuredProjects.find((p) => p.slug === "compass") && (
+                      <FeaturedProjectCard
+                        project={featuredProjects.find((p) => p.slug === "compass")!}
+                        href="/projects?expand=compass"
+                        isSmallest
+                      />
+                    )}
+                  </WorkSideCards>
+                </WorkGrid>
+              </WorkSectionContent>
+            </Section>
 
-              <SupportTiers>
-                <SupportTierCard href="/support" $featured>
-                  <SupporterBadge type={BadgeType.SUPER_LEGEND} size="medium" showLabel />
-                  <TierPrice>
-                    $5<span>/mo</span>
-                  </TierPrice>
-                  <TierPerks>
-                    <TierPerk>Exclusive Discord role & channels</TierPerk>
-                    <TierPerk>Vault access - downloads & resources</TierPerk>
-                    <TierPerk>Early access to games & content</TierPerk>
-                    <TierPerk>Special badge on your profile</TierPerk>
-                  </TierPerks>
-                  <TierCTA>Learn More →</TierCTA>
-                </SupportTierCard>
-              </SupportTiers>
-            </SupportSectionContent>
-          </Section>
+            {/* Support Section */}
+            <Section>
+              <SupportSectionContent>
+                <SupportHeader>
+                  <SupportTitle>
+                    <span>support</span>
+                    <SupportNevuloGroup>
+                      <SupportLogo src={NevuloLogoSrc.src ?? NevuloLogoSrc} alt="Nevulo Logo" />
+                      nevulo
+                    </SupportNevuloGroup>
+                  </SupportTitle>
+                  <SupportSubtitle>
+                    Get exclusive perks, early access, and help support my work
+                  </SupportSubtitle>
+                </SupportHeader>
 
-          <Head>
-            <title>nevulo</title>
-            <meta
-              name="description"
-              content="Creating digital experiences, focused on community"
-            />
+                <SupportTiers>
+                  <SupportTierCard href="/support" $featured>
+                    <SupporterBadge type={BadgeType.SUPER_LEGEND} size="medium" showLabel />
+                    <TierPrice>
+                      $5<span>/mo</span>
+                    </TierPrice>
+                    <TierPerks>
+                      <TierPerk>Exclusive Discord role & channels</TierPerk>
+                      <TierPerk>Vault access - downloads & resources</TierPerk>
+                      <TierPerk>Early access to games & content</TierPerk>
+                      <TierPerk>Special badge on your profile</TierPerk>
+                    </TierPerks>
+                    <TierCTA>Learn More →</TierCTA>
+                  </SupportTierCard>
+                </SupportTiers>
+              </SupportSectionContent>
+            </Section>
 
-            <meta property="og:title" content="nevulo" />
-            <meta
-              property="og:description"
-              content="Creating digital experiences, focused on community"
-            />
-            <meta property="og:type" content="website" />
-            <meta property="og:url" content="https://nev.so" />
-            <meta property="og:site_name" content="nevulo" />
-            <meta
-              property="og:image"
-              content="https://nev.so/api/og"
-            />
-            <meta property="og:image:width" content="1200" />
-            <meta property="og:image:height" content="630" />
-            <meta property="og:image:alt" content="Nevulo skull" />
+            <Head>
+              <title>nevulo</title>
+              <meta
+                name="description"
+                content="Creating digital experiences, focused on community"
+              />
 
-            <meta name="twitter:card" content="summary_large_image" />
-            <meta name="twitter:title" content="nevulo" />
-            <meta
-              name="twitter:description"
-              content="Engineer, producer, artist. Building exceptional digital experiences."
-            />
-            <meta
-              name="twitter:image"
-              content="https://nev.so/api/og"
-            />
-          </Head>
-        </>
-      )}
+              <meta property="og:title" content="nevulo" />
+              <meta
+                property="og:description"
+                content="Creating digital experiences, focused on community"
+              />
+              <meta property="og:type" content="website" />
+              <meta property="og:url" content="https://nev.so" />
+              <meta property="og:site_name" content="nevulo" />
+              <meta property="og:image" content="https://nev.so/api/og" />
+              <meta property="og:image:width" content="1200" />
+              <meta property="og:image:height" content="630" />
+              <meta property="og:image:alt" content="Nevulo skull" />
+
+              <meta name="twitter:card" content="summary_large_image" />
+              <meta name="twitter:title" content="nevulo" />
+              <meta
+                name="twitter:description"
+                content="Engineer, producer, artist. Building exceptional digital experiences."
+              />
+              <meta name="twitter:image" content="https://nev.so/api/og" />
+            </Head>
+          </>
+        )}
       </SignedOut>
     </>
   );
@@ -567,6 +626,7 @@ export default function Home({ discordWidget, staticLearnPosts, staticProjects, 
 // Simple account icon for UserButton menu
 const AccountIcon = () => (
   <svg
+    aria-hidden="true"
     width="14"
     height="14"
     viewBox="0 0 24 24"
@@ -1009,16 +1069,6 @@ const SectionTitle = styled.h2`
   margin: 2rem 0 0 0;
 `;
 
-const SectionTitlePrimary = styled.span`
-  font-family: var(--font-display);
-  font-weight: 400;
-  font-size: clamp(16px, 2.5vw, 24px);
-  color: ${(props) => props.theme.contrast};
-  letter-spacing: -0.5px;
-  opacity: 0.6;
-  font-variation-settings: "BLED" 0, "SCAN" 0;
-`;
-
 const SectionTitleSecondary = styled.span`
   font-family: var(--font-display);
   font-weight: 400;
@@ -1122,13 +1172,6 @@ const SkeletonBentoCard = styled(Skeleton)<{ $cols: number; $rows: number }>`
   }
 `;
 
-const ProjectsContainer = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 1.5rem;
-  width: 100%;
-`;
-
 // ============================================
 // SOFTWARE SECTION STYLES
 // ============================================
@@ -1172,15 +1215,23 @@ const SoftwareCardScanlines = styled.div`
   border-radius: inherit;
 `;
 
-const SoftwareCard = styled.a<{ $size: "featured" | "medium" | "small" | "hero"; $accent: string; $comingSoon?: boolean; $hasBanner?: boolean; $isHero?: boolean; $heroBanner?: string }>`
+const SoftwareCard = styled.a<{
+  $size: "featured" | "medium" | "small" | "hero";
+  $accent: string;
+  $comingSoon?: boolean;
+  $hasBanner?: boolean;
+  $isHero?: boolean;
+  $heroBanner?: string;
+}>`
   position: relative;
   display: flex;
   flex-direction: column;
-  padding: ${(props) => props.$isHero ? "0" : props.$hasBanner ? "0" : "1.25rem"};
+  padding: ${(props) => (props.$isHero ? "0" : props.$hasBanner ? "0" : "1.25rem")};
   border-radius: 16px;
-  background: ${(props) => props.$isHero && props.$heroBanner
-    ? `linear-gradient(135deg, rgba(20, 15, 35, 0.85) 0%, rgba(30, 25, 50, 0.7) 100%)`
-    : `linear-gradient(135deg, rgba(20, 15, 35, 0.9) 0%, rgba(30, 25, 50, 0.8) 100%)`};
+  background: ${(props) =>
+    props.$isHero && props.$heroBanner
+      ? `linear-gradient(135deg, rgba(20, 15, 35, 0.85) 0%, rgba(30, 25, 50, 0.7) 100%)`
+      : `linear-gradient(135deg, rgba(20, 15, 35, 0.9) 0%, rgba(30, 25, 50, 0.8) 100%)`};
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   border: 1px solid ${(props) => props.$accent}30;
@@ -1190,7 +1241,10 @@ const SoftwareCard = styled.a<{ $size: "featured" | "medium" | "small" | "hero";
   transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   cursor: ${(props) => (props.$comingSoon ? "default" : "pointer")};
 
-  ${(props) => props.$isHero && props.$heroBanner && `
+  ${(props) =>
+    props.$isHero &&
+    props.$heroBanner &&
+    `
     &::after {
       content: '';
       position: absolute;
@@ -1243,9 +1297,7 @@ const SoftwareCard = styled.a<{ $size: "featured" | "medium" | "small" | "hero";
     transform: ${(props) => (props.$comingSoon ? "none" : "translateY(-4px)")};
     border-color: ${(props) => props.$accent}60;
     box-shadow: ${(props) =>
-      props.$comingSoon
-        ? "none"
-        : `0 20px 40px rgba(0, 0, 0, 0.3), 0 0 60px ${props.$accent}15`};
+      props.$comingSoon ? "none" : `0 20px 40px rgba(0, 0, 0, 0.3), 0 0 60px ${props.$accent}15`};
   }
 
   &::before {
@@ -1260,7 +1312,9 @@ const SoftwareCard = styled.a<{ $size: "featured" | "medium" | "small" | "hero";
   }
 
   @media (max-width: 900px) {
-    ${(props) => (props.$size === "featured" || props.$size === "hero") && `
+    ${(props) =>
+      (props.$size === "featured" || props.$size === "hero") &&
+      `
       grid-column: span 2;
       grid-row: span 1;
       min-height: 240px;
@@ -1270,7 +1324,7 @@ const SoftwareCard = styled.a<{ $size: "featured" | "medium" | "small" | "hero";
   @media (max-width: 600px) {
     grid-column: span 1 !important;
     min-height: auto;
-    padding: ${(props) => props.$isHero ? "0" : props.$hasBanner ? "0" : "1rem"};
+    padding: ${(props) => (props.$isHero ? "0" : props.$hasBanner ? "0" : "1rem")};
   }
 `;
 
@@ -1401,12 +1455,12 @@ const SoftwareIcon = styled.div<{ $color: string; $hasLogo?: boolean }>`
   justify-content: center;
   width: 56px;
   height: 56px;
-  background: ${(props) => props.$hasLogo ? "transparent" : `${props.$color}15`};
-  border: ${(props) => props.$hasLogo ? "none" : `1px solid ${props.$color}30`};
+  background: ${(props) => (props.$hasLogo ? "transparent" : `${props.$color}15`)};
+  border: ${(props) => (props.$hasLogo ? "none" : `1px solid ${props.$color}30`)};
   border-radius: 14px;
   color: ${(props) => props.$color};
   margin-bottom: 1rem;
-  box-shadow: ${(props) => props.$hasLogo ? "none" : `0 0 20px ${props.$color}10`};
+  box-shadow: ${(props) => (props.$hasLogo ? "none" : `0 0 20px ${props.$color}10`)};
   overflow: hidden;
 `;
 
@@ -1468,7 +1522,9 @@ const SoftwareStatus = styled.span<{ $status: "active" | "soon" | "beta" }>`
     height: 5px;
     border-radius: 50%;
     background: currentColor;
-    ${(props) => props.$status === "active" && `
+    ${(props) =>
+      props.$status === "active" &&
+      `
       animation: statusPulse 2s ease-in-out infinite;
     `}
   }
@@ -1517,7 +1573,7 @@ const SoftwareStat = styled.div`
     color: ${(props) => props.theme.contrast};
   }
 
-  label {
+  small {
     font-family: var(--font-mono);
     font-size: 0.625rem;
     text-transform: uppercase;
@@ -1556,7 +1612,9 @@ const SoftwareCardSkeleton = styled.div<{ $size: "featured" | "medium" | "small"
   }
 
   @media (max-width: 900px) {
-    ${(props) => props.$size === "featured" && `
+    ${(props) =>
+      props.$size === "featured" &&
+      `
       grid-column: span 2;
       grid-row: span 1;
       min-height: 240px;
@@ -1597,56 +1655,6 @@ const WorkSideCards = styled.div`
   display: flex;
   flex-direction: column;
   gap: 1rem;
-`;
-
-const WorkCTACard = styled(Link)`
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 1.25rem;
-  border-radius: 14px;
-  background: transparent;
-  border: 1px dashed rgba(144, 116, 242, 0.3);
-  text-decoration: none;
-  color: ${(props) => props.theme.contrast};
-  transition: all 0.25s ease;
-  min-height: 80px;
-
-  &:hover {
-    background: rgba(144, 116, 242, 0.05);
-    border-color: rgba(144, 116, 242, 0.5);
-    border-style: solid;
-  }
-`;
-
-const WorkCTAContent = styled.div`
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-`;
-
-const WorkCTAIcon = styled.div`
-  color: rgba(144, 116, 242, 0.6);
-`;
-
-const WorkCTAText = styled.span`
-  font-family: var(--font-mono);
-  font-size: 0.8125rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 1px;
-  color: rgba(144, 116, 242, 0.8);
-`;
-
-const WorkCTAArrow = styled.span`
-  font-size: 1.25rem;
-  color: rgba(144, 116, 242, 0.6);
-  transition: transform 0.2s ease;
-
-  ${WorkCTACard}:hover & {
-    transform: translateX(4px);
-  }
 `;
 
 // Support section styles

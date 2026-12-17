@@ -1,17 +1,9 @@
 "use server";
 
-import { and, count, desc, eq, gte, sql } from "drizzle-orm";
+import { and, count, desc, eq, sql } from "drizzle-orm";
 import { requireCreator } from "../auth";
 import { db } from "../index";
-import {
-  blogPosts,
-  blogViews,
-  notifications,
-  supporterNotifications,
-  users,
-  vaultDownloadLogs,
-  vaultFiles,
-} from "../schema";
+import { blogPosts, notifications, supporterNotifications, users, vaultFiles } from "../schema";
 
 // ============================================
 // QUICK STATS
@@ -33,9 +25,9 @@ export async function getQuickStats() {
   const [totalUsers] = await db.select({ count: count() }).from(users);
 
   return {
-    tier1: tier1Count.count,
-    tier2: tier2Count.count,
-    total: totalUsers.count,
+    tier1: tier1Count?.count ?? 0,
+    tier2: tier2Count?.count ?? 0,
+    total: totalUsers?.count ?? 0,
   };
 }
 
@@ -111,22 +103,12 @@ export async function getContentDeliveryStats() {
   const tier1Posts = await db
     .select({ count: count() })
     .from(blogPosts)
-    .where(
-      and(
-        eq(blogPosts.status, "published"),
-        eq(blogPosts.visibility, "tier1"),
-      ),
-    );
+    .where(and(eq(blogPosts.status, "published"), eq(blogPosts.visibility, "tier1")));
 
   const tier2Posts = await db
     .select({ count: count() })
     .from(blogPosts)
-    .where(
-      and(
-        eq(blogPosts.status, "published"),
-        eq(blogPosts.visibility, "tier2"),
-      ),
-    );
+    .where(and(eq(blogPosts.status, "published"), eq(blogPosts.visibility, "tier2")));
 
   const [vaultCount] = await db
     .select({ count: count() })
@@ -134,10 +116,10 @@ export async function getContentDeliveryStats() {
     .where(eq(vaultFiles.isArchived, false));
 
   return {
-    totalPublished: postCount.count,
+    totalPublished: postCount?.count ?? 0,
     tier1Posts: tier1Posts[0]?.count ?? 0,
     tier2Posts: tier2Posts[0]?.count ?? 0,
-    vaultFiles: vaultCount.count,
+    vaultFiles: vaultCount?.count ?? 0,
   };
 }
 
@@ -166,10 +148,7 @@ export async function sendNotification(data: {
       ? sql`${users.tier} IN ('tier1', 'tier2')`
       : eq(users.tier, data.targetTier);
 
-  const [recipientResult] = await db
-    .select({ count: count() })
-    .from(users)
-    .where(tierCondition);
+  const [recipientResult] = await db.select({ count: count() }).from(users).where(tierCondition);
 
   // Create the notification record
   const [notification] = await db
@@ -179,7 +158,7 @@ export async function sendNotification(data: {
       message: data.message,
       targetTier: data.targetTier,
       sentBy: creator.id,
-      recipientCount: recipientResult.count,
+      recipientCount: recipientResult?.count ?? 0,
     })
     .returning();
 

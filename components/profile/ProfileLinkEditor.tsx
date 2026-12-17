@@ -4,9 +4,9 @@ import { ArrowDown, ArrowUp, Plus, Trash2, X } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import styled from "styled-components";
-import { PROFILE_SERVICES, getServiceByKey } from "../../constants/profile-links";
-import { LOUNGE_COLORS } from "../../constants/theme";
 import { updateProfileLinks } from "@/src/db/client/profile";
+import { getServiceByKey, PROFILE_SERVICES } from "../../constants/profile-links";
+import { LOUNGE_COLORS } from "../../constants/theme";
 
 interface ProfileLink {
   type: "service" | "custom";
@@ -22,7 +22,12 @@ interface ProfileLinkEditorProps {
   userTier: "free" | "tier1" | "tier2";
 }
 
-export function ProfileLinkEditor({ isOpen, onClose, currentLinks, userTier }: ProfileLinkEditorProps) {
+export function ProfileLinkEditor({
+  isOpen,
+  onClose,
+  currentLinks,
+  userTier,
+}: ProfileLinkEditorProps) {
   const [links, setLinks] = useState<ProfileLink[]>(currentLinks);
   const [showServicePicker, setShowServicePicker] = useState(false);
   const [showCustomForm, setShowCustomForm] = useState(false);
@@ -65,7 +70,9 @@ export function ProfileLinkEditor({ isOpen, onClose, currentLinks, userTier }: P
     };
   }, [isOpen, handleEscape]);
 
-  const usedServiceKeys = new Set(links.filter((l) => l.type === "service").map((l) => l.serviceKey));
+  const usedServiceKeys = new Set(
+    links.filter((l) => l.type === "service").map((l) => l.serviceKey),
+  );
   const customCount = links.filter((l) => l.type === "custom").length;
   const canAddCustom = (userTier === "tier1" || userTier === "tier2") && customCount < 10;
 
@@ -73,7 +80,11 @@ export function ProfileLinkEditor({ isOpen, onClose, currentLinks, userTier }: P
     const newIndex = index + direction;
     if (newIndex < 0 || newIndex >= links.length) return;
     const updated = [...links];
-    [updated[index], updated[newIndex]] = [updated[newIndex], updated[index]];
+    const current = updated[index];
+    const target = updated[newIndex];
+    if (!current || !target) return;
+    updated[index] = target;
+    updated[newIndex] = current;
     setLinks(updated);
   }
 
@@ -111,8 +122,8 @@ export function ProfileLinkEditor({ isOpen, onClose, currentLinks, userTier }: P
     try {
       await updateProfileLinksMutation.mutateAsync(links);
       onClose();
-    } catch (e: any) {
-      setError(e.message || "Failed to save links");
+    } catch (e: unknown) {
+      setError((e instanceof Error && e.message) || "Failed to save links");
     } finally {
       setSaving(false);
     }
@@ -154,7 +165,8 @@ export function ProfileLinkEditor({ isOpen, onClose, currentLinks, userTier }: P
                 {links.map((link, index) => {
                   const service = link.serviceKey ? getServiceByKey(link.serviceKey) : undefined;
                   const IconComponent = service?.icon;
-                  const label = link.type === "custom" ? link.title : service?.label ?? link.serviceKey;
+                  const label =
+                    link.type === "custom" ? link.title : (service?.label ?? link.serviceKey);
 
                   return (
                     <LinkItem key={`${link.type}-${link.serviceKey ?? link.title}-${index}`}>
@@ -169,7 +181,10 @@ export function ProfileLinkEditor({ isOpen, onClose, currentLinks, userTier }: P
                         <SmallButton onClick={() => moveLink(index, -1)} disabled={index === 0}>
                           <ArrowUp size={14} />
                         </SmallButton>
-                        <SmallButton onClick={() => moveLink(index, 1)} disabled={index === links.length - 1}>
+                        <SmallButton
+                          onClick={() => moveLink(index, 1)}
+                          disabled={index === links.length - 1}
+                        >
                           <ArrowDown size={14} />
                         </SmallButton>
                         <SmallButton onClick={() => removeLink(index)} $danger>
@@ -239,7 +254,12 @@ export function ProfileLinkEditor({ isOpen, onClose, currentLinks, userTier }: P
                     <ActionButton onClick={addServiceLink} disabled={!serviceUrl.trim()}>
                       Add
                     </ActionButton>
-                    <CancelLink onClick={() => { setSelectedServiceKey(null); setServiceUrl(""); }}>
+                    <CancelLink
+                      onClick={() => {
+                        setSelectedServiceKey(null);
+                        setServiceUrl("");
+                      }}
+                    >
                       Back
                     </CancelLink>
                   </PickerActions>
@@ -265,10 +285,19 @@ export function ProfileLinkEditor({ isOpen, onClose, currentLinks, userTier }: P
                     onKeyDown={(e) => e.key === "Enter" && addCustomLink()}
                   />
                   <PickerActions>
-                    <ActionButton onClick={addCustomLink} disabled={!customTitle.trim() || !customUrl.trim()}>
+                    <ActionButton
+                      onClick={addCustomLink}
+                      disabled={!customTitle.trim() || !customUrl.trim()}
+                    >
                       Add
                     </ActionButton>
-                    <CancelLink onClick={() => { setShowCustomForm(false); setCustomTitle(""); setCustomUrl(""); }}>
+                    <CancelLink
+                      onClick={() => {
+                        setShowCustomForm(false);
+                        setCustomTitle("");
+                        setCustomUrl("");
+                      }}
+                    >
                       Cancel
                     </CancelLink>
                   </PickerActions>

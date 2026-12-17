@@ -1,11 +1,17 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { getProjectsByTimeline, getTimelineYears, getTechnologiesByKeys, getRolesByKeys } from "@/src/db/queries/projects";
+import {
+  getProjectsByTimeline,
+  getRolesByKeys,
+  getTechnologiesByKeys,
+  getTimelineYears,
+} from "@/src/db/queries/projects";
 import ProjectsPage from "./ProjectsPage";
 
 export const metadata: Metadata = {
   title: "Projects",
-  description: "Explore Blake's portfolio of software projects, from open-source tools to production applications.",
+  description:
+    "Explore Blake's portfolio of software projects, from open-source tools to production applications.",
   openGraph: {
     title: "Projects | Nevulo",
     description: "Explore Blake's portfolio of software projects.",

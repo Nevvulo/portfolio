@@ -1,14 +1,6 @@
 import { and, count, desc, eq, gte, sql } from "drizzle-orm";
 import { db } from "../index";
-import {
-  blogPosts,
-  blogReactions,
-  notifications,
-  userInventory,
-  userLootboxes,
-  users,
-  widgetInteractions,
-} from "../schema";
+import { notifications, userInventory, userLootboxes, users, widgetInteractions } from "../schema";
 
 /** Get user's unread notification count. */
 export async function getUnreadNotificationCount(userId: number) {

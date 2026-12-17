@@ -1,10 +1,16 @@
-import { useQuery as useRQ, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient, useQuery as useRQ } from "@tanstack/react-query";
 import { AlertCircle, Check, Crown, ExternalLink, Gift, Link2, Loader2 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import styled, { keyframes } from "styled-components";
-import { getMyProfile, getAvailableClaimables, claimTierItem, getLinkedServices, linkServiceAction } from "@/src/db/actions/dashboard";
+import {
+  claimTierItem,
+  getAvailableClaimables,
+  getLinkedServices,
+  getMyProfile,
+  linkServiceAction,
+} from "@/src/db/actions/dashboard";
 import { RARITY_COLORS, type Rarity } from "../../../constants/rarity";
 import { LOUNGE_COLORS } from "../../../constants/theme";
 import { WidgetContainer } from "./WidgetContainer";
@@ -14,13 +20,6 @@ interface SuperLegendService {
   slug: string;
   description: string | null;
   iconUrl: string | null;
-}
-
-interface LinkedService {
-  slug: string;
-  serviceUserId?: string;
-  serviceUsername?: string;
-  linkedAt: number;
 }
 
 type LinkingState = "idle" | "loading" | "success" | "error";
@@ -108,7 +107,7 @@ export function PerksWidget() {
           setLinkingStates((prev) => ({ ...prev, [service.slug]: "idle" }));
         }, 3000);
       }
-    } catch (error) {
+    } catch {
       setLinkingStates((prev) => ({ ...prev, [service.slug]: "error" }));
       setLinkingErrors((prev) => ({
         ...prev,
@@ -213,9 +212,7 @@ export function PerksWidget() {
                     </ServiceIcon>
                     <ServiceInfo>
                       <ServiceName>{service.name}</ServiceName>
-                      {linkState === "error" && error && (
-                        <ServiceError>{error}</ServiceError>
-                      )}
+                      {linkState === "error" && error && <ServiceError>{error}</ServiceError>}
                     </ServiceInfo>
                     <ServiceAction>
                       {linked || linkState === "success" ? (
@@ -232,9 +229,7 @@ export function PerksWidget() {
                           <AlertCircle size={14} />
                         </ErrorIndicator>
                       ) : (
-                        <LinkButton onClick={() => handleLink(service)}>
-                          Link
-                        </LinkButton>
+                        <LinkButton onClick={() => handleLink(service)}>Link</LinkButton>
                       )}
                     </ServiceAction>
                   </ServiceItem>

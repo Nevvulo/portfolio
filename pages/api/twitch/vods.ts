@@ -38,15 +38,13 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       return res.status(200).json({ vods: [] });
     }
 
-    const data = await response.json();
+    const data = (await response.json()) as { data?: TwitchVod[] };
 
-    const vods: TwitchVod[] = (data.data || []).map((v: any) => ({
+    const vods: TwitchVod[] = (data.data || []).map((v) => ({
       id: v.id,
       title: v.title,
       url: v.url,
-      thumbnail_url: v.thumbnail_url
-        .replace("%{width}", "320")
-        .replace("%{height}", "180"),
+      thumbnail_url: v.thumbnail_url.replace("%{width}", "320").replace("%{height}", "180"),
       duration: v.duration,
       created_at: v.created_at,
       view_count: v.view_count,

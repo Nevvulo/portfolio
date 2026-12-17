@@ -43,10 +43,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         .from(users)
         .where(inArray(users.id, targetUserIds));
     } else if (targetTier) {
-      targetUsers = await db
-        .select({ id: users.id })
-        .from(users)
-        .where(eq(users.tier, targetTier));
+      targetUsers = await db.select({ id: users.id }).from(users).where(eq(users.tier, targetTier));
     } else {
       return res.status(400).json({ error: "Invalid target specification" });
     }

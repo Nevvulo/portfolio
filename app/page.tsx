@@ -1,10 +1,10 @@
 import { asc, eq } from "drizzle-orm";
 import type { Metadata } from "next";
 import { db } from "@/src/db";
-import { featuredContent } from "@/src/db/schema";
 import { getPostsForBento } from "@/src/db/queries/blog";
 import { getActiveProjects } from "@/src/db/queries/projects";
 import { getFeaturedGames, getFeaturedSoftware } from "@/src/db/queries/software";
+import { featuredContent } from "@/src/db/schema";
 import { fetchDiscordWidget } from "@/utils/discord-widget";
 import HomePage from "./HomePage";
 

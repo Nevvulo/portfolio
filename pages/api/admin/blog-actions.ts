@@ -4,22 +4,13 @@
  * Pages Router cannot use "use server" actions — those only work from App Router.
  * This route provides the same operations via POST { action, ...params }.
  */
-import { and, count, desc, eq, gte, ilike, or, sql } from "drizzle-orm";
+import { and, count, eq, gte, ilike, or, sql } from "drizzle-orm";
 import type { NextApiRequest, NextApiResponse } from "next";
-import { requireCreatorApi } from "@/src/db/api-auth";
 import { db } from "@/src/db";
-import {
-  blogComments,
-  blogPosts,
-  blogReactions,
-  blogViews,
-  users,
-} from "@/src/db/schema";
+import { requireCreatorApi } from "@/src/db/api-auth";
+import { blogComments, blogPosts, blogReactions, blogViews, users } from "@/src/db/schema";
 
-export default async function handler(
-  req: NextApiRequest,
-  res: NextApiResponse,
-) {
+export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   if (req.method !== "POST") {
     return res.status(405).json({ error: "Method not allowed" });
   }
@@ -55,10 +46,7 @@ export default async function handler(
       }
 
       case "createPost": {
-        const [created] = await db
-          .insert(blogPosts)
-          .values(params.data)
-          .returning();
+        const [created] = await db.insert(blogPosts).values(params.data).returning();
         return res.json(created);
       }
 
@@ -143,10 +131,7 @@ export default async function handler(
         const q = params.query;
         if (!q || q.length < 2) return res.json([]);
         const result = await db.query.users.findMany({
-          where: or(
-            ilike(users.displayName, `%${q}%`),
-            ilike(users.username, `%${q}%`),
-          ),
+          where: or(ilike(users.displayName, `%${q}%`), ilike(users.username, `%${q}%`)),
           columns: {
             id: true,
             clerkId: true,
@@ -167,9 +152,7 @@ export default async function handler(
 
       // ===================== ANALYTICS =====================
       case "getDetailedAnalytics": {
-        const since = new Date(
-          Date.now() - params.days * 24 * 60 * 60 * 1000,
-        );
+        const since = new Date(Date.now() - params.days * 24 * 60 * 60 * 1000);
         const [viewsResult] = await db
           .select({ count: count() })
           .from(blogViews)
@@ -185,24 +168,17 @@ export default async function handler(
         const [postsResult] = await db
           .select({ count: count() })
           .from(blogPosts)
-          .where(
-            and(
-              eq(blogPosts.status, "published"),
-              gte(blogPosts.publishedAt, since),
-            ),
-          );
+          .where(and(eq(blogPosts.status, "published"), gte(blogPosts.publishedAt, since)));
         return res.json({
-          totalViews: viewsResult.count,
-          totalReactions: reactionsResult.count,
-          totalComments: commentsResult.count,
-          newPosts: postsResult.count,
+          totalViews: viewsResult?.count ?? 0,
+          totalReactions: reactionsResult?.count ?? 0,
+          totalComments: commentsResult?.count ?? 0,
+          newPosts: postsResult?.count ?? 0,
         });
       }
 
       case "getViewsOverTime": {
-        const since = new Date(
-          Date.now() - params.days * 24 * 60 * 60 * 1000,
-        );
+        const since = new Date(Date.now() - params.days * 24 * 60 * 60 * 1000);
         const results = await db
           .select({
             date: sql<string>`DATE(${blogViews.viewedAt})`,
@@ -216,9 +192,7 @@ export default async function handler(
       }
 
       case "getReactionsOverTime": {
-        const since = new Date(
-          Date.now() - params.days * 24 * 60 * 60 * 1000,
-        );
+        const since = new Date(Date.now() - params.days * 24 * 60 * 60 * 1000);
         const results = await db
           .select({
             date: sql<string>`DATE(${blogReactions.createdAt})`,
@@ -232,9 +206,7 @@ export default async function handler(
       }
 
       case "getCommentsOverTime": {
-        const since = new Date(
-          Date.now() - params.days * 24 * 60 * 60 * 1000,
-        );
+        const since = new Date(Date.now() - params.days * 24 * 60 * 60 * 1000);
         const results = await db
           .select({
             date: sql<string>`DATE(${blogComments.createdAt})`,
@@ -248,9 +220,7 @@ export default async function handler(
       }
 
       case "getAllPostsAnalytics": {
-        const since = new Date(
-          Date.now() - params.days * 24 * 60 * 60 * 1000,
-        );
+        const since = new Date(Date.now() - params.days * 24 * 60 * 60 * 1000);
         const viewCounts = await db
           .select({ postId: blogViews.postId, views: count() })
           .from(blogViews)
@@ -270,15 +240,9 @@ export default async function handler(
           where: eq(blogPosts.status, "published"),
           columns: { id: true, slug: true, title: true, viewCount: true, contentType: true },
         });
-        const viewMap = Object.fromEntries(
-          viewCounts.map((v) => [v.postId, v.views]),
-        );
-        const reactionMap = Object.fromEntries(
-          reactionCounts.map((r) => [r.postId, r.reactions]),
-        );
-        const commentMap = Object.fromEntries(
-          commentCounts.map((c) => [c.postId, c.comments]),
-        );
+        const viewMap = Object.fromEntries(viewCounts.map((v) => [v.postId, v.views]));
+        const reactionMap = Object.fromEntries(reactionCounts.map((r) => [r.postId, r.reactions]));
+        const commentMap = Object.fromEntries(commentCounts.map((c) => [c.postId, c.comments]));
         return res.json(
           posts.map((p) => ({
             ...p,
@@ -291,10 +255,8 @@ export default async function handler(
 
       // ===================== MIGRATION =====================
       case "getMigrationStatus": {
-        const [postCount] = await db
-          .select({ count: count() })
-          .from(blogPosts);
-        return res.json({ postCount: postCount.count, migrated: true });
+        const [postCount] = await db.select({ count: count() }).from(blogPosts);
+        return res.json({ postCount: postCount?.count ?? 0, migrated: true });
       }
 
       default:

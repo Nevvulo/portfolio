@@ -15,23 +15,23 @@ import {
   faTrash,
 } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { useQuery as useRQ, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient, useQuery as useRQ } from "@tanstack/react-query";
 import { formatDistanceToNow } from "date-fns";
 import React, { useState } from "react";
 import styled from "styled-components";
-import { LOUNGE_COLORS } from "../../constants/theme";
 import {
   addComment,
   deleteComment,
-  getCommentsForPost,
   getCommentCountForPost,
   getCommentReactionsForPost,
-  getMyCommentReactionsForPost,
+  getCommentsForPost,
   getMe,
+  getMyCommentReactionsForPost,
   reportComment,
   toggleCommentReaction,
 } from "@/src/db/actions/blog";
 import { grantCommentXp } from "@/src/db/actions/experience";
+import { LOUNGE_COLORS } from "../../constants/theme";
 import { UserPopoutTrigger } from "../shared/UserPopout";
 
 // Reaction types for comments
@@ -74,7 +74,7 @@ interface Comment {
   createdAt: Date;
   editedAt: Date | null;
   author: CommentAuthor | null;
-  replies: (Comment & { author: CommentAuthor | null })[];
+  replies: Omit<Comment, "replies">[];
 }
 
 export function CommentSection({ postId }: CommentSectionProps) {
@@ -137,9 +137,9 @@ export function CommentSection({ postId }: CommentSectionProps) {
   React.useEffect(() => {
     if (commentsResponse) {
       if (offset === 0) {
-        setAllComments(commentsResponse.comments as Comment[]);
+        setAllComments(commentsResponse.comments);
       } else {
-        setAllComments((prev) => [...prev, ...(commentsResponse.comments as Comment[])]);
+        setAllComments((prev) => [...prev, ...commentsResponse.comments]);
       }
       setHasMore(commentsResponse.hasMore);
       setIsLoadingMore(false);
@@ -206,8 +206,8 @@ export function CommentSection({ postId }: CommentSectionProps) {
     try {
       await reportComment(commentId, reason || undefined);
       alert("Comment reported. Thank you for helping keep our community safe.");
-    } catch (error: any) {
-      alert(error.message || "Failed to report comment");
+    } catch (error: unknown) {
+      alert((error instanceof Error && error.message) || "Failed to report comment");
     }
   };
 
@@ -301,7 +301,7 @@ interface CommentItemProps {
   isSignedIn: boolean;
   onDelete: (id: number) => void;
   onReport: (id: number) => void;
-  onReply: (id: number) => void;
+  onReply: (id: number | null) => void;
   replyingTo: number | null;
   replyContent: string;
   setReplyContent: (content: string) => void;
@@ -449,7 +449,7 @@ function CommentItem({
             maxLength={2000}
           />
           <ReplyActions>
-            <CancelButton onClick={() => onReply(null as any)}>Cancel</CancelButton>
+            <CancelButton onClick={() => onReply(null)}>Cancel</CancelButton>
             <ReplyButton
               onClick={() => handleReply(comment.id)}
               disabled={!replyContent.trim() || isSubmitting}

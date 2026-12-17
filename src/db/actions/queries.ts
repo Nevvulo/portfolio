@@ -5,12 +5,12 @@
  * These allow Client Components to call server-only queries via Server Actions.
  */
 
-import { getPostsForBento, getPostBySlug } from "../queries/blog";
-import { getStreamSettings, getUpcomingEvents, getLiveStat } from "../queries/stream";
-import { getFeaturedGames, getFeaturedSoftware } from "../queries/software";
+import { eq } from "drizzle-orm";
 import { getCurrentUser } from "../auth";
-import { eq, and } from "drizzle-orm";
 import { db } from "../index";
+import { getPostBySlug, getPostsForBento } from "../queries/blog";
+import { getFeaturedGames, getFeaturedSoftware } from "../queries/software";
+import { getLiveStat, getStreamSettings, getUpcomingEvents } from "../queries/stream";
 import { blogPosts } from "../schema";
 
 /** Get all published bento posts (client-callable). */
@@ -67,7 +67,7 @@ export async function getPostBySlugForEditAction(slug: string) {
 }
 
 /** Get watch history for current user (client-callable). */
-export async function getWatchHistoryAction(limit = 50) {
+export async function getWatchHistoryAction(_limit = 50) {
   const { getWatchHistoryForUser } = await import("./blog");
   return getWatchHistoryForUser();
 }

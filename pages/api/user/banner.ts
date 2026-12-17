@@ -1,10 +1,10 @@
 import { getAuth } from "@clerk/nextjs/server";
-import { uploadFile } from "@/src/lib/storage";
 import { eq } from "drizzle-orm";
 import type { NextApiRequest, NextApiResponse } from "next";
 import sharp from "sharp";
 import { db } from "@/src/db";
 import { users } from "@/src/db/schema";
+import { uploadFile } from "@/src/lib/storage";
 
 // Config for Next.js API route
 export const config = {

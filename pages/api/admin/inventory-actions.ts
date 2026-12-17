@@ -1,15 +1,16 @@
 /**
  * Pages Router API route for admin inventory management.
  */
-import type { NextApiRequest, NextApiResponse } from "next";
+
 import { count, desc, eq } from "drizzle-orm";
-import { requireCreatorApi } from "@/src/db/api-auth";
+import type { NextApiRequest, NextApiResponse } from "next";
 import { db } from "@/src/db";
+import { requireCreatorApi } from "@/src/db/api-auth";
 import {
   inventoryItems,
   lootboxTemplates,
-  tierClaimRecords,
   tierClaimables,
+  tierClaimRecords,
   userInventory,
   userLootboxes,
 } from "@/src/db/schema";
@@ -24,8 +25,15 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       // Item catalog
       case "getItemCatalog": {
         await requireCreatorApi(req);
-        const conditions = params.includeArchived ? undefined : eq(inventoryItems.isArchived, false);
-        return res.json(await db.query.inventoryItems.findMany({ where: conditions, orderBy: [inventoryItems.createdAt] }));
+        const conditions = params.includeArchived
+          ? undefined
+          : eq(inventoryItems.isArchived, false);
+        return res.json(
+          await db.query.inventoryItems.findMany({
+            where: conditions,
+            orderBy: [inventoryItems.createdAt],
+          }),
+        );
       }
 
       case "createItem": {
@@ -42,20 +50,28 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
       case "archiveItem": {
         await requireCreatorApi(req);
-        await db.update(inventoryItems).set({ isArchived: true }).where(eq(inventoryItems.id, params.id));
+        await db
+          .update(inventoryItems)
+          .set({ isArchived: true })
+          .where(eq(inventoryItems.id, params.id));
         return res.json({ ok: true });
       }
 
       case "unarchiveItem": {
         await requireCreatorApi(req);
-        await db.update(inventoryItems).set({ isArchived: false }).where(eq(inventoryItems.id, params.id));
+        await db
+          .update(inventoryItems)
+          .set({ isArchived: false })
+          .where(eq(inventoryItems.id, params.id));
         return res.json({ ok: true });
       }
 
       // Lootbox templates
       case "getLootboxTemplates": {
         await requireCreatorApi(req);
-        return res.json(await db.query.lootboxTemplates.findMany({ orderBy: [desc(lootboxTemplates.createdAt)] }));
+        return res.json(
+          await db.query.lootboxTemplates.findMany({ orderBy: [desc(lootboxTemplates.createdAt)] }),
+        );
       }
 
       case "createLootboxTemplate": {
@@ -66,7 +82,10 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
       case "updateLootboxTemplate": {
         await requireCreatorApi(req);
-        await db.update(lootboxTemplates).set(params.data).where(eq(lootboxTemplates.id, params.id));
+        await db
+          .update(lootboxTemplates)
+          .set(params.data)
+          .where(eq(lootboxTemplates.id, params.id));
         return res.json({ ok: true });
       }
 
@@ -104,10 +123,12 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       // Tier claimables
       case "getTierClaimables": {
         await requireCreatorApi(req);
-        return res.json(await db.query.tierClaimables.findMany({
-          with: { item: true },
-          orderBy: [tierClaimables.displayOrder],
-        }));
+        return res.json(
+          await db.query.tierClaimables.findMany({
+            with: { item: true },
+            orderBy: [tierClaimables.displayOrder],
+          }),
+        );
       }
 
       case "createTierClaimable": {
@@ -118,17 +139,26 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
       case "deactivateTierClaimable": {
         await requireCreatorApi(req);
-        await db.update(tierClaimables).set({ isActive: false }).where(eq(tierClaimables.id, params.id));
+        await db
+          .update(tierClaimables)
+          .set({ isActive: false })
+          .where(eq(tierClaimables.id, params.id));
         return res.json({ ok: true });
       }
 
       // Analytics
       case "getInventoryAnalytics": {
         await requireCreatorApi(req);
-        const [totalItems] = await db.select({ count: count() }).from(inventoryItems).where(eq(inventoryItems.isArchived, false));
+        const [totalItems] = await db
+          .select({ count: count() })
+          .from(inventoryItems)
+          .where(eq(inventoryItems.isArchived, false));
         const [totalOwned] = await db.select({ count: count() }).from(userInventory);
         const [totalLootboxes] = await db.select({ count: count() }).from(userLootboxes);
-        const [unopenedLootboxes] = await db.select({ count: count() }).from(userLootboxes).where(eq(userLootboxes.isOpened, false));
+        const [unopenedLootboxes] = await db
+          .select({ count: count() })
+          .from(userLootboxes)
+          .where(eq(userLootboxes.isOpened, false));
         const [totalClaims] = await db.select({ count: count() }).from(tierClaimRecords);
         const popularItems = await db
           .select({ itemId: userInventory.itemId, count: count() })
@@ -137,11 +167,11 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
           .orderBy(desc(count()))
           .limit(10);
         return res.json({
-          totalItems: totalItems.count,
-          totalOwned: totalOwned.count,
-          totalLootboxes: totalLootboxes.count,
-          unopenedLootboxes: unopenedLootboxes.count,
-          totalClaims: totalClaims.count,
+          totalItems: totalItems?.count ?? 0,
+          totalOwned: totalOwned?.count ?? 0,
+          totalLootboxes: totalLootboxes?.count ?? 0,
+          unopenedLootboxes: unopenedLootboxes?.count ?? 0,
+          totalClaims: totalClaims?.count ?? 0,
           popularItems,
         });
       }
@@ -149,9 +179,10 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       default:
         return res.status(400).json({ error: `Unknown action: ${action}` });
     }
-  } catch (err: any) {
-    if (err.message?.includes("required")) return res.status(401).json({ error: err.message });
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : undefined;
+    if (message?.includes("required")) return res.status(401).json({ error: message });
     console.error("[/api/admin/inventory-actions] Error:", err);
-    return res.status(500).json({ error: err.message || "Internal server error" });
+    return res.status(500).json({ error: message || "Internal server error" });
   }
 }

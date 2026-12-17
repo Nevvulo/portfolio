@@ -1,6 +1,5 @@
 import { sql } from "drizzle-orm";
 import { db } from "@/src/db";
-import { blogPosts, blogViews } from "@/src/db/schema";
 
 /**
  * Cron: Sync view counts from blog_views table → blog_posts.view_count.

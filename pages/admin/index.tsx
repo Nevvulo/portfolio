@@ -1,8 +1,4 @@
-import {
-  useQuery as useRQ,
-  useMutation,
-  useQueryClient,
-} from "@tanstack/react-query";
+import { useMutation, useQueryClient, useQuery as useRQ } from "@tanstack/react-query";
 import {
   Check,
   ChevronRight,
@@ -18,15 +14,10 @@ import Head from "next/head";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import styled from "styled-components";
+import { addStaff, getStaffMembers, removeStaff, searchUsers } from "@/src/db/client/admin";
+import { getMe } from "@/src/db/client/me";
 import { BlogView } from "../../components/layout/blog";
 import { SimpleNavbar } from "../../components/navbar/simple";
-import {
-  getStaffMembers,
-  searchUsers,
-  addStaff,
-  removeStaff,
-} from "@/src/db/client/admin";
-import { getMe } from "@/src/db/client/me";
 
 export const getServerSideProps = () => ({ props: {} });
 
@@ -36,7 +27,7 @@ interface StaffMember {
   displayName: string;
   username: string | null;
   avatarUrl: string | null;
-  role: number;
+  role: number | null;
   isCreator: boolean;
 }
 
@@ -46,7 +37,7 @@ interface SearchUser {
   displayName: string;
   username: string | null;
   avatarUrl: string | null;
-  role: number;
+  role: number | null;
   isCreator: boolean;
 }
 
@@ -177,8 +168,7 @@ function StaffManagement() {
   });
 
   const addStaffMutation = useMutation({
-    mutationFn: ({ userId, role }: { userId: number; role: number }) =>
-      addStaff(userId, role),
+    mutationFn: ({ userId, role }: { userId: number; role: number }) => addStaff(userId, role),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["staffMembers"] });
     },
@@ -232,9 +222,9 @@ function StaffManagement() {
       if (!confirm("Are you sure you want to remove this staff member?")) return;
       try {
         await removeStaffMutation.mutateAsync({ userId });
-      } catch (error: any) {
+      } catch (error: unknown) {
         console.error("Failed to remove staff:", error);
-        alert(error.message || "Failed to remove staff member");
+        alert((error instanceof Error && error.message) || "Failed to remove staff member");
       }
     },
     [removeStaffMutation],

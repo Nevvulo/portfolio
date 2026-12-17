@@ -1,9 +1,9 @@
-import { Webhook } from "svix";
-import { headers } from "next/headers";
 import type { WebhookEvent } from "@clerk/nextjs/server";
+import { eq } from "drizzle-orm";
+import { headers } from "next/headers";
+import { Webhook } from "svix";
 import { db } from "@/src/db";
 import { users } from "@/src/db/schema";
-import { eq } from "drizzle-orm";
 
 export async function POST(req: Request) {
   const WEBHOOK_SECRET = process.env.CLERK_WEBHOOK_SECRET;
@@ -41,8 +41,7 @@ export async function POST(req: Request) {
 
   if (eventType === "user.created" || eventType === "user.updated") {
     const { id: clerkId, first_name, last_name, username, image_url } = event.data;
-    const displayName =
-      [first_name, last_name].filter(Boolean).join(" ") || username || "User";
+    const displayName = [first_name, last_name].filter(Boolean).join(" ") || username || "User";
 
     await db
       .insert(users)

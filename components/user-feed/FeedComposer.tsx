@@ -4,8 +4,8 @@ import { Image, Loader2, Send, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import styled from "styled-components";
 import { LOUNGE_COLORS } from "@/constants/theme";
-import { createFeedPost } from "@/src/db/actions/feed";
 import { validateContent } from "@/lib/safeMd";
+import { createFeedPost } from "@/src/db/actions/feed";
 
 interface MediaAttachment {
   file: File;
@@ -188,12 +188,12 @@ export function FeedComposer({
       });
 
       // Clean up
-      attachments.forEach((att) => URL.revokeObjectURL(att.preview));
+      for (const att of attachments) URL.revokeObjectURL(att.preview);
       setContent("");
       setAttachments([]);
       onSuccess?.();
-    } catch (err: any) {
-      setError(err.message || "Failed to create post");
+    } catch (err: unknown) {
+      setError((err instanceof Error && err.message) || "Failed to create post");
     } finally {
       setIsSubmitting(false);
     }
@@ -227,7 +227,7 @@ export function FeedComposer({
           >
             <AttachmentGrid>
               {attachments.map((att, index) => (
-                <AttachmentItem key={index}>
+                <AttachmentItem key={att.preview}>
                   {att.type === "image" ? (
                     <AttachmentImage src={att.preview} alt="Attachment" />
                   ) : (

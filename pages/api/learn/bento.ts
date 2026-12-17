@@ -1,8 +1,8 @@
 import { getAuth } from "@clerk/nextjs/server";
-import { and, asc, desc, eq, ne } from "drizzle-orm";
+import { and, desc, eq, ne } from "drizzle-orm";
 import type { NextApiRequest, NextApiResponse } from "next";
 import { db } from "@/src/db";
-import { blogPosts, users } from "@/src/db/schema";
+import { blogPosts } from "@/src/db/schema";
 import { redis } from "../../../lib/redis";
 
 // Cache configuration

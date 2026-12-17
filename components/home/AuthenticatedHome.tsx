@@ -4,10 +4,10 @@ import { ChevronRight, Sparkles } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { type ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import styled from "styled-components";
-import { getMe } from "@/src/db/client/me";
 import { getMyWidgetInteractions } from "@/src/db/actions/dashboard";
+import { getMe } from "@/src/db/client/me";
 import { LOUNGE_COLORS } from "../../constants/theme";
 import { useBentoLayout } from "../../hooks/useBentoLayout";
 import { useRecommendations } from "../../hooks/useRecommendations";
@@ -36,9 +36,12 @@ import {
 
 interface AuthenticatedHomeProps {
   discordWidget?: DiscordWidget | null;
-  allWidgetPosts?: any[];
-  featuredContent?: any[];
-  featuredGames?: any[];
+  allWidgetPosts?: Array<
+    NonNullable<ComponentProps<typeof LatestContentWidget>["posts"]>[number] &
+      NonNullable<NonNullable<ComponentProps<typeof VideosWidget>>["posts"]>[number]
+  >;
+  featuredContent?: ComponentProps<typeof FeaturedCarousel>["items"];
+  featuredGames?: NonNullable<ComponentProps<typeof GamesWidget>>["games"];
 }
 
 function getGreeting(): string {
@@ -48,10 +51,17 @@ function getGreeting(): string {
   return "Good evening";
 }
 
-export function AuthenticatedHome({ discordWidget, allWidgetPosts, featuredContent, featuredGames }: AuthenticatedHomeProps) {
+export function AuthenticatedHome({
+  discordWidget,
+  allWidgetPosts,
+  featuredContent,
+  featuredGames,
+}: AuthenticatedHomeProps) {
   const { user: clerkUser } = useUser();
   const searchParams = useSearchParams();
-  const mockLevel = searchParams.get("mockLevel") ? Number(searchParams.get("mockLevel")) : undefined;
+  const mockLevel = searchParams?.get("mockLevel")
+    ? Number(searchParams.get("mockLevel"))
+    : undefined;
 
   const { data: dbUser } = useRQ({
     queryKey: ["me"],
@@ -71,19 +81,29 @@ export function AuthenticatedHome({ discordWidget, allWidgetPosts, featuredConte
   const sortedWidgets = useBentoLayout(interactions);
 
   const WIDGET_RENDERERS: Record<string, (size: string) => ReactNode> = {
-    "latest-content": (size) => <LatestContentWidget compact={size === "small" || size === "medium"} posts={allWidgetPosts ?? undefined} />,
-    "music":          () => <MusicWidget />,
-    "activity":       () => <ActivityWidget />,
-    "community":      () => <CommunityWidget discordWidget={discordWidget} />,
-    "integrations":   () => <IntegrationsWidget />,
-    "perks":          () => <PerksWidget />,
-    "videos":         () => <VideosWidget posts={allWidgetPosts ?? undefined} />,
-    "software":       () => <SoftwareWidget />,
-    "games":          () => <GamesWidget games={featuredGames} />,
+    "latest-content": (size) => (
+      <LatestContentWidget
+        compact={size === "small" || size === "medium"}
+        posts={allWidgetPosts ?? undefined}
+      />
+    ),
+    music: () => <MusicWidget />,
+    activity: () => <ActivityWidget />,
+    community: () => <CommunityWidget discordWidget={discordWidget} />,
+    integrations: () => <IntegrationsWidget />,
+    perks: () => <PerksWidget />,
+    videos: () => <VideosWidget posts={allWidgetPosts ?? undefined} />,
+    software: () => <SoftwareWidget />,
+    games: () => <GamesWidget games={featuredGames} />,
   };
 
   // Recommendations + infinite scroll (shared hook)
-  const { posts: articlePosts, isLoading, loadMoreRef, isLoadingMore } = useRecommendations({
+  const {
+    posts: articlePosts,
+    isLoading,
+    loadMoreRef,
+    isLoadingMore,
+  } = useRecommendations({
     excludeNews: true,
     excludeShorts: true,
     postsPerPage: 12,
@@ -113,7 +133,9 @@ export function AuthenticatedHome({ discordWidget, allWidgetPosts, featuredConte
               </AvatarWrapper>
             )}
             <WelcomeText>
-              <WelcomeGreeting>{getGreeting()}, {displayName.split(" ")[0]}</WelcomeGreeting>
+              <WelcomeGreeting>
+                {getGreeting()}, {displayName.split(" ")[0]}
+              </WelcomeGreeting>
               <LevelProgress compact showBadges mockLevel={mockLevel} />
             </WelcomeText>
           </WelcomeContent>
@@ -164,11 +186,7 @@ export function AuthenticatedHome({ discordWidget, allWidgetPosts, featuredConte
             </ViewAllLink>
           </SectionHeader>
 
-          {isLoading ? (
-            <HomeFeedSkeleton />
-          ) : (
-            <HomeFeed posts={articlePosts} />
-          )}
+          {isLoading ? <HomeFeedSkeleton /> : <HomeFeed posts={articlePosts} />}
 
           {/* Infinite scroll trigger */}
           {hasPosts && (
@@ -188,7 +206,9 @@ export function AuthenticatedHome({ discordWidget, allWidgetPosts, featuredConte
                   Early access, exclusive Discord channels, and Vault downloads
                 </TierPromoDescription>
               </TierPromoContent>
-              <TierPromoArrow><ChevronRight size={20} /></TierPromoArrow>
+              <TierPromoArrow>
+                <ChevronRight size={20} />
+              </TierPromoArrow>
             </TierPromoContainer>
           </TierPromoSection>
         )}

@@ -1,6 +1,6 @@
 import { getAuth } from "@clerk/nextjs/server";
-import { uploadFile } from "@/src/lib/storage";
 import type { NextApiRequest, NextApiResponse } from "next";
+import { uploadFile } from "@/src/lib/storage";
 
 // Config for Next.js API route - support large files
 export const config = {

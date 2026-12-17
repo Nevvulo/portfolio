@@ -2,6 +2,7 @@
 
 import { and, count, desc, eq, inArray, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
+import { getCurrentUser, requireUser } from "../auth";
 import { db } from "../index";
 import {
   articleWatchTime,
@@ -18,16 +19,13 @@ import {
   notifications,
   users,
 } from "../schema";
-import { getCurrentUser, requireUser } from "../auth";
 import { grantCommentXp, grantReactionXp } from "./experience";
 
 // ============================================
 // REACTIONS
 // ============================================
 
-const REACTION_POINTS: Record<string, number> = { like: 3, helpful: 4, insightful: 5 };
 const MAX_REACTIONS_PER_POST = 50;
-const MAX_REACTIONS_PER_24H = 100;
 
 export async function toggleReaction(postId: number, type: "like" | "helpful" | "insightful") {
   const user = await requireUser();
@@ -196,10 +194,7 @@ export async function deleteComment(commentId: number) {
     throw new Error("Cannot delete this comment");
   }
 
-  await db
-    .update(blogComments)
-    .set({ isDeleted: true })
-    .where(eq(blogComments.id, commentId));
+  await db.update(blogComments).set({ isDeleted: true }).where(eq(blogComments.id, commentId));
 
   revalidatePath(`/learn`);
 }
@@ -378,10 +373,7 @@ export async function getCommentsForPost(postId: number, limit = 20, offset = 0)
   const replies =
     commentIds.length > 0
       ? await db.query.blogComments.findMany({
-          where: and(
-            inArray(blogComments.parentId, commentIds),
-            eq(blogComments.isDeleted, false),
-          ),
+          where: and(inArray(blogComments.parentId, commentIds), eq(blogComments.isDeleted, false)),
           orderBy: [blogComments.createdAt],
           with: {
             author: {
@@ -455,10 +447,7 @@ export async function getMyCommentReactionsForPost(postId: number) {
   if (!user) return {};
 
   const rows = await db.query.blogCommentReactions.findMany({
-    where: and(
-      eq(blogCommentReactions.postId, postId),
-      eq(blogCommentReactions.userId, user.id),
-    ),
+    where: and(eq(blogCommentReactions.postId, postId), eq(blogCommentReactions.userId, user.id)),
     columns: { commentId: true, type: true },
   });
 
@@ -493,9 +482,7 @@ export async function getAllLabels(): Promise<string[]> {
 }
 
 /** Get the current user's watch history (slug + totalSeconds). */
-export async function getWatchHistoryForUser(): Promise<
-  { slug: string; totalSeconds: number }[]
-> {
+export async function getWatchHistoryForUser(): Promise<{ slug: string; totalSeconds: number }[]> {
   const user = await getCurrentUser();
   if (!user) return [];
 
@@ -659,10 +646,7 @@ export async function getHighlightCommentCountsForPost(postId: number) {
 /** Get comments for a specific highlight. */
 export async function getCommentsForHighlight(highlightId: number) {
   return db.query.contentComments.findMany({
-    where: and(
-      eq(contentComments.highlightId, highlightId),
-      eq(contentComments.isDeleted, false),
-    ),
+    where: and(eq(contentComments.highlightId, highlightId), eq(contentComments.isDeleted, false)),
     orderBy: [contentComments.createdAt],
     with: {
       author: {
@@ -751,19 +735,12 @@ export async function reactToHighlight(
 // ============================================
 
 /** Submit a content report. Throws if already reported by this user. */
-export async function submitContentReport(
-  postId: number,
-  category: string,
-  reason?: string,
-) {
+export async function submitContentReport(postId: number, category: string, reason?: string) {
   const user = await requireUser();
 
   // Check if already reported by this user
   const existing = await db.query.contentReports.findFirst({
-    where: and(
-      eq(contentReports.postId, postId),
-      eq(contentReports.reporterId, user.id),
-    ),
+    where: and(eq(contentReports.postId, postId), eq(contentReports.reporterId, user.id)),
   });
   if (existing) {
     throw new Error("You have already reported this content");
@@ -852,7 +829,7 @@ export async function getCreditsPage() {
   const twitchT2 = allUsers.filter((u) => u.twitchSubTier === 2);
   const twitchT1 = allUsers.filter((u) => u.twitchSubTier === 1);
   const discordBoosters = allUsers.filter((u) => u.discordBooster);
-  const contributors = allUsers.filter((u) => false); // placeholder — no isContributor column in Postgres
+  const contributors = allUsers.filter(() => false); // placeholder — no isContributor column in Postgres
 
   return {
     staff: paginate(staff),
@@ -870,8 +847,5 @@ export async function getCreditsPage() {
 
 /** Update founder status in Postgres (replaces Convex sync). */
 export async function updateFounderStatus(clerkId: string, founderNumber: number) {
-  await db
-    .update(users)
-    .set({ founderNumber })
-    .where(eq(users.clerkId, clerkId));
+  await db.update(users).set({ founderNumber }).where(eq(users.clerkId, clerkId));
 }

@@ -9,7 +9,16 @@ import { WidgetContainer } from "./WidgetContainer";
 
 interface VideosWidgetProps {
   /** Pre-fetched posts to avoid duplicate subscriptions. Falls back to own query if not provided. */
-  posts?: Array<{ id: number; slug: string; title: string; contentType: string; coverImage?: string | null; youtubeId?: string | null; labels: string[]; publishedAt?: Date | string | null }>;
+  posts?: Array<{
+    id: number;
+    slug: string;
+    title: string;
+    contentType: string;
+    coverImage?: string | null;
+    youtubeId?: string | null;
+    labels: string[];
+    publishedAt?: Date | string | null;
+  }>;
 }
 
 export function VideosWidget({ posts: externalPosts }: VideosWidgetProps = {}) {
@@ -20,10 +29,11 @@ export function VideosWidget({ posts: externalPosts }: VideosWidgetProps = {}) {
     staleTime: 30_000,
   });
   const allPosts = externalPosts ?? fetchedPosts;
-  const videoPosts = allPosts
-    ?.filter((p) => p.contentType === "video")
-    .sort((a, b) => (b.publishedAt ?? 0) - (a.publishedAt ?? 0))
-    .slice(0, 10) ?? [];
+  const videoPosts =
+    allPosts
+      ?.filter((p) => p.contentType === "video")
+      .sort((a, b) => Number(b.publishedAt ?? 0) - Number(a.publishedAt ?? 0))
+      .slice(0, 10) ?? [];
 
   const carouselRef = useRef<HTMLDivElement>(null);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
@@ -46,7 +56,7 @@ export function VideosWidget({ posts: externalPosts }: VideosWidgetProps = {}) {
     });
   };
 
-  const handlePreview = useCallback((e: React.MouseEvent, youtubeId: string | undefined) => {
+  const handlePreview = useCallback((e: React.MouseEvent, youtubeId: string | null | undefined) => {
     if (!youtubeId) return;
     e.preventDefault();
     e.stopPropagation();
@@ -58,7 +68,13 @@ export function VideosWidget({ posts: externalPosts }: VideosWidgetProps = {}) {
   }
 
   return (
-    <WidgetContainer title="Videos" icon={<Video size={16} />} fullWidth noPadding headerAction={<Link href="/learn?type=video">View all</Link>}>
+    <WidgetContainer
+      title="Videos"
+      icon={<Video size={16} />}
+      fullWidth
+      noPadding
+      headerAction={<Link href="/learn?type=video">View all</Link>}
+    >
       <CarouselContainer>
         {canScrollLeft && (
           <ScrollButton $direction="left" onClick={() => scroll("left")}>
@@ -67,17 +83,25 @@ export function VideosWidget({ posts: externalPosts }: VideosWidgetProps = {}) {
         )}
         <Carousel ref={carouselRef} onScroll={handleScroll}>
           {videoPosts.map((video) => {
-            const isShort = video.labels?.includes("short");
+            const isShort = (video.labels as string[] | undefined)?.includes("short");
             const isPreviewing = previewId === video.youtubeId;
             return (
               <VideoCardWrapper key={video.id} $isShort={isShort}>
                 {isPreviewing && video.youtubeId ? (
                   <EmbedContainer $isShort={isShort}>
                     <iframe
+                      title={video.title}
                       src={`https://www.youtube.com/embed/${video.youtubeId}?autoplay=1&mute=1`}
                       allow="autoplay; encrypted-media"
                       allowFullScreen
-                      style={{ position: "absolute", inset: 0, width: "100%", height: "100%", border: "none", borderRadius: "10px" }}
+                      style={{
+                        position: "absolute",
+                        inset: 0,
+                        width: "100%",
+                        height: "100%",
+                        border: "none",
+                        borderRadius: "10px",
+                      }}
                     />
                   </EmbedContainer>
                 ) : (
@@ -232,4 +256,3 @@ const VideoTitleLink = styled(Link)`
     text-decoration: underline;
   }
 `;
-

@@ -19,6 +19,14 @@ interface SearchResult {
   score: number;
 }
 
+/** Raw hit returned by the Upstash index (fields may be missing on older documents). */
+interface SearchHit {
+  id: string;
+  score: number;
+  content?: Partial<BlogPostContent>;
+  metadata?: Partial<BlogPostMetadata>;
+}
+
 interface SearchResponse {
   results: SearchResult[];
   total: number;
@@ -75,7 +83,7 @@ export default async function handler(
       filter,
     });
 
-    const searchResults: SearchResult[] = results.map((r: any) => ({
+    const searchResults: SearchResult[] = (results as SearchHit[]).map((r) => ({
       slug: r.metadata?.slug || r.id || "",
       title: r.content?.title || "",
       description: r.content?.description || "",

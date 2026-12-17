@@ -2,11 +2,12 @@
  * Pages Router API route for general admin actions.
  * Covers: staff management, settings (YouTube, Discord, stream), moderation.
  */
-import type { NextApiRequest, NextApiResponse } from "next";
+
 import { and, desc, eq, ilike, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
-import { requireCreatorApi, requireStaffApi } from "@/src/db/api-auth";
+import type { NextApiRequest, NextApiResponse } from "next";
 import { db } from "@/src/db";
+import { requireCreatorApi, requireStaffApi } from "@/src/db/api-auth";
 import {
   adminSettings,
   blogCommentReports,
@@ -24,7 +25,7 @@ async function getOrCreateSettings() {
     .insert(adminSettings)
     .values({ youtube: {}, discord: {}, stream: {} })
     .returning();
-  return created;
+  return created!;
 }
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
@@ -40,8 +41,13 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         const staff = await db.query.users.findMany({
           where: or(eq(users.isCreator, true), sql`${users.role} >= 1`),
           columns: {
-            id: true, clerkId: true, displayName: true, username: true,
-            avatarUrl: true, role: true, isCreator: true,
+            id: true,
+            clerkId: true,
+            displayName: true,
+            username: true,
+            avatarUrl: true,
+            role: true,
+            isCreator: true,
           },
           orderBy: [desc(users.isCreator), desc(users.role)],
         });
@@ -53,13 +59,15 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         const query = params.query as string;
         if (!query || query.length < 2) return res.json([]);
         const results = await db.query.users.findMany({
-          where: or(
-            ilike(users.displayName, `%${query}%`),
-            ilike(users.username, `%${query}%`),
-          ),
+          where: or(ilike(users.displayName, `%${query}%`), ilike(users.username, `%${query}%`)),
           columns: {
-            id: true, clerkId: true, displayName: true, username: true,
-            avatarUrl: true, role: true, isCreator: true,
+            id: true,
+            clerkId: true,
+            displayName: true,
+            username: true,
+            avatarUrl: true,
+            role: true,
+            isCreator: true,
           },
           limit: 20,
         });
@@ -81,13 +89,13 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       // ── Stream Settings ───────────────────────────────
       case "getStreamSettings": {
         const settings = await getOrCreateSettings();
-        return res.json((settings.stream as Record<string, any>) ?? {});
+        return res.json((settings.stream as Record<string, unknown>) ?? {});
       }
 
       case "updateStreamChance": {
         await requireCreatorApi(req);
         const settings = await getOrCreateSettings();
-        const current = (settings.stream as Record<string, any>) ?? {};
+        const current = (settings.stream as Record<string, unknown>) ?? {};
         await db
           .update(adminSettings)
           .set({
@@ -117,7 +125,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       // ── YouTube Settings ──────────────────────────────
       case "getYouTubeSettings": {
         const settings = await getOrCreateSettings();
-        return res.json((settings.youtube as Record<string, any>) ?? {});
+        return res.json((settings.youtube as Record<string, unknown>) ?? {});
       }
 
       case "updateYouTubeSettings": {
@@ -133,7 +141,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       // ── Discord Settings ──────────────────────────────
       case "getDiscordSettings": {
         const settings = await getOrCreateSettings();
-        return res.json((settings.discord as Record<string, any>) ?? {});
+        return res.json((settings.discord as Record<string, unknown>) ?? {});
       }
 
       case "updateDiscordSettings": {
@@ -164,11 +172,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
               content: blogComments.content,
               postId: blogComments.postId,
               authorId: blogComments.authorId,
-              author: {
-                displayName: commentAuthors.displayName,
-                username: commentAuthors.username,
-              },
             },
+            commentAuthorDisplayName: commentAuthors.displayName,
+            commentAuthorUsername: commentAuthors.username,
             reporter: {
               id: users.id,
               displayName: users.displayName,
@@ -181,7 +187,18 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
           .leftJoin(commentAuthors, eq(blogComments.authorId, commentAuthors.id))
           .leftJoin(users, eq(blogCommentReports.reporterId, users.id))
           .orderBy(desc(blogCommentReports.createdAt));
-        return res.json(reports);
+        return res.json(
+          reports.map(({ commentAuthorDisplayName, commentAuthorUsername, ...report }) => ({
+            ...report,
+            comment: report.comment && {
+              ...report.comment,
+              author: {
+                displayName: commentAuthorDisplayName,
+                username: commentAuthorUsername,
+              },
+            },
+          })),
+        );
       }
 
       case "resolveCommentReport": {
@@ -247,9 +264,10 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       default:
         return res.status(400).json({ error: `Unknown action: ${action}` });
     }
-  } catch (err: any) {
-    if (err.message?.includes("required")) return res.status(401).json({ error: err.message });
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : undefined;
+    if (message?.includes("required")) return res.status(401).json({ error: message });
     console.error("[/api/admin/actions] Error:", err);
-    return res.status(500).json({ error: err.message || "Internal server error" });
+    return res.status(500).json({ error: message || "Internal server error" });
   }
 }

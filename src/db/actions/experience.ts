@@ -1,11 +1,10 @@
 "use server";
 
 import { and, eq, sql } from "drizzle-orm";
-import { revalidatePath } from "next/cache";
-import { db } from "../index";
-import { experienceEvents, timeTrackingSessions, users } from "../schema";
 import { getCurrentUser, requireUser } from "../auth";
+import { db } from "../index";
 import { levelFromTotalXp } from "../queries/experience";
+import { experienceEvents, timeTrackingSessions, users } from "../schema";
 
 function todayStr() {
   return new Date().toISOString().split("T")[0]!;
@@ -202,6 +201,7 @@ export async function getMyExperience() {
     currentXp: info.currentXp,
     xpForNextLevel: info.xpForNextLevel,
     totalExperience: totalXp,
-    progressPercent: info.xpForNextLevel > 0 ? Math.floor((info.currentXp / info.xpForNextLevel) * 100) : 0,
+    progressPercent:
+      info.xpForNextLevel > 0 ? Math.floor((info.currentXp / info.xpForNextLevel) * 100) : 0,
   };
 }

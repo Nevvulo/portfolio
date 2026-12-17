@@ -8,14 +8,14 @@ const client = Search.fromEnv();
 export const blogIndex = client.index("blog-posts");
 
 // Content fields (searchable)
-export interface BlogPostContent {
+export type BlogPostContent = {
   title: string;
   description: string;
   labels: string[];
-}
+};
 
 // Metadata fields (returned but not searchable)
-export interface BlogPostMetadata {
+export type BlogPostMetadata = {
   slug: string;
   difficulty: string;
   contentType: string;
@@ -24,7 +24,7 @@ export interface BlogPostMetadata {
   publishedAt: number;
   authorName: string;
   visibility: string;
-}
+};
 
 export interface BlogSearchDocument {
   id: string;

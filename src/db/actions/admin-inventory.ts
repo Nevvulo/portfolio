@@ -1,16 +1,15 @@
 "use server";
 
-import { and, count, desc, eq, sql } from "drizzle-orm";
+import { count, desc, eq } from "drizzle-orm";
 import { requireCreator } from "../auth";
 import { db } from "../index";
 import {
   inventoryItems,
   lootboxTemplates,
-  tierClaimRecords,
   tierClaimables,
+  tierClaimRecords,
   userInventory,
   userLootboxes,
-  users,
 } from "../schema";
 
 // ============================================
@@ -19,9 +18,7 @@ import {
 
 export async function getItemCatalog(opts: { includeArchived: boolean }) {
   await requireCreator();
-  const conditions = opts.includeArchived
-    ? undefined
-    : eq(inventoryItems.isArchived, false);
+  const conditions = opts.includeArchived ? undefined : eq(inventoryItems.isArchived, false);
   return db.query.inventoryItems.findMany({
     where: conditions,
     orderBy: [inventoryItems.createdAt],
@@ -43,8 +40,8 @@ export async function createItem(data: {
   maxPerUser?: number;
   assetUrl?: string;
   code?: string;
-  metadata?: Record<string, any>;
-  onClaimEffects?: any[];
+  metadata?: Record<string, unknown>;
+  onClaimEffects?: unknown[];
 }) {
   await requireCreator();
   const [created] = await db.insert(inventoryItems).values(data).returning();
@@ -68,31 +65,22 @@ export async function updateItem(
     maxPerUser: number | null;
     assetUrl: string | null;
     code: string | null;
-    metadata: Record<string, any> | null;
-    onClaimEffects: any[] | null;
+    metadata: Record<string, unknown> | null;
+    onClaimEffects: unknown[] | null;
   }>,
 ) {
   await requireCreator();
-  await db
-    .update(inventoryItems)
-    .set(data)
-    .where(eq(inventoryItems.id, id));
+  await db.update(inventoryItems).set(data).where(eq(inventoryItems.id, id));
 }
 
 export async function archiveItem(id: number) {
   await requireCreator();
-  await db
-    .update(inventoryItems)
-    .set({ isArchived: true })
-    .where(eq(inventoryItems.id, id));
+  await db.update(inventoryItems).set({ isArchived: true }).where(eq(inventoryItems.id, id));
 }
 
 export async function unarchiveItem(id: number) {
   await requireCreator();
-  await db
-    .update(inventoryItems)
-    .set({ isArchived: false })
-    .where(eq(inventoryItems.id, id));
+  await db.update(inventoryItems).set({ isArchived: false }).where(eq(inventoryItems.id, id));
 }
 
 // ============================================
@@ -109,7 +97,7 @@ export async function getLootboxTemplates() {
 export async function createLootboxTemplate(data: {
   name: string;
   description?: string;
-  items: any[];
+  items: unknown[];
   iconUrl?: string;
   boxStyle?: string;
   accentColor?: string;
@@ -117,10 +105,7 @@ export async function createLootboxTemplate(data: {
   targetTiers?: string[];
 }) {
   await requireCreator();
-  const [created] = await db
-    .insert(lootboxTemplates)
-    .values(data)
-    .returning();
+  const [created] = await db.insert(lootboxTemplates).values(data).returning();
   return created;
 }
 
@@ -129,7 +114,7 @@ export async function updateLootboxTemplate(
   data: Partial<{
     name: string;
     description: string | null;
-    items: any[];
+    items: unknown[];
     isActive: boolean;
     iconUrl: string | null;
     boxStyle: string | null;
@@ -139,10 +124,7 @@ export async function updateLootboxTemplate(
   }>,
 ) {
   await requireCreator();
-  await db
-    .update(lootboxTemplates)
-    .set(data)
-    .where(eq(lootboxTemplates.id, id));
+  await db.update(lootboxTemplates).set(data).where(eq(lootboxTemplates.id, id));
 }
 
 // ============================================
@@ -172,11 +154,7 @@ export async function shipLootbox(data: {
   return lootbox;
 }
 
-export async function sendDirectItem(data: {
-  userId: number;
-  itemId: number;
-  quantity?: number;
-}) {
+export async function sendDirectItem(data: { userId: number; itemId: number; quantity?: number }) {
   await requireCreator();
   const [entry] = await db
     .insert(userInventory)
@@ -211,19 +189,13 @@ export async function createTierClaimable(data: {
   availableUntil?: Date;
 }) {
   await requireCreator();
-  const [created] = await db
-    .insert(tierClaimables)
-    .values(data)
-    .returning();
+  const [created] = await db.insert(tierClaimables).values(data).returning();
   return created;
 }
 
 export async function deactivateTierClaimable(id: number) {
   await requireCreator();
-  await db
-    .update(tierClaimables)
-    .set({ isActive: false })
-    .where(eq(tierClaimables.id, id));
+  await db.update(tierClaimables).set({ isActive: false }).where(eq(tierClaimables.id, id));
 }
 
 // ============================================
@@ -240,18 +212,14 @@ export async function getInventoryAnalytics() {
 
   const [totalOwned] = await db.select({ count: count() }).from(userInventory);
 
-  const [totalLootboxes] = await db
-    .select({ count: count() })
-    .from(userLootboxes);
+  const [totalLootboxes] = await db.select({ count: count() }).from(userLootboxes);
 
   const [unopenedLootboxes] = await db
     .select({ count: count() })
     .from(userLootboxes)
     .where(eq(userLootboxes.isOpened, false));
 
-  const [totalClaims] = await db
-    .select({ count: count() })
-    .from(tierClaimRecords);
+  const [totalClaims] = await db.select({ count: count() }).from(tierClaimRecords);
 
   // Most popular items
   const popularItems = await db
@@ -265,11 +233,11 @@ export async function getInventoryAnalytics() {
     .limit(10);
 
   return {
-    totalItems: totalItems.count,
-    totalOwned: totalOwned.count,
-    totalLootboxes: totalLootboxes.count,
-    unopenedLootboxes: unopenedLootboxes.count,
-    totalClaims: totalClaims.count,
+    totalItems: totalItems?.count ?? 0,
+    totalOwned: totalOwned?.count ?? 0,
+    totalLootboxes: totalLootboxes?.count ?? 0,
+    unopenedLootboxes: unopenedLootboxes?.count ?? 0,
+    totalClaims: totalClaims?.count ?? 0,
     popularItems,
   };
 }

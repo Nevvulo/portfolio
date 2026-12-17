@@ -1,9 +1,9 @@
 import Image from "next/image";
 import styled from "styled-components";
+import type { Project } from "@/src/db/types";
 import GolfquestBanner from "../../assets/img/games/golfquest.png";
 import FluxBanner from "../../assets/img/projects/banner/flux.png";
 import UnloanBanner from "../../assets/img/projects/banner/unloan.png";
-import type { Project } from "@/src/db/types";
 import { StrippedLink } from "../generics";
 
 const projectBanners = {

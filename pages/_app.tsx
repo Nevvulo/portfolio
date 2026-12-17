@@ -109,7 +109,7 @@ const clerkAppearance = {
   },
 };
 
-export default function MyApp({ Component, router, pageProps }: AppProps) {
+export default function MyApp({ Component, pageProps }: AppProps) {
   const [userTheme] = useTheme();
   const theme = userTheme === "light" ? LightTheme : DarkTheme;
   const [queryClient] = useState(
@@ -142,18 +142,22 @@ export default function MyApp({ Component, router, pageProps }: AppProps) {
     <React.StrictMode>
       <ErrorBoundary>
         <QueryClientProvider client={queryClient}>
-          <ClerkProvider publishableKey={process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY!} appearance={clerkAppearance}>
-              <AuthenticatedUserProvider>
-                  <ThemeProvider theme={theme}>
-                    <LazyMotion key="app" strict features={loadMotionFeatures}>
-                      <GlobalStyle />
-                      <MainHead />
-                      <div id="scroll-container">
-                        <Component {...pageProps} />
-                      </div>
-                    </LazyMotion>
-                  </ThemeProvider>
-              </AuthenticatedUserProvider>
+          <ClerkProvider
+            publishableKey={process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY!}
+            appearance={clerkAppearance}
+          >
+            <AuthenticatedUserProvider>
+              <ThemeProvider theme={theme}>
+                <LazyMotion key="app" strict features={loadMotionFeatures}>
+                  <GlobalStyle />
+                  <MainHead />
+                  {/* biome-ignore lint/correctness/useUniqueElementIds: fixed id looked up via getElementById by scroll code across the app */}
+                  <div id="scroll-container">
+                    <Component {...pageProps} />
+                  </div>
+                </LazyMotion>
+              </ThemeProvider>
+            </AuthenticatedUserProvider>
           </ClerkProvider>
         </QueryClientProvider>
       </ErrorBoundary>

@@ -8,10 +8,11 @@
  * Builds an ID mapping from Convex document IDs → Postgres serial IDs.
  */
 
-import { readFileSync, existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { eq } from "drizzle-orm";
-import postgres from "postgres";
+import type { PgTable } from "drizzle-orm/pg-core";
 import { drizzle } from "drizzle-orm/postgres-js";
+import postgres from "postgres";
 import * as schema from "../src/db/schema";
 
 const DATABASE_URL = process.env.DATABASE_URL;
@@ -40,6 +41,23 @@ const idMap = {
   tierClaimables: new Map<string, number>(),
 };
 
+/**
+ * A Convex export document for a table: the same fields as the Postgres insert, except
+ * timestamps are epoch milliseconds and foreign keys are Convex document ids (strings).
+ * `Extra` adds/overrides fields that only exist in the Convex shape.
+ */
+type ConvexValue<K, V> = [NonNullable<V>] extends [Date]
+  ? number | Extract<V, null | undefined>
+  : K extends `${string}Id` | "sentBy"
+    ? number extends NonNullable<V>
+      ? string | Extract<V, null | undefined>
+      : V
+    : V;
+type ConvexDoc<T extends PgTable, Extra = object> = Omit<
+  { [K in keyof T["$inferInsert"]]: ConvexValue<K, T["$inferInsert"][K]> },
+  keyof Extra
+> & { _id: string } & Extra;
+
 function loadExport(tableName: string): unknown[] {
   const path = `${EXPORT_DIR}/${tableName}.json`;
   if (!existsSync(path)) {
@@ -49,13 +67,16 @@ function loadExport(tableName: string): unknown[] {
   return JSON.parse(readFileSync(path, "utf-8"));
 }
 
-function convexTimestamp(ts: number | undefined): Date | undefined {
+function convexTimestamp(ts: number | null | undefined): Date | undefined {
   if (ts == null) return undefined;
   return new Date(ts);
 }
 
 async function importUsers() {
-  const data = loadExport("users") as any[];
+  const data = loadExport("users") as ConvexDoc<
+    typeof schema.users,
+    { notificationPreferences?: { emailDigest?: string; inAppNotifications?: boolean } }
+  >[];
   console.log(`Importing ${data.length} users...`);
 
   for (const doc of data) {
@@ -113,7 +134,12 @@ async function importUsers() {
   }
 
   // Overlay userStats XP values (they're the authoritative source)
-  const statsData = loadExport("userStats") as any[];
+  const statsData = loadExport("userStats") as {
+    userId: string;
+    totalExperience: number;
+    level: number;
+    experience: number;
+  }[];
   for (const stat of statsData) {
     const pgUserId = idMap.users.get(stat.userId);
     if (pgUserId) {
@@ -130,8 +156,11 @@ async function importUsers() {
 }
 
 async function importBlogPosts() {
-  const posts = loadExport("blogPosts") as any[];
-  const contentDocs = loadExport("blogPostContent") as any[];
+  const posts = loadExport("blogPosts") as ConvexDoc<
+    typeof schema.blogPosts,
+    { content?: string; collaborators?: string[] }
+  >[];
+  const contentDocs = loadExport("blogPostContent") as { postId: string; content: string }[];
   console.log(`Importing ${posts.length} blog posts...`);
 
   // Build content map
@@ -197,7 +226,7 @@ async function importBlogPosts() {
 }
 
 async function importProjects() {
-  const data = loadExport("projects") as any[];
+  const data = loadExport("projects") as ConvexDoc<typeof schema.projects, { order?: number }>[];
   console.log(`Importing ${data.length} projects...`);
 
   for (const doc of data) {
@@ -233,7 +262,7 @@ async function importProjects() {
 }
 
 async function importSoftware() {
-  const data = loadExport("software") as any[];
+  const data = loadExport("software") as ConvexDoc<typeof schema.software, { order?: number }>[];
   console.log(`Importing ${data.length} software entries...`);
 
   for (const doc of data) {
@@ -272,7 +301,7 @@ async function importSoftware() {
 }
 
 async function importBlogComments() {
-  const data = loadExport("blogComments") as any[];
+  const data = loadExport("blogComments") as ConvexDoc<typeof schema.blogComments>[];
   console.log(`Importing ${data.length} blog comments...`);
 
   // First pass: insert all comments without parentId
@@ -318,7 +347,7 @@ async function importBlogComments() {
 }
 
 async function importExperienceEvents() {
-  const data = loadExport("experienceEvents") as any[];
+  const data = loadExport("experienceEvents") as ConvexDoc<typeof schema.experienceEvents>[];
   console.log(`Importing ${data.length} experience events...`);
 
   for (const doc of data) {
@@ -337,7 +366,7 @@ async function importExperienceEvents() {
 }
 
 async function importBlogReactions() {
-  const data = loadExport("blogReactions") as any[];
+  const data = loadExport("blogReactions") as ConvexDoc<typeof schema.blogReactions>[];
   console.log(`Importing ${data.length} blog reactions...`);
 
   for (const doc of data) {
@@ -360,30 +389,42 @@ async function importBlogReactions() {
 // ============================================
 
 async function importBlogViews() {
-  const data = loadExport("blogViews") as any[];
+  const data = loadExport("blogViews") as ConvexDoc<
+    typeof schema.blogViews,
+    { createdAt?: number }
+  >[];
   console.log(`Importing ${data.length} blog views...`);
   let skipped = 0;
   for (const doc of data) {
     const postId = idMap.blogPosts.get(doc.postId);
     const userId = idMap.users.get(doc.userId);
-    if (!postId || !userId) { skipped++; continue; }
-    await db.insert(schema.blogViews).values({
-      postId,
-      userId,
-      viewedAt: convexTimestamp(doc.viewedAt ?? doc.createdAt) || new Date(),
-    }).onConflictDoNothing();
+    if (!postId || !userId) {
+      skipped++;
+      continue;
+    }
+    await db
+      .insert(schema.blogViews)
+      .values({
+        postId,
+        userId,
+        viewedAt: convexTimestamp(doc.viewedAt ?? doc.createdAt) || new Date(),
+      })
+      .onConflictDoNothing();
   }
   if (skipped) console.log(`  Skipped ${skipped} orphaned blog views`);
 }
 
 async function importArticleWatchTime() {
-  const data = loadExport("articleWatchTime") as any[];
+  const data = loadExport("articleWatchTime") as ConvexDoc<typeof schema.articleWatchTime>[];
   console.log(`Importing ${data.length} article watch time records...`);
   let skipped = 0;
   for (const doc of data) {
     const postId = idMap.blogPosts.get(doc.postId);
     const userId = idMap.users.get(doc.userId);
-    if (!postId || !userId) { skipped++; continue; }
+    if (!postId || !userId) {
+      skipped++;
+      continue;
+    }
     await db.insert(schema.articleWatchTime).values({
       postId,
       userId,
@@ -398,14 +439,19 @@ async function importArticleWatchTime() {
 }
 
 async function importBlogCommentReactions() {
-  const data = loadExport("blogCommentReactions") as any[];
+  const data = loadExport("blogCommentReactions") as ConvexDoc<
+    typeof schema.blogCommentReactions
+  >[];
   console.log(`Importing ${data.length} blog comment reactions...`);
   let skipped = 0;
   for (const doc of data) {
     const commentId = idMap.blogComments.get(doc.commentId);
     const postId = idMap.blogPosts.get(doc.postId);
     const userId = idMap.users.get(doc.userId);
-    if (!commentId || !postId || !userId) { skipped++; continue; }
+    if (!commentId || !postId || !userId) {
+      skipped++;
+      continue;
+    }
     await db.insert(schema.blogCommentReactions).values({
       commentId,
       postId,
@@ -418,13 +464,16 @@ async function importBlogCommentReactions() {
 }
 
 async function importBlogInteractions() {
-  const data = loadExport("blogInteractions") as any[];
+  const data = loadExport("blogInteractions") as ConvexDoc<typeof schema.blogInteractions>[];
   console.log(`Importing ${data.length} blog interactions...`);
   let skipped = 0;
   for (const doc of data) {
     const postId = idMap.blogPosts.get(doc.postId);
     const userId = idMap.users.get(doc.userId);
-    if (!postId || !userId) { skipped++; continue; }
+    if (!postId || !userId) {
+      skipped++;
+      continue;
+    }
     await db.insert(schema.blogInteractions).values({
       postId,
       userId,
@@ -436,12 +485,15 @@ async function importBlogInteractions() {
 }
 
 async function importNotifications() {
-  const data = loadExport("notifications") as any[];
+  const data = loadExport("notifications") as ConvexDoc<typeof schema.notifications>[];
   console.log(`Importing ${data.length} notifications...`);
   let skipped = 0;
   for (const doc of data) {
     const userId = idMap.users.get(doc.userId);
-    if (!userId) { skipped++; continue; }
+    if (!userId) {
+      skipped++;
+      continue;
+    }
     await db.insert(schema.notifications).values({
       userId,
       type: doc.type,
@@ -458,12 +510,17 @@ async function importNotifications() {
 }
 
 async function importTimeTrackingSessions() {
-  const data = loadExport("timeTrackingSessions") as any[];
+  const data = loadExport("timeTrackingSessions") as ConvexDoc<
+    typeof schema.timeTrackingSessions
+  >[];
   console.log(`Importing ${data.length} time tracking sessions...`);
   let skipped = 0;
   for (const doc of data) {
     const userId = idMap.users.get(doc.userId);
-    if (!userId) { skipped++; continue; }
+    if (!userId) {
+      skipped++;
+      continue;
+    }
     await db.insert(schema.timeTrackingSessions).values({
       userId,
       sessionStart: convexTimestamp(doc.sessionStart) || new Date(),
@@ -477,36 +534,45 @@ async function importTimeTrackingSessions() {
 }
 
 async function importContentHighlights() {
-  const data = loadExport("contentHighlights") as any[];
+  const data = loadExport("contentHighlights") as ConvexDoc<typeof schema.contentHighlights>[];
   console.log(`Importing ${data.length} content highlights...`);
   let skipped = 0;
   for (const doc of data) {
     const postId = idMap.blogPosts.get(doc.postId);
     const userId = idMap.users.get(doc.userId);
-    if (!postId || !userId) { skipped++; continue; }
-    const [row] = await db.insert(schema.contentHighlights).values({
-      postId,
-      userId,
-      highlightedText: doc.highlightedText,
-      prefix: doc.prefix,
-      suffix: doc.suffix,
-      isReactionOnly: doc.isReactionOnly ?? false,
-      createdAt: convexTimestamp(doc.createdAt) || new Date(),
-    }).returning({ id: schema.contentHighlights.id });
+    if (!postId || !userId) {
+      skipped++;
+      continue;
+    }
+    const [row] = await db
+      .insert(schema.contentHighlights)
+      .values({
+        postId,
+        userId,
+        highlightedText: doc.highlightedText,
+        prefix: doc.prefix,
+        suffix: doc.suffix,
+        isReactionOnly: doc.isReactionOnly ?? false,
+        createdAt: convexTimestamp(doc.createdAt) || new Date(),
+      })
+      .returning({ id: schema.contentHighlights.id });
     if (row) idMap.contentHighlights.set(doc._id, row.id);
   }
   if (skipped) console.log(`  Skipped ${skipped} orphaned highlights`);
 }
 
 async function importContentComments() {
-  const data = loadExport("contentComments") as any[];
+  const data = loadExport("contentComments") as ConvexDoc<typeof schema.contentComments>[];
   console.log(`Importing ${data.length} content comments...`);
   let skipped = 0;
   for (const doc of data) {
     const highlightId = idMap.contentHighlights.get(doc.highlightId);
     const postId = idMap.blogPosts.get(doc.postId);
     const authorId = idMap.users.get(doc.authorId);
-    if (!highlightId || !postId || !authorId) { skipped++; continue; }
+    if (!highlightId || !postId || !authorId) {
+      skipped++;
+      continue;
+    }
     await db.insert(schema.contentComments).values({
       highlightId,
       postId,
@@ -523,14 +589,17 @@ async function importContentComments() {
 }
 
 async function importContentReactions() {
-  const data = loadExport("contentReactions") as any[];
+  const data = loadExport("contentReactions") as ConvexDoc<typeof schema.contentReactions>[];
   console.log(`Importing ${data.length} content reactions...`);
   let skipped = 0;
   for (const doc of data) {
     const highlightId = idMap.contentHighlights.get(doc.highlightId);
     const postId = idMap.blogPosts.get(doc.postId);
     const userId = idMap.users.get(doc.userId);
-    if (!highlightId || !postId || !userId) { skipped++; continue; }
+    if (!highlightId || !postId || !userId) {
+      skipped++;
+      continue;
+    }
     await db.insert(schema.contentReactions).values({
       highlightId,
       postId,
@@ -543,32 +612,38 @@ async function importContentReactions() {
 }
 
 async function importTechnologies() {
-  const data = loadExport("technologies") as any[];
+  const data = loadExport("technologies") as ConvexDoc<typeof schema.technologies>[];
   console.log(`Importing ${data.length} technologies...`);
   for (const doc of data) {
-    await db.insert(schema.technologies).values({
-      key: doc.key,
-      label: doc.label,
-      color: doc.color,
-    }).onConflictDoNothing();
+    await db
+      .insert(schema.technologies)
+      .values({
+        key: doc.key,
+        label: doc.label,
+        color: doc.color,
+      })
+      .onConflictDoNothing();
   }
 }
 
 async function importRoles() {
-  const data = loadExport("roles") as any[];
+  const data = loadExport("roles") as ConvexDoc<typeof schema.roles>[];
   console.log(`Importing ${data.length} roles...`);
   for (const doc of data) {
-    await db.insert(schema.roles).values({
-      key: doc.key,
-      label: doc.label,
-      description: doc.description,
-      color: doc.color,
-    }).onConflictDoNothing();
+    await db
+      .insert(schema.roles)
+      .values({
+        key: doc.key,
+        label: doc.label,
+        description: doc.description,
+        color: doc.color,
+      })
+      .onConflictDoNothing();
   }
 }
 
 async function importFeaturedContent() {
-  const data = loadExport("featuredContent") as any[];
+  const data = loadExport("featuredContent") as ConvexDoc<typeof schema.featuredContent>[];
   console.log(`Importing ${data.length} featured content entries...`);
   for (const doc of data) {
     await db.insert(schema.featuredContent).values({
@@ -591,7 +666,7 @@ async function importFeaturedContent() {
 }
 
 async function importAdminSettings() {
-  const data = loadExport("adminSettings") as any[];
+  const data = loadExport("adminSettings") as ConvexDoc<typeof schema.adminSettings>[];
   console.log(`Importing ${data.length} admin settings...`);
   for (const doc of data) {
     await db.insert(schema.adminSettings).values({
@@ -604,33 +679,39 @@ async function importAdminSettings() {
 }
 
 async function importDiscordEvents() {
-  const data = loadExport("discordEvents") as any[];
+  const data = loadExport("discordEvents") as ConvexDoc<typeof schema.discordEvents>[];
   console.log(`Importing ${data.length} discord events...`);
   for (const doc of data) {
-    await db.insert(schema.discordEvents).values({
-      eventId: doc.eventId,
-      guildId: doc.guildId,
-      name: doc.name,
-      description: doc.description,
-      scheduledStartTime: convexTimestamp(doc.scheduledStartTime) || new Date(),
-      scheduledEndTime: convexTimestamp(doc.scheduledEndTime),
-      entityType: doc.entityType,
-      status: doc.status,
-      coverImageUrl: doc.coverImageUrl,
-      location: doc.location,
-      userCount: doc.userCount,
-      syncedAt: convexTimestamp(doc.syncedAt) || new Date(),
-    }).onConflictDoNothing();
+    await db
+      .insert(schema.discordEvents)
+      .values({
+        eventId: doc.eventId,
+        guildId: doc.guildId,
+        name: doc.name,
+        description: doc.description,
+        scheduledStartTime: convexTimestamp(doc.scheduledStartTime) || new Date(),
+        scheduledEndTime: convexTimestamp(doc.scheduledEndTime),
+        entityType: doc.entityType,
+        status: doc.status,
+        coverImageUrl: doc.coverImageUrl,
+        location: doc.location,
+        userCount: doc.userCount,
+        syncedAt: convexTimestamp(doc.syncedAt) || new Date(),
+      })
+      .onConflictDoNothing();
   }
 }
 
 async function importNewsItems() {
-  const data = loadExport("newsItems") as any[];
+  const data = loadExport("newsItems") as ConvexDoc<typeof schema.newsItems>[];
   console.log(`Importing ${data.length} news items...`);
   let skipped = 0;
   for (const doc of data) {
     const authorId = idMap.users.get(doc.authorId);
-    if (!authorId) { skipped++; continue; }
+    if (!authorId) {
+      skipped++;
+      continue;
+    }
     await db.insert(schema.newsItems).values({
       title: doc.title,
       content: doc.content,
@@ -645,13 +726,16 @@ async function importNewsItems() {
 }
 
 async function importBlogCommentReports() {
-  const data = loadExport("blogCommentReports") as any[];
+  const data = loadExport("blogCommentReports") as ConvexDoc<typeof schema.blogCommentReports>[];
   console.log(`Importing ${data.length} comment reports...`);
   let skipped = 0;
   for (const doc of data) {
     const commentId = idMap.blogComments.get(doc.commentId);
     const reporterId = idMap.users.get(doc.reporterId);
-    if (!commentId || !reporterId) { skipped++; continue; }
+    if (!commentId || !reporterId) {
+      skipped++;
+      continue;
+    }
     await db.insert(schema.blogCommentReports).values({
       commentId,
       reporterId,
@@ -665,13 +749,16 @@ async function importBlogCommentReports() {
 }
 
 async function importContentReports() {
-  const data = loadExport("contentReports") as any[];
+  const data = loadExport("contentReports") as ConvexDoc<typeof schema.contentReports>[];
   console.log(`Importing ${data.length} content reports...`);
   let skipped = 0;
   for (const doc of data) {
     const postId = idMap.blogPosts.get(doc.postId);
     const reporterId = idMap.users.get(doc.reporterId);
-    if (!postId || !reporterId) { skipped++; continue; }
+    if (!postId || !reporterId) {
+      skipped++;
+      continue;
+    }
     await db.insert(schema.contentReports).values({
       postId,
       reporterId,
@@ -686,31 +773,37 @@ async function importContentReports() {
 }
 
 async function importUserFeedPosts() {
-  const data = loadExport("userFeedPosts") as any[];
+  const data = loadExport("userFeedPosts") as ConvexDoc<typeof schema.userFeedPosts>[];
   console.log(`Importing ${data.length} user feed posts...`);
   let skipped = 0;
   for (const doc of data) {
     const authorId = idMap.users.get(doc.authorId);
     const profileUserId = idMap.users.get(doc.profileUserId);
-    if (!authorId || !profileUserId) { skipped++; continue; }
-    const [row] = await db.insert(schema.userFeedPosts).values({
-      authorId,
-      profileUserId,
-      content: doc.content,
-      parentId: null, // Set in second pass
-      rootId: null,
-      replyDepth: doc.replyDepth ?? 0,
-      replyCount: doc.replyCount ?? 0,
-      media: doc.media,
-      repostOfPostId: doc.repostOfPostId ? idMap.blogPosts.get(doc.repostOfPostId) : null,
-      repostOfFeedId: null,
-      moderationScore: doc.moderationScore,
-      moderationFlags: doc.moderationFlags,
-      isHidden: doc.isHidden ?? false,
-      isDeleted: doc.isDeleted ?? false,
-      createdAt: convexTimestamp(doc.createdAt) || new Date(),
-      editedAt: convexTimestamp(doc.editedAt),
-    }).returning({ id: schema.userFeedPosts.id });
+    if (!authorId || !profileUserId) {
+      skipped++;
+      continue;
+    }
+    const [row] = await db
+      .insert(schema.userFeedPosts)
+      .values({
+        authorId,
+        profileUserId,
+        content: doc.content,
+        parentId: null, // Set in second pass
+        rootId: null,
+        replyDepth: doc.replyDepth ?? 0,
+        replyCount: doc.replyCount ?? 0,
+        media: doc.media,
+        repostOfPostId: doc.repostOfPostId ? idMap.blogPosts.get(doc.repostOfPostId) : null,
+        repostOfFeedId: null,
+        moderationScore: doc.moderationScore,
+        moderationFlags: doc.moderationFlags,
+        isHidden: doc.isHidden ?? false,
+        isDeleted: doc.isDeleted ?? false,
+        createdAt: convexTimestamp(doc.createdAt) || new Date(),
+        editedAt: convexTimestamp(doc.editedAt),
+      })
+      .returning({ id: schema.userFeedPosts.id });
     if (row) idMap.userFeedPosts.set(doc._id, row.id);
   }
   // Second pass: set parentId/rootId
@@ -721,23 +814,29 @@ async function importUserFeedPosts() {
     const parentId = doc.parentId ? idMap.userFeedPosts.get(doc.parentId) : null;
     const rootId = doc.rootId ? idMap.userFeedPosts.get(doc.rootId) : null;
     if (parentId || rootId) {
-      await db.update(schema.userFeedPosts).set({
-        ...(parentId ? { parentId } : {}),
-        ...(rootId ? { rootId } : {}),
-      }).where(eq(schema.userFeedPosts.id, feedId));
+      await db
+        .update(schema.userFeedPosts)
+        .set({
+          ...(parentId ? { parentId } : {}),
+          ...(rootId ? { rootId } : {}),
+        })
+        .where(eq(schema.userFeedPosts.id, feedId));
     }
   }
   if (skipped) console.log(`  Skipped ${skipped} orphaned feed posts`);
 }
 
 async function importPendingFeedPosts() {
-  const data = loadExport("pendingFeedPosts") as any[];
+  const data = loadExport("pendingFeedPosts") as ConvexDoc<typeof schema.pendingFeedPosts>[];
   console.log(`Importing ${data.length} pending feed posts...`);
   let skipped = 0;
   for (const doc of data) {
     const profileUserId = idMap.users.get(doc.profileUserId);
     const authorId = idMap.users.get(doc.authorId);
-    if (!profileUserId || !authorId) { skipped++; continue; }
+    if (!profileUserId || !authorId) {
+      skipped++;
+      continue;
+    }
     await db.insert(schema.pendingFeedPosts).values({
       profileUserId,
       authorId,
@@ -754,62 +853,77 @@ async function importPendingFeedPosts() {
 }
 
 async function importUserFeedReactions() {
-  const data = loadExport("userFeedReactions") as any[];
+  const data = loadExport("userFeedReactions") as ConvexDoc<typeof schema.userFeedReactions>[];
   console.log(`Importing ${data.length} user feed reactions...`);
   let skipped = 0;
   for (const doc of data) {
     const postId = idMap.userFeedPosts.get(doc.postId);
     const userId = idMap.users.get(doc.userId);
-    if (!postId || !userId) { skipped++; continue; }
-    await db.insert(schema.userFeedReactions).values({
-      postId,
-      userId,
-      type: doc.type,
-      createdAt: convexTimestamp(doc.createdAt) || new Date(),
-    }).onConflictDoNothing();
+    if (!postId || !userId) {
+      skipped++;
+      continue;
+    }
+    await db
+      .insert(schema.userFeedReactions)
+      .values({
+        postId,
+        userId,
+        type: doc.type,
+        createdAt: convexTimestamp(doc.createdAt) || new Date(),
+      })
+      .onConflictDoNothing();
   }
   if (skipped) console.log(`  Skipped ${skipped} orphaned feed reactions`);
 }
 
 async function importVaultFiles() {
-  const data = loadExport("vaultFiles") as any[];
+  const data = loadExport("vaultFiles") as ConvexDoc<typeof schema.vaultFiles>[];
   console.log(`Importing ${data.length} vault files...`);
   let skipped = 0;
   for (const doc of data) {
     const authorId = idMap.users.get(doc.authorId);
-    if (!authorId) { skipped++; continue; }
-    const [row] = await db.insert(schema.vaultFiles).values({
-      title: doc.title,
-      description: doc.description,
-      slug: doc.slug,
-      fileType: doc.fileType,
-      fileUrl: doc.fileUrl,
-      thumbnailUrl: doc.thumbnailUrl,
-      filename: doc.filename,
-      mimeType: doc.mimeType,
-      fileSize: doc.fileSize,
-      pageCount: doc.pageCount,
-      duration: doc.duration,
-      visibility: doc.visibility || "public",
-      displayOrder: doc.displayOrder ?? 0,
-      authorId,
-      downloadCount: doc.downloadCount ?? 0,
-      isArchived: doc.isArchived ?? false,
-      createdAt: convexTimestamp(doc.createdAt) || new Date(),
-    }).returning({ id: schema.vaultFiles.id });
+    if (!authorId) {
+      skipped++;
+      continue;
+    }
+    const [row] = await db
+      .insert(schema.vaultFiles)
+      .values({
+        title: doc.title,
+        description: doc.description,
+        slug: doc.slug,
+        fileType: doc.fileType,
+        fileUrl: doc.fileUrl,
+        thumbnailUrl: doc.thumbnailUrl,
+        filename: doc.filename,
+        mimeType: doc.mimeType,
+        fileSize: doc.fileSize,
+        pageCount: doc.pageCount,
+        duration: doc.duration,
+        visibility: doc.visibility || "public",
+        displayOrder: doc.displayOrder ?? 0,
+        authorId,
+        downloadCount: doc.downloadCount ?? 0,
+        isArchived: doc.isArchived ?? false,
+        createdAt: convexTimestamp(doc.createdAt) || new Date(),
+      })
+      .returning({ id: schema.vaultFiles.id });
     if (row) idMap.vaultFiles.set(doc._id, row.id);
   }
   if (skipped) console.log(`  Skipped ${skipped} orphaned vault files`);
 }
 
 async function importVaultDownloadLogs() {
-  const data = loadExport("vaultDownloadLogs") as any[];
+  const data = loadExport("vaultDownloadLogs") as ConvexDoc<typeof schema.vaultDownloadLogs>[];
   console.log(`Importing ${data.length} vault download logs...`);
   let skipped = 0;
   for (const doc of data) {
     const userId = idMap.users.get(doc.userId);
     const fileId = idMap.vaultFiles.get(doc.fileId);
-    if (!userId || !fileId) { skipped++; continue; }
+    if (!userId || !fileId) {
+      skipped++;
+      continue;
+    }
     await db.insert(schema.vaultDownloadLogs).values({
       userId,
       fileId,
@@ -821,12 +935,17 @@ async function importVaultDownloadLogs() {
 }
 
 async function importSupporterNotifications() {
-  const data = loadExport("supporterNotifications") as any[];
+  const data = loadExport("supporterNotifications") as ConvexDoc<
+    typeof schema.supporterNotifications
+  >[];
   console.log(`Importing ${data.length} supporter notifications...`);
   let skipped = 0;
   for (const doc of data) {
     const sentBy = idMap.users.get(doc.sentBy);
-    if (!sentBy) { skipped++; continue; }
+    if (!sentBy) {
+      skipped++;
+      continue;
+    }
     await db.insert(schema.supporterNotifications).values({
       title: doc.title,
       message: doc.message,
@@ -841,20 +960,23 @@ async function importSupporterNotifications() {
 }
 
 async function importLiveStats() {
-  const data = loadExport("liveStats") as any[];
+  const data = loadExport("liveStats") as ConvexDoc<typeof schema.liveStats>[];
   console.log(`Importing ${data.length} live stats...`);
   for (const doc of data) {
-    await db.insert(schema.liveStats).values({
-      key: doc.key,
-      value: doc.value,
-      source: doc.source,
-      updatedAt: convexTimestamp(doc.updatedAt) || new Date(),
-    }).onConflictDoNothing();
+    await db
+      .insert(schema.liveStats)
+      .values({
+        key: doc.key,
+        value: doc.value,
+        source: doc.source,
+        updatedAt: convexTimestamp(doc.updatedAt) || new Date(),
+      })
+      .onConflictDoNothing();
   }
 }
 
 async function importNetvuloEvents() {
-  const data = loadExport("netvuloEvents") as any[];
+  const data = loadExport("netvuloEvents") as ConvexDoc<typeof schema.netvuloEvents>[];
   console.log(`Importing ${data.length} netvulo events...`);
   for (const doc of data) {
     await db.insert(schema.netvuloEvents).values({
@@ -868,24 +990,30 @@ async function importNetvuloEvents() {
 }
 
 async function importWidgetInteractions() {
-  const data = loadExport("widgetInteractions") as any[];
+  const data = loadExport("widgetInteractions") as ConvexDoc<typeof schema.widgetInteractions>[];
   console.log(`Importing ${data.length} widget interactions...`);
   let skipped = 0;
   for (const doc of data) {
     const userId = idMap.users.get(doc.userId);
-    if (!userId) { skipped++; continue; }
-    await db.insert(schema.widgetInteractions).values({
-      userId,
-      widgetId: doc.widgetId,
-      interactionCount: doc.interactionCount ?? 0,
-      lastInteractedAt: convexTimestamp(doc.lastInteractedAt) || new Date(),
-    }).onConflictDoNothing();
+    if (!userId) {
+      skipped++;
+      continue;
+    }
+    await db
+      .insert(schema.widgetInteractions)
+      .values({
+        userId,
+        widgetId: doc.widgetId,
+        interactionCount: doc.interactionCount ?? 0,
+        lastInteractedAt: convexTimestamp(doc.lastInteractedAt) || new Date(),
+      })
+      .onConflictDoNothing();
   }
   if (skipped) console.log(`  Skipped ${skipped} orphaned widget interactions`);
 }
 
 async function importRobloxVerifications() {
-  const data = loadExport("robloxVerifications") as any[];
+  const data = loadExport("robloxVerifications") as ConvexDoc<typeof schema.robloxVerifications>[];
   console.log(`Importing ${data.length} roblox verifications...`);
   for (const doc of data) {
     await db.insert(schema.robloxVerifications).values({
@@ -902,41 +1030,47 @@ async function importRobloxVerifications() {
 }
 
 async function importInventoryItems() {
-  const data = loadExport("inventoryItems") as any[];
+  const data = loadExport("inventoryItems") as ConvexDoc<typeof schema.inventoryItems>[];
   console.log(`Importing ${data.length} inventory items...`);
   for (const doc of data) {
-    const [row] = await db.insert(schema.inventoryItems).values({
-      slug: doc.slug,
-      name: doc.name,
-      description: doc.description,
-      iconUrl: doc.iconUrl,
-      previewUrl: doc.previewUrl,
-      backgroundColor: doc.backgroundColor,
-      rarity: doc.rarity,
-      type: doc.type,
-      services: doc.services,
-      isStackable: doc.isStackable ?? false,
-      isConsumable: doc.isConsumable ?? false,
-      maxPerUser: doc.maxPerUser,
-      assetUrl: doc.assetUrl,
-      code: doc.code,
-      metadata: doc.metadata,
-      onClaimEffects: doc.onClaimEffects,
-      isArchived: doc.isArchived ?? false,
-      createdAt: convexTimestamp(doc.createdAt) || new Date(),
-    }).returning({ id: schema.inventoryItems.id });
+    const [row] = await db
+      .insert(schema.inventoryItems)
+      .values({
+        slug: doc.slug,
+        name: doc.name,
+        description: doc.description,
+        iconUrl: doc.iconUrl,
+        previewUrl: doc.previewUrl,
+        backgroundColor: doc.backgroundColor,
+        rarity: doc.rarity,
+        type: doc.type,
+        services: doc.services,
+        isStackable: doc.isStackable ?? false,
+        isConsumable: doc.isConsumable ?? false,
+        maxPerUser: doc.maxPerUser,
+        assetUrl: doc.assetUrl,
+        code: doc.code,
+        metadata: doc.metadata,
+        onClaimEffects: doc.onClaimEffects,
+        isArchived: doc.isArchived ?? false,
+        createdAt: convexTimestamp(doc.createdAt) || new Date(),
+      })
+      .returning({ id: schema.inventoryItems.id });
     if (row) idMap.inventoryItems.set(doc._id, row.id);
   }
 }
 
 async function importUserInventory() {
-  const data = loadExport("userInventory") as any[];
+  const data = loadExport("userInventory") as ConvexDoc<typeof schema.userInventory>[];
   console.log(`Importing ${data.length} user inventory entries...`);
   let skipped = 0;
   for (const doc of data) {
     const userId = idMap.users.get(doc.userId);
     const itemId = idMap.inventoryItems.get(doc.itemId);
-    if (!userId || !itemId) { skipped++; continue; }
+    if (!userId || !itemId) {
+      skipped++;
+      continue;
+    }
     await db.insert(schema.userInventory).values({
       userId,
       itemId,
@@ -954,32 +1088,38 @@ async function importUserInventory() {
 }
 
 async function importLootboxTemplates() {
-  const data = loadExport("lootboxTemplates") as any[];
+  const data = loadExport("lootboxTemplates") as ConvexDoc<typeof schema.lootboxTemplates>[];
   console.log(`Importing ${data.length} lootbox templates...`);
   for (const doc of data) {
-    const [row] = await db.insert(schema.lootboxTemplates).values({
-      name: doc.name,
-      description: doc.description,
-      items: doc.items || [],
-      isActive: doc.isActive ?? true,
-      iconUrl: doc.iconUrl,
-      boxStyle: doc.boxStyle,
-      accentColor: doc.accentColor,
-      rollCount: doc.rollCount,
-      targetTiers: doc.targetTiers,
-      createdAt: convexTimestamp(doc.createdAt) || new Date(),
-    }).returning({ id: schema.lootboxTemplates.id });
+    const [row] = await db
+      .insert(schema.lootboxTemplates)
+      .values({
+        name: doc.name,
+        description: doc.description,
+        items: doc.items || [],
+        isActive: doc.isActive ?? true,
+        iconUrl: doc.iconUrl,
+        boxStyle: doc.boxStyle,
+        accentColor: doc.accentColor,
+        rollCount: doc.rollCount,
+        targetTiers: doc.targetTiers,
+        createdAt: convexTimestamp(doc.createdAt) || new Date(),
+      })
+      .returning({ id: schema.lootboxTemplates.id });
     if (row) idMap.lootboxTemplates.set(doc._id, row.id);
   }
 }
 
 async function importUserLootboxes() {
-  const data = loadExport("userLootboxes") as any[];
+  const data = loadExport("userLootboxes") as ConvexDoc<typeof schema.userLootboxes>[];
   console.log(`Importing ${data.length} user lootboxes...`);
   let skipped = 0;
   for (const doc of data) {
     const userId = idMap.users.get(doc.userId);
-    if (!userId) { skipped++; continue; }
+    if (!userId) {
+      skipped++;
+      continue;
+    }
     const templateId = doc.templateId ? idMap.lootboxTemplates.get(doc.templateId) : null;
     await db.insert(schema.userLootboxes).values({
       userId,
@@ -999,40 +1139,52 @@ async function importUserLootboxes() {
 }
 
 async function importTierClaimables() {
-  const data = loadExport("tierClaimables") as any[];
+  const data = loadExport("tierClaimables") as ConvexDoc<typeof schema.tierClaimables>[];
   console.log(`Importing ${data.length} tier claimables...`);
   let skipped = 0;
   for (const doc of data) {
     const itemId = idMap.inventoryItems.get(doc.itemId);
-    if (!itemId) { skipped++; continue; }
-    const [row] = await db.insert(schema.tierClaimables).values({
-      itemId,
-      requiredTier: doc.requiredTier,
-      displayOrder: doc.displayOrder ?? 0,
-      headline: doc.headline,
-      isActive: doc.isActive ?? true,
-      availableFrom: convexTimestamp(doc.availableFrom),
-      availableUntil: convexTimestamp(doc.availableUntil),
-      createdAt: convexTimestamp(doc.createdAt) || new Date(),
-    }).returning({ id: schema.tierClaimables.id });
+    if (!itemId) {
+      skipped++;
+      continue;
+    }
+    const [row] = await db
+      .insert(schema.tierClaimables)
+      .values({
+        itemId,
+        requiredTier: doc.requiredTier,
+        displayOrder: doc.displayOrder ?? 0,
+        headline: doc.headline,
+        isActive: doc.isActive ?? true,
+        availableFrom: convexTimestamp(doc.availableFrom),
+        availableUntil: convexTimestamp(doc.availableUntil),
+        createdAt: convexTimestamp(doc.createdAt) || new Date(),
+      })
+      .returning({ id: schema.tierClaimables.id });
     if (row) idMap.tierClaimables.set(doc._id, row.id);
   }
   if (skipped) console.log(`  Skipped ${skipped} orphaned tier claimables`);
 }
 
 async function importTierClaimRecords() {
-  const data = loadExport("tierClaimRecords") as any[];
+  const data = loadExport("tierClaimRecords") as ConvexDoc<typeof schema.tierClaimRecords>[];
   console.log(`Importing ${data.length} tier claim records...`);
   let skipped = 0;
   for (const doc of data) {
     const userId = idMap.users.get(doc.userId);
     const tierClaimableId = idMap.tierClaimables.get(doc.tierClaimableId);
-    if (!userId || !tierClaimableId) { skipped++; continue; }
-    await db.insert(schema.tierClaimRecords).values({
-      userId,
-      tierClaimableId,
-      claimedAt: convexTimestamp(doc.claimedAt) || new Date(),
-    }).onConflictDoNothing();
+    if (!userId || !tierClaimableId) {
+      skipped++;
+      continue;
+    }
+    await db
+      .insert(schema.tierClaimRecords)
+      .values({
+        userId,
+        tierClaimableId,
+        claimedAt: convexTimestamp(doc.claimedAt) || new Date(),
+      })
+      .onConflictDoNothing();
   }
   if (skipped) console.log(`  Skipped ${skipped} orphaned claim records`);
 }

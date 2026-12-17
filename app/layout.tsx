@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import StyledComponentsRegistry from "./registry";
-import Providers from "./providers";
 import { NavigationProgress } from "./NavigationProgress";
+import Providers from "./providers";
+import StyledComponentsRegistry from "./registry";
 import "@/styles/globals.css";
 import "@/pages/nprogress.css";
 
@@ -54,6 +54,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <Suspense>
               <NavigationProgress />
             </Suspense>
+            {/* biome-ignore lint/correctness/useUniqueElementIds: #scroll-container is a fixed id targeted by styles/globals.css */}
             <div id="scroll-container">{children}</div>
           </Providers>
         </StyledComponentsRegistry>

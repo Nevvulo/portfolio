@@ -1,8 +1,4 @@
-import {
-  useQuery as useRQ,
-  useMutation,
-  useQueryClient,
-} from "@tanstack/react-query";
+import { useMutation, useQueryClient, useQuery as useRQ } from "@tanstack/react-query";
 import {
   AlertCircle,
   Check,
@@ -21,15 +17,15 @@ import {
 import Head from "next/head";
 import { useCallback, useEffect, useRef, useState } from "react";
 import styled from "styled-components";
+import {
+  createSoftware,
+  listAllSoftware,
+  removeSoftware,
+  updateSoftware,
+} from "@/src/db/client/admin-software";
+import { getMe } from "@/src/db/client/me";
 import { BlogView } from "../../../components/layout/blog";
 import { SimpleNavbar } from "../../../components/navbar/simple";
-import { getMe } from "@/src/db/client/me";
-import {
-  listAllSoftware,
-  createSoftware,
-  updateSoftware,
-  removeSoftware,
-} from "@/src/db/client/admin-software";
 
 const SOFTWARE_TYPES = ["app", "tool", "library", "game", "website", "bot"] as const;
 const SOFTWARE_CATEGORIES = ["open-source", "commercial", "personal", "game"] as const;
@@ -135,8 +131,8 @@ function SoftwareListSection() {
   const [showCreate, setShowCreate] = useState(false);
   const [message, setMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
 
-  const filtered =
-    software?.filter((s) => {
+  const filtered: SoftwareItem[] =
+    software?.filter((s: SoftwareItem) => {
       if (filter === "all") return true;
       return s.status === filter;
     }) ?? [];
@@ -285,7 +281,7 @@ function SoftwareListSection() {
 interface EditSoftwareModalProps {
   item: SoftwareItem | null;
   onClose: () => void;
-  onSave: (data: Record<string, any>) => Promise<void>;
+  onSave: (data: Record<string, unknown>) => Promise<void>;
 }
 
 function EditSoftwareModal({ item, onClose, onSave }: EditSoftwareModalProps) {
@@ -322,7 +318,7 @@ function EditSoftwareModal({ item, onClose, onSave }: EditSoftwareModalProps) {
   const [openExternally, setOpenExternally] = useState(item?.openExternally ?? false);
 
   // Technologies & Platforms
-  const [technologies, setTechnologies] = useState(item?.technologies?.join(", ") ?? "");
+  const [technologies, setTechnologies] = useState<string>(item?.technologies?.join(", ") ?? "");
   const [platforms, setPlatforms] = useState<string[]>(item?.platforms ?? []);
 
   // Stats
@@ -381,7 +377,7 @@ function EditSoftwareModal({ item, onClose, onSave }: EditSoftwareModalProps) {
       if (downloads) stats.downloads = downloads;
       if (stars) stats.stars = stars;
 
-      const data: Record<string, any> = {
+      const data: Record<string, unknown> = {
         slug,
         name,
         shortDescription,
@@ -653,7 +649,8 @@ function EditSoftwareModal({ item, onClose, onSave }: EditSoftwareModalProps) {
                   Open externally (link to website/roblox instead of /software page)
                 </CheckboxLabel>
                 <HintText>
-                  When enabled, clicking this software will open the website or Roblox link directly instead of the detail page.
+                  When enabled, clicking this software will open the website or Roblox link directly
+                  instead of the detail page.
                 </HintText>
               </FormGroup>
               <FormGroup>
@@ -759,7 +756,10 @@ function EditSoftwareModal({ item, onClose, onSave }: EditSoftwareModalProps) {
           <ActionButton $secondary onClick={onClose}>
             Cancel
           </ActionButton>
-          <ActionButton onClick={handleSave} disabled={saving || !slug || !name || !shortDescription}>
+          <ActionButton
+            onClick={handleSave}
+            disabled={saving || !slug || !name || !shortDescription}
+          >
             {saving ? "Saving..." : isCreate ? "Create" : "Save Changes"}
           </ActionButton>
         </ModalFooter>

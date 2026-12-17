@@ -1,8 +1,4 @@
-import {
-  useQuery as useRQ,
-  useMutation,
-  useQueryClient,
-} from "@tanstack/react-query";
+import { useMutation, useQueryClient, useQuery as useRQ } from "@tanstack/react-query";
 import {
   AlertCircle,
   Check,
@@ -17,15 +13,15 @@ import {
 import Head from "next/head";
 import { useEffect, useState } from "react";
 import styled from "styled-components";
+import {
+  getDiscordSettings,
+  getYouTubeSettings,
+  updateDiscordSettings,
+  updateYouTubeSettings,
+} from "@/src/db/client/admin";
+import { getMe } from "@/src/db/client/me";
 import { BlogView } from "../../../components/layout/blog";
 import { SimpleNavbar } from "../../../components/navbar/simple";
-import { getMe } from "@/src/db/client/me";
-import {
-  getYouTubeSettings,
-  updateYouTubeSettings,
-  getDiscordSettings,
-  updateDiscordSettings,
-} from "@/src/db/client/admin";
 
 export const getServerSideProps = () => ({ props: {} });
 
@@ -100,7 +96,7 @@ function YouTubeSection() {
     queryFn: () => getYouTubeSettings(),
   });
   const updateSettingsMutation = useMutation({
-    mutationFn: (data: Record<string, any>) => updateYouTubeSettings(data),
+    mutationFn: (data: Parameters<typeof updateYouTubeSettings>[0]) => updateYouTubeSettings(data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["admin", "youtubeSettings"] });
     },
@@ -323,7 +319,7 @@ function DiscordBlogSection() {
     queryFn: () => getDiscordSettings(),
   });
   const updateSettingsMutation = useMutation({
-    mutationFn: (data: Record<string, any>) => updateDiscordSettings(data),
+    mutationFn: (data: Parameters<typeof updateDiscordSettings>[0]) => updateDiscordSettings(data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["admin", "discordSettings"] });
     },

@@ -3,9 +3,9 @@ import Head from "next/head";
 import Image from "next/image";
 import Link from "next/link";
 import styled, { keyframes } from "styled-components";
+import { getCreditsPage } from "@/src/db/client/queries";
 import { BackButton } from "../../components/generics";
 import { AnimatedMinimalView } from "../../components/layout/minimal";
-import { getCreditsPage } from "@/src/db/client/queries";
 
 type CreditUser = {
   id: number;
@@ -329,8 +329,8 @@ function SkeletonSection({ cardCount = 6 }: { cardCount?: number }) {
         <SkeletonCount />
       </SectionHeader>
       <UsersGrid>
-        {Array.from({ length: cardCount }).map((_, i) => (
-          <SkeletonCard key={i}>
+        {Array.from({ length: cardCount }, (_, i) => `skeleton-${i}`).map((key) => (
+          <SkeletonCard key={key}>
             <SkeletonAvatar />
             <SkeletonInfo>
               <SkeletonName />

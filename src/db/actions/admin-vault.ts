@@ -12,9 +12,7 @@ import { vaultFiles } from "../schema";
 /** List all vault files (admin view, includes author info). */
 export async function listVaultFiles(opts: { includeArchived: boolean }) {
   await requireCreator();
-  const conditions = opts.includeArchived
-    ? undefined
-    : eq(vaultFiles.isArchived, false);
+  const conditions = opts.includeArchived ? undefined : eq(vaultFiles.isArchived, false);
   return db.query.vaultFiles.findMany({
     where: conditions,
     orderBy: [desc(vaultFiles.createdAt)],
@@ -83,28 +81,19 @@ export async function updateVaultFile(
   }>,
 ) {
   await requireCreator();
-  await db
-    .update(vaultFiles)
-    .set(data)
-    .where(eq(vaultFiles.id, fileId));
+  await db.update(vaultFiles).set(data).where(eq(vaultFiles.id, fileId));
 }
 
 /** Archive a vault file. */
 export async function archiveVaultFile(fileId: number) {
   await requireCreator();
-  await db
-    .update(vaultFiles)
-    .set({ isArchived: true })
-    .where(eq(vaultFiles.id, fileId));
+  await db.update(vaultFiles).set({ isArchived: true }).where(eq(vaultFiles.id, fileId));
 }
 
 /** Unarchive a vault file. */
 export async function unarchiveVaultFile(fileId: number) {
   await requireCreator();
-  await db
-    .update(vaultFiles)
-    .set({ isArchived: false })
-    .where(eq(vaultFiles.id, fileId));
+  await db.update(vaultFiles).set({ isArchived: false }).where(eq(vaultFiles.id, fileId));
 }
 
 /** Permanently delete a vault file. */

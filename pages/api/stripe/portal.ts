@@ -1,5 +1,5 @@
-import type { NextApiRequest, NextApiResponse } from "next";
 import { getAuth } from "@clerk/nextjs/server";
+import type { NextApiRequest, NextApiResponse } from "next";
 import { stripe } from "../../../lib/stripe";
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {

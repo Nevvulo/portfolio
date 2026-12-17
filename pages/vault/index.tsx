@@ -3,17 +3,20 @@ import { Gift, Package, Sparkles } from "lucide-react";
 import Head from "next/head";
 import { useCallback, useEffect, useRef, useState } from "react";
 import styled from "styled-components";
+import { claimTierItem, getAvailableClaimables, getVaultContent } from "@/src/db/client/inventory";
 import { BlogView } from "../../components/layout/blog";
 import { SimpleNavbar } from "../../components/navbar/simple";
 import { PreviewModal, VaultCard, VaultGrid, type VaultItem } from "../../components/vault";
 import { RARITY_COLORS, type Rarity } from "../../constants/rarity";
-import { getVaultContent, getAvailableClaimables, claimTierItem } from "@/src/db/client/inventory";
 
 const ITEMS_PER_PAGE = 12;
 
+// getVaultContent returns vault_files rows, which are keyed by numeric `id`
+type VaultFileItem = VaultItem & { id: number };
+
 export default function VaultPage() {
   const [offset, setOffset] = useState(0);
-  const [accumulatedItems, setAccumulatedItems] = useState<VaultItem[]>([]);
+  const [accumulatedItems, setAccumulatedItems] = useState<VaultFileItem[]>([]);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [previewItem, setPreviewItem] = useState<VaultItem | null>(null);
   const loadMoreRef = useRef<HTMLDivElement>(null);
@@ -38,11 +41,11 @@ export default function VaultPage() {
     if (result?.items) {
       setAccumulatedItems((prev) => {
         if (offset === 0) {
-          return result.items as VaultItem[];
+          return result.items as VaultFileItem[];
         }
         const existingIds = new Set(prev.map((i) => i.id));
-        const newItems = result.items.filter((i) => !existingIds.has(i.id));
-        return [...prev, ...(newItems as VaultItem[])];
+        const newItems = (result.items as VaultFileItem[]).filter((i) => !existingIds.has(i.id));
+        return [...prev, ...newItems];
       });
       setIsLoadingMore(false);
     }
@@ -63,8 +66,9 @@ export default function VaultPage() {
   const hasItems = accumulatedItems.length > 0;
 
   useEffect(() => {
+    // The sentinel only renders once there are items; re-run when that changes so it gets observed.
     const element = loadMoreRef.current;
-    if (!element) return;
+    if (!hasItems || !element) return;
     const observer = new IntersectionObserver(
       (entries) => {
         if (entries[0]?.isIntersecting) handleLoadMore();
@@ -109,7 +113,7 @@ export default function VaultPage() {
               <Gift size={18} /> Unclaimed Items
             </SectionLabel>
             <ClaimableScroll>
-              {claimables!.map((claimable: any) => {
+              {claimables!.map((claimable) => {
                 const item = claimable.item;
                 if (!item) return null;
                 const rarity = item.rarity as Rarity;
@@ -185,30 +189,47 @@ export default function VaultPage() {
           href="https://fonts.googleapis.com/css2?family=Protest+Revolution&display=swap"
           rel="stylesheet"
         />
-        <meta name="description" content="Access exclusive downloads, resources, and tier-restricted content in the vault." />
+        <meta
+          name="description"
+          content="Access exclusive downloads, resources, and tier-restricted content in the vault."
+        />
         <meta property="og:title" content="nevulo - Vault" />
-        <meta property="og:description" content="Access exclusive downloads, resources, and tier-restricted content." />
+        <meta
+          property="og:description"
+          content="Access exclusive downloads, resources, and tier-restricted content."
+        />
         <meta property="og:url" content="https://nev.so/vault" />
-        <meta property="og:image" content="https://nev.so/api/og?title=Vault&subtitle=Exclusive%20Content" />
+        <meta
+          property="og:image"
+          content="https://nev.so/api/og?title=Vault&subtitle=Exclusive%20Content"
+        />
         <meta property="og:image:width" content="1200" />
         <meta property="og:image:height" content="630" />
         <meta property="og:site_name" content="nevulo" />
         <meta property="og:type" content="website" />
         <meta name="twitter:card" content="summary_large_image" />
         <meta name="twitter:title" content="nevulo - Vault" />
-        <meta name="twitter:description" content="Access exclusive downloads, resources, and tier-restricted content." />
-        <meta name="twitter:image" content="https://nev.so/api/og?title=Vault&subtitle=Exclusive%20Content" />
+        <meta
+          name="twitter:description"
+          content="Access exclusive downloads, resources, and tier-restricted content."
+        />
+        <meta
+          name="twitter:image"
+          content="https://nev.so/api/og?title=Vault&subtitle=Exclusive%20Content"
+        />
         <link rel="canonical" href="https://nev.so/vault" />
       </Head>
     </BlogView>
   );
 }
 
+const SKELETON_KEYS = Array.from({ length: 6 }, (_, i) => `skeleton-${i}`);
+
 function LoadingSkeleton() {
   return (
     <SkeletonGrid>
-      {Array.from({ length: 6 }).map((_, i) => (
-        <SkeletonCard key={i}>
+      {SKELETON_KEYS.map((key) => (
+        <SkeletonCard key={key}>
           <SkeletonThumbnail />
           <SkeletonContent>
             <SkeletonTitle />

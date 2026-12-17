@@ -1,18 +1,23 @@
-import { useQuery as useRQ, useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery as useRQ } from "@tanstack/react-query";
 import { Calendar, Radio, RefreshCw, Zap } from "lucide-react";
 import Head from "next/head";
 import { useEffect, useState } from "react";
 import styled from "styled-components";
+import { getStreamSettings, getUpcomingEvents, updateStreamChance } from "@/src/db/client/admin";
+import { getMe } from "@/src/db/client/me";
 import { BlogView } from "../../../components/layout/blog";
 import { SimpleNavbar } from "../../../components/navbar/simple";
-import { getMe } from "@/src/db/client/me";
-import {
-  getStreamSettings,
-  updateStreamChance,
-  getUpcomingEvents,
-} from "@/src/db/client/admin";
 
 export const getServerSideProps = () => ({ props: {} });
+
+// Discord event row as returned over JSON by /api/admin/actions (Dates arrive as strings)
+interface UpcomingEvent {
+  id: number;
+  name: string;
+  description: string | null;
+  scheduledStartTime: string;
+  userCount: number | null;
+}
 
 export default function AdminStreamPage() {
   const [mounted, setMounted] = useState(false);
@@ -201,7 +206,7 @@ function StreamOMeterSection() {
 function DiscordEventsSection() {
   const { data: events } = useRQ({
     queryKey: ["admin", "upcomingEvents"],
-    queryFn: () => getUpcomingEvents(),
+    queryFn: (): Promise<UpcomingEvent[]> => getUpcomingEvents(),
   });
   const [syncing, setSyncing] = useState(false);
   const [syncResult, setSyncResult] = useState<string | null>(null);

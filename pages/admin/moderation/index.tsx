@@ -1,4 +1,4 @@
-import { useQuery as useRQ, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient, useQuery as useRQ } from "@tanstack/react-query";
 import { formatDistanceToNow } from "date-fns";
 import {
   AlertTriangle,
@@ -18,8 +18,6 @@ import Head from "next/head";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import styled from "styled-components";
-import { BlogView } from "../../../components/layout/blog";
-import { SimpleNavbar } from "../../../components/navbar/simple";
 import {
   getCommentReports,
   getContentReports,
@@ -27,10 +25,43 @@ import {
   resolveContentReport,
 } from "@/src/db/client/admin";
 import { getMe } from "@/src/db/client/me";
+import { BlogView } from "../../../components/layout/blog";
+import { SimpleNavbar } from "../../../components/navbar/simple";
 
 export const getServerSideProps = () => ({ props: {} });
 
 type ReportStatus = "pending" | "reviewed" | "dismissed";
+
+// Row shapes as returned over JSON by /api/admin/actions (Dates arrive as strings)
+interface CommentReport {
+  id: number;
+  status: string;
+  reason: string | null;
+  createdAt: string;
+  resolvedAt: string | null;
+  comment: {
+    id: number | null;
+    content: string | null;
+    author: { displayName: string | null; username: string | null } | null;
+  } | null;
+  reporter: {
+    id: number | null;
+    displayName: string | null;
+    username: string | null;
+    avatarUrl: string | null;
+  } | null;
+}
+
+interface ContentReport {
+  id: number;
+  status: string;
+  category: string;
+  reason: string | null;
+  createdAt: string;
+  resolvedAt: string | null;
+  post: { id: number | null; title: string | null; slug: string | null } | null;
+  reporter: { id: number | null; displayName: string | null; username: string | null } | null;
+}
 type ReportType = "comments" | "content";
 
 export default function ModerationPage() {
@@ -46,14 +77,14 @@ export default function ModerationPage() {
   // Comment reports
   const { data: allCommentReports } = useRQ({
     queryKey: ["admin", "commentReports"],
-    queryFn: () => getCommentReports(),
+    queryFn: (): Promise<CommentReport[]> => getCommentReports(),
     enabled: isCreator,
   });
 
   // Content reports (from learn posts)
   const { data: allContentReports } = useRQ({
     queryKey: ["admin", "contentReports"],
-    queryFn: () => getContentReports(),
+    queryFn: (): Promise<ContentReport[]> => getContentReports(),
     enabled: isCreator,
   });
 
@@ -103,10 +134,7 @@ export default function ModerationPage() {
     }
   };
 
-  const handleResolveContent = async (
-    reportId: number,
-    status: "reviewed" | "dismissed",
-  ) => {
+  const handleResolveContent = async (reportId: number, status: "reviewed" | "dismissed") => {
     try {
       await resolveContentMutation.mutateAsync({ reportId, status });
     } catch (error) {

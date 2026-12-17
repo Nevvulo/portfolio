@@ -5,10 +5,7 @@
  * Use these helpers in pages/api/ routes instead.
  */
 import { getAuth } from "@clerk/nextjs/server";
-import { eq } from "drizzle-orm";
 import type { NextApiRequest } from "next";
-import { db } from "./index";
-import { users } from "./schema";
 import { getOrCreateUserByClerkId } from "./auth";
 
 export async function getCurrentUserApi(req: NextApiRequest) {

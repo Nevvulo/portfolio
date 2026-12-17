@@ -2,6 +2,7 @@ import {
   Bell,
   ChevronRight,
   Image,
+  type LucideIcon,
   Palette,
   Search,
   ShoppingBag,
@@ -26,7 +27,7 @@ interface CommandPerk {
   superLegend2?: string;
   isExclusive?: boolean;
   highlight?: boolean;
-  icon?: React.ComponentType<{ size?: number }>;
+  icon?: LucideIcon;
 }
 
 const GLOBAL_PERKS = [

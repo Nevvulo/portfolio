@@ -1,9 +1,9 @@
 import { useMutation } from "@tanstack/react-query";
-import { Download, ExternalLink, Key, Sparkles, X } from "lucide-react";
+import { Download, Key, Sparkles, X } from "lucide-react";
 import { useState } from "react";
 import styled from "styled-components";
+import { useConsumableItem as consumeItem } from "@/src/db/client/inventory";
 import { RARITY_COLORS, type Rarity } from "../../constants/rarity";
-import { useConsumableItem } from "@/src/db/client/inventory";
 
 interface ItemDetailModalProps {
   entry: {
@@ -30,7 +30,7 @@ interface ItemDetailModalProps {
 
 export function ItemDetailModal({ entry, onClose }: ItemDetailModalProps) {
   const useItemMutation = useMutation({
-    mutationFn: (inventoryEntryId: number) => useConsumableItem(inventoryEntryId),
+    mutationFn: (inventoryEntryId: number) => consumeItem(inventoryEntryId),
   });
   const [using, setUsing] = useState(false);
   const [showCode, setShowCode] = useState(false);
@@ -77,9 +77,7 @@ export function ItemDetailModal({ entry, onClose }: ItemDetailModalProps) {
             <MetaItem>Type: {item.type}</MetaItem>
             {item.category && <MetaItem>Category: {item.category}</MetaItem>}
             {entry.quantity > 1 && <MetaItem>Quantity: {entry.quantity}</MetaItem>}
-            <MetaItem>
-              Acquired: {new Date(entry.acquiredAt).toLocaleDateString()}
-            </MetaItem>
+            <MetaItem>Acquired: {new Date(entry.acquiredAt).toLocaleDateString()}</MetaItem>
           </MetaRow>
 
           {entry.isUsed && <UsedBanner>This item has been used</UsedBanner>}

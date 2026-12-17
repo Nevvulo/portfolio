@@ -1,5 +1,5 @@
-import type { NextApiRequest, NextApiResponse } from "next";
 import { getAuth } from "@clerk/nextjs/server";
+import type { NextApiRequest, NextApiResponse } from "next";
 import { stripe } from "../../../lib/stripe";
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
@@ -35,14 +35,16 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       platform: "clerk",
       plan_tier: planTier,
     },
-    ...(isRecurring ? {
-      subscription_data: {
-        metadata: {
-          user_id: userId,
-          platform: "clerk",
-        },
-      },
-    } : {}),
+    ...(isRecurring
+      ? {
+          subscription_data: {
+            metadata: {
+              user_id: userId,
+              platform: "clerk",
+            },
+          },
+        }
+      : {}),
   });
 
   return res.status(200).json({ clientSecret: session.client_secret });

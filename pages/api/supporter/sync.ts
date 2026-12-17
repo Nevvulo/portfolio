@@ -128,7 +128,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
           }
         }
 
-        console.log(`[supporter/sync] Stripe lookup: plan=${clerkPlan} status=${clerkPlanStatus} customer=${customer?.id}`);
+        console.log(
+          `[supporter/sync] Stripe lookup: plan=${clerkPlan} status=${clerkPlanStatus} customer=${customer?.id}`,
+        );
       } catch (error) {
         console.error("Error checking Stripe subscription:", error);
       }
@@ -310,12 +312,12 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
     if (Object.keys(idMappings).length > 0) {
       try {
-        await db
-          .update(users)
-          .set(idMappings)
-          .where(eq(users.clerkId, userId));
+        await db.update(users).set(idMappings).where(eq(users.clerkId, userId));
 
-        console.log("[supporter/sync] Updated external account ID mappings in Postgres:", Object.keys(idMappings));
+        console.log(
+          "[supporter/sync] Updated external account ID mappings in Postgres:",
+          Object.keys(idMappings),
+        );
       } catch (error) {
         console.error("[supporter/sync] Failed to update external account mappings:", error);
         // Don't fail the whole sync for this
