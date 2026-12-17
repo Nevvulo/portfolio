@@ -186,6 +186,7 @@
   --sticker-ring: #ffffff;
   --grain-opacity: 0.27;
   --veil-floor: #f2e4ec;
+  --reading-fade: #f2e4ec; /* learn post edge fades: the veil tone, since light --bg is paler */
   --veil-fallback:
     radial-gradient(110% 80% at 15% 8%, rgba(220, 202, 248, 0.12) 0%, transparent 70%),
     radial-gradient(110% 80% at 88% 96%, rgba(246, 195, 220, 0.18) 0%, transparent 70%),
@@ -278,6 +279,7 @@
     --sticker-ring: #ffffff;
     --grain-opacity: 0.27;
     --veil-floor: #f2e4ec;
+    --reading-fade: #f2e4ec;
     --veil-fallback:
       radial-gradient(110% 80% at 15% 8%, rgba(220, 202, 248, 0.12) 0%, transparent 70%),
       radial-gradient(110% 80% at 88% 96%, rgba(246, 195, 220, 0.18) 0%, transparent 70%),
