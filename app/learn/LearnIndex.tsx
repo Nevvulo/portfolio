@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import styled, { keyframes } from "styled-components";
 import { PageFooter } from "@/components/editorial/Colophon";
@@ -124,16 +124,21 @@ export default function LearnIndex({ posts }: LearnIndexProps) {
   }, [articlePosts]);
 
   // ---- Search / label filter (inline, no Convex) ----
-  const searchParams = useSearchParams();
+  // ?label= is read after mount rather than with useSearchParams(): that hook
+  // makes this statically rendered page bail out to client-side rendering, so
+  // the HTML would ship with no posts until JS hydrates.
   const router = useRouter();
   const newsHeadingId = useId();
   const articlesHeadingId = useId();
 
   const [query, setQuery] = useState("");
-  const [selectedLabels, setSelectedLabels] = useState<string[]>(() => {
-    const param = searchParams?.get("label");
-    return param ? param.split(",").filter(Boolean) : [];
-  });
+  const [selectedLabels, setSelectedLabels] = useState<string[]>([]);
+  const [urlLabelsApplied, setUrlLabelsApplied] = useState(false);
+  useEffect(() => {
+    const param = new URLSearchParams(window.location.search).get("label");
+    if (param) setSelectedLabels(param.split(",").filter(Boolean));
+    setUrlLabelsApplied(true);
+  }, []);
   const [results, setResults] = useState<SearchResult[] | null>(null);
   const [isSearching, setIsSearching] = useState(false);
   const [searchError, setSearchError] = useState<string | null>(null);
@@ -188,16 +193,14 @@ export default function LearnIndex({ posts }: LearnIndexProps) {
     return () => observer.disconnect();
   }, [hasMore, showGrid, visibleCount]);
 
-  // Sync selected labels -> URL (only on user-initiated label changes)
-  const isInitialMount = useRef(true);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: only user-initiated label changes should write the URL; the router is stable
+  // Sync selected labels -> URL. Waits until ?label= has been read into
+  // state, and skips when the URL already matches.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: only label changes should write the URL; the router is stable
   useEffect(() => {
-    if (isInitialMount.current) {
-      isInitialMount.current = false;
-      return;
-    }
+    if (!urlLabelsApplied) return;
     const next = selectedLabels.length > 0 ? selectedLabels.join(",") : null;
     const params = new URLSearchParams(window.location.search);
+    if (params.get("label") === next) return;
     if (next) {
       params.set("label", next);
     } else {
@@ -205,7 +208,7 @@ export default function LearnIndex({ posts }: LearnIndexProps) {
     }
     const qs = params.toString();
     router.replace(`/learn${qs ? `?${qs}` : ""}`, { scroll: false });
-  }, [selectedLabels]);
+  }, [selectedLabels, urlLabelsApplied]);
 
   // Perform search via /api/blog/search
   const performSearch = useCallback(async (searchQuery: string, labels: string[]) => {

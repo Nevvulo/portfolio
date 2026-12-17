@@ -77,6 +77,8 @@ export function FloatingToolbar({
   const { data: canEdit } = useRQ({
     queryKey: ["canEditPost", postId],
     queryFn: () => canEditPost(postId),
+    // Only authors and staff can edit, so signed-out readers skip the request
+    enabled: isSignedIn,
     staleTime: 60_000,
   });
 
@@ -335,6 +337,8 @@ export function MobileToolbarContent({
   const { data: canEdit } = useRQ({
     queryKey: ["canEditPost", postId],
     queryFn: () => canEditPost(postId),
+    // Only authors and staff can edit, so signed-out readers skip the request
+    enabled: isSignedIn,
     staleTime: 60_000,
   });
 

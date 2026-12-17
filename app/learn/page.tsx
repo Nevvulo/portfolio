@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
 import { pageMeta } from "@/lib/seo";
 import { getPostsForBento } from "@/src/db/queries/blog";
 import LearnIndex from "./LearnIndex";
@@ -16,9 +15,5 @@ export const metadata: Metadata = pageMeta({
 
 export default async function Page() {
   const posts = await getPostsForBento().catch(() => []);
-  return (
-    <Suspense>
-      <LearnIndex posts={posts} />
-    </Suspense>
-  );
+  return <LearnIndex posts={posts} />;
 }

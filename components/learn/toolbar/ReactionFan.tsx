@@ -90,13 +90,14 @@ export function ReactionFan({
     }
   }, [isSignedIn]);
 
+  // Same query keys as ReactionBar, so both share one fetch and one cache
   const { data: counts } = useRQ({
-    queryKey: ["reactionCounts", postId],
+    queryKey: ["reaction-counts", postId],
     queryFn: () => getReactionCounts(postId),
     staleTime: 5_000,
   });
   const { data: myReactions } = useRQ({
-    queryKey: ["myReactions", postId],
+    queryKey: ["my-reactions", postId],
     queryFn: () => getMyReactions(postId),
     staleTime: 5_000,
     enabled: isSignedIn,
@@ -107,7 +108,7 @@ export function ReactionFan({
       null)
     : null;
   const { data: anonymousReactions } = useRQ({
-    queryKey: ["anonReactionBudget", postId, clientIp],
+    queryKey: ["anon-reactions", postId, clientIp],
     queryFn: () => (clientIp ? getAnonymousReactionBudget(postId, clientIp) : null),
     enabled: !isSignedIn && !!clientIp,
     staleTime: 5_000,
@@ -173,9 +174,10 @@ export function ReactionFan({
         }
       }
       // Invalidate reaction queries to refetch
-      queryClient.invalidateQueries({ queryKey: ["reactionCounts", postId] });
-      queryClient.invalidateQueries({ queryKey: ["myReactions", postId] });
-      queryClient.invalidateQueries({ queryKey: ["anonReactionBudget", postId] });
+      queryClient.invalidateQueries({ queryKey: ["reaction-counts", postId] });
+      queryClient.invalidateQueries({ queryKey: ["my-reactions", postId] });
+      queryClient.invalidateQueries({ queryKey: ["reaction-budget", postId] });
+      queryClient.invalidateQueries({ queryKey: ["anon-reactions", postId] });
     } catch (error) {
       console.error("Failed to react:", error);
     } finally {
