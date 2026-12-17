@@ -1363,15 +1363,16 @@ const ReadingFocusOverlayStyled = styled.div<{ $showTopShadow: boolean }>`
     pointer-events: none;
   }
 
-  /* Soft fades into the page colour at the viewport edges; opacity-only toggle */
+  /* Soft fades into the page colour at the viewport edges; opacity-only toggle.
+     --reading-fade is set in light mode only, where --bg is lighter than the veil. */
   &::before {
     top: 0;
     background: linear-gradient(
       to bottom,
-      var(--bg) 0%,
-      color-mix(in srgb, var(--bg) 93%, transparent) 25%,
-      color-mix(in srgb, var(--bg) 60%, transparent) 50%,
-      color-mix(in srgb, var(--bg) 27%, transparent) 75%,
+      var(--reading-fade, var(--bg)) 0%,
+      color-mix(in srgb, var(--reading-fade, var(--bg)) 93%, transparent) 25%,
+      color-mix(in srgb, var(--reading-fade, var(--bg)) 60%, transparent) 50%,
+      color-mix(in srgb, var(--reading-fade, var(--bg)) 27%, transparent) 75%,
       transparent 100%
     );
     mask-image: linear-gradient(to bottom, black 0%, transparent 100%);
@@ -1390,9 +1391,9 @@ const ReadingFocusOverlayStyled = styled.div<{ $showTopShadow: boolean }>`
     height: 12vh;
     background: linear-gradient(
       to top,
-      var(--bg) 0%,
-      color-mix(in srgb, var(--bg) 80%, transparent) 30%,
-      color-mix(in srgb, var(--bg) 40%, transparent) 60%,
+      var(--reading-fade, var(--bg)) 0%,
+      color-mix(in srgb, var(--reading-fade, var(--bg)) 80%, transparent) 30%,
+      color-mix(in srgb, var(--reading-fade, var(--bg)) 40%, transparent) 60%,
       transparent 100%
     );
     mask-image: linear-gradient(to top, black 0%, transparent 100%);
