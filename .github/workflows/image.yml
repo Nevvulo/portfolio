@@ -26,3 +26,26 @@ jobs:
       image: portfolio
       sha: ${{ inputs.sha || github.event.workflow_run.head_sha }}
       build-args: ${{ vars.IMAGE_BUILD_ARGS }}
+
+  # Every push to main that passes CI goes to production once its image is
+  # built, through the same canary and automatic rollback as the button.
+  # Hand-run image builds don't deploy; Deploy to gg is still there for those,
+  # for canary-only and for rollback.
+  deploy:
+    needs: publish
+    if: github.event_name == 'workflow_run'
+    permissions:
+      contents: read
+      packages: read
+      actions: read
+      id-token: write
+    uses: nevulo-studios/infra/.github/workflows/deploy-gg.yml@main
+    with:
+      service: portfolio
+      image: portfolio
+      ci-workflow: ci.yml
+      target: canary-then-production
+      version: ${{ github.event.workflow_run.head_sha }}
+    secrets:
+      GG_DEPLOY_KEY: ${{ secrets.GG_DEPLOY_KEY }}
+      DISCORD_DEPLOY_WEBHOOK: ${{ secrets.DISCORD_DEPLOY_WEBHOOK }}
