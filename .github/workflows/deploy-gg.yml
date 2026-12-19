@@ -22,7 +22,7 @@ permissions:
 
 jobs:
   deploy:
-    uses: nevulo-studios/webstack/.github/workflows/deploy-gg.yml@main
+    uses: nevulo-studios/infra/.github/workflows/deploy-gg.yml@main
     with:
       service: portfolio
       image: portfolio

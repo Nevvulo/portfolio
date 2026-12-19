@@ -21,7 +21,7 @@ jobs:
   publish:
     # Only commits pushed to main whose CI passed, or a commit you name by hand.
     if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
-    uses: nevulo-studios/webstack/.github/workflows/build-image.yml@main
+    uses: nevulo-studios/infra/.github/workflows/build-image.yml@main
     with:
       image: portfolio
       sha: ${{ inputs.sha || github.event.workflow_run.head_sha }}
