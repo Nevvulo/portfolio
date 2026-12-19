@@ -1,0 +1,34 @@
+# Deploy to gg: run by hand from the Actions tab, like Golfquest's Deploy place.
+name: Deploy to gg
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: What to do
+        type: choice
+        options: [canary-then-production, canary-only, rollback]
+        default: canary-then-production
+      version:
+        description: Commit to deploy (blank = newest on main that passed CI)
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+  packages: read
+  actions: read
+  id-token: write
+
+jobs:
+  deploy:
+    uses: nevulo-studios/webstack/.github/workflows/deploy-gg.yml@main
+    with:
+      service: portfolio
+      image: portfolio
+      ci-workflow: ci.yml
+      target: ${{ inputs.target }}
+      version: ${{ inputs.version }}
+    secrets:
+      GG_DEPLOY_KEY: ${{ secrets.GG_DEPLOY_KEY }}
+      DISCORD_DEPLOY_WEBHOOK: ${{ secrets.DISCORD_DEPLOY_WEBHOOK }}

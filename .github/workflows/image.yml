@@ -1,0 +1,28 @@
+# Builds ghcr.io/nevulo-studios/portfolio (nev.so) after CI passes on main.
+# NEXT_PUBLIC_* values come from the repo variable IMAGE_BUILD_ARGS.
+name: image
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: Commit to build (must have passed CI)
+        required: true
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  publish:
+    # Only commits pushed to main whose CI passed, or a commit you name by hand.
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    uses: nevulo-studios/webstack/.github/workflows/build-image.yml@main
+    with:
+      image: portfolio
+      sha: ${{ inputs.sha || github.event.workflow_run.head_sha }}
+      build-args: ${{ vars.IMAGE_BUILD_ARGS }}
